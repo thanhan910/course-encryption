@@ -12,8 +12,8 @@ function renderer(withLibs) {
   context.window = context
   if (withLibs) for (const lib of ['katex/dist/katex.min.js','markdown-it/dist/markdown-it.min.js'])
     vm.runInContext(readFileSync(root+'node_modules/'+lib,'utf8'), context)
-  return vm.runInContext(['render','crypto','labs'].map(f=>read('src/'+f+'.js')).join('\n')+
-    '\n;({render, math, flow, labs, control, sha256, hmac, aesStates, utf8, hex, base64, unbase64, enigma, vigenere, egcd, inverseMod, powMod, millerRabin, isPrime, orderMod, curveAdd, curveMul, gfMul, paillierEncrypt, paillierDecrypt, lweDecrypt, hostMatches, nfsBits, certificate, certificateElements})', context)
+  return vm.runInContext(['render','crypto','labs.vi','labs'].map(f=>read('src/'+f+'.js')).join('\n')+
+    '\n;({setLang:l=>{uiLang=l}, labWords, labText, labHtml, render, math, flow, labs, control, sha256, hmac, aesStates, utf8, hex, base64, unbase64, enigma, vigenere, egcd, inverseMod, powMod, millerRabin, isPrime, orderMod, curveAdd, curveMul, gfMul, paillierEncrypt, paillierDecrypt, lweDecrypt, hostMatches, nfsBits, certificate, certificateElements})', context)
 }
 const api = renderer(enhanced)
 const portable = renderer(false)
@@ -133,5 +133,30 @@ test('translated lectures match their English version',()=>{
     diagrams: (body.match(/```mermaid/g)||[]).length,
     callouts: (body.match(/^:::\w+/gm)||[]).length
   })
-  for (const l of course.filter(l=>l.tr?.vi)) same(shape(l.tr.vi.body),shape(l.body))
+  for (const l of course) {
+    assert.ok(l.tr?.vi,l.id+' has no Vietnamese edition')
+    same(shape(l.tr.vi.body),shape(l.body))
+    const html=api.render(l.tr.vi.body)
+    assert.doesNotMatch(html,/unsupported|katex-error|undefined|:::|```|\$\$/,l.id)
+    same([...html.matchAll(/href="([^"]+)"/g)].map(m=>m[1]).sort(),[...api.render(l.body).matchAll(/href="([^"]+)"/g)].map(m=>m[1]).sort())
+  }
+})
+
+test('labs are fully translated',()=>{
+  const plain=/^([a-zA-Z]( mod \d+)?|[A-Z]{3}|\d+)$/, english=/\b(the|is|are|of|and|with|gives|not|bytes|bits|years?|days?|after|from|needs?)\b/i
+  api.setLang('vi')
+  for(const [id,[title,params,draw]] of Object.entries(api.labs)){
+    const labels=[title,...params.flatMap(p=>Array.isArray(p)?[p[0]]:p.options?[p.select,...p.options.map(String)]:[p.text])]
+    for(const l of labels) assert.ok(plain.test(l)||Object.hasOwn(api.labWords,l),id+': '+l)
+    const options=params.map(p=>Array.isArray(p)?[...new Set([p[1],p[2],p[3],...(p[2]-p[1]<30?Array.from({length:Math.floor((p[2]-p[1])/(p[4]||1))+1},(_,i)=>+(p[1]+i*(p[4]||1)).toFixed(6)):[])])].slice(0,params.length>2?6:40):p.options?p.options.map(String):[p.value,''])
+    const visit=values=>{
+      if(values.length<params.length) return options[values.length].forEach(v=>visit([...values,v]))
+      const [html,message]=draw(...values)
+      // Typed text and tool messages in parentheses stay as they are.
+      const shown=[...params.flatMap(p=>p.text?[p.value,p.value.toUpperCase()]:[]),/\b[A-Z]{3}\b/g].reduce((s,typed)=>s.replaceAll(typed,''),api.labHtml(html).replace(/aria-label="([^"]*)"/g,'>$1<').replace(/<[^>]+>/g,' | ')+' | '+api.labText(message)).replace(/“[^”]*”/g,'').replace(/\((?:ok|unable|self-signed|certificate|hostname)[^)]*\)/g,'').replace(/subject alternative name/g,'')
+      assert.doesNotMatch(shown,english,id+' '+values+': '+shown.slice(0,1500))
+    }
+    visit([])
+  }
+  api.setLang('en')
 })

@@ -39,9 +39,9 @@ Lectures are Markdown files in `lectures/`. Each lecture starts with one line:
 
 Level is `Established`, `Proved here`, `Standard`, `Current` or `Open question`. Use `Current` for facts that change, such as certificate lifetimes, and update the check date when you verify them again.
 
-Interactive experiments are in `src/labs.js`. The cryptography they use is in `src/crypto.js`.
+Interactive experiments are in `src/labs.js`, with their Vietnamese text in `src/labs.vi.js`. The cryptography they use is in `src/crypto.js`.
 
-The lectures are in English. The EN/VI switch translates the interface. A Vietnamese edition goes in `lectures/vi/`.
+The course exists in English (`lectures/`) and Vietnamese (`lectures/vi/`, same file names and ids). The EN/VI switch changes both the interface and the lectures. When you change one edition, change the other. The tests compare their formulas, experiments, diagrams and callouts.
 
 ## Test
 

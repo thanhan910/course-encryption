@@ -71,7 +71,7 @@ export function licences(all = false) {
 
 export function page(test = false, full = enhanced) {
   const data = JSON.stringify(lessons()).replaceAll('<', '\\u003c')
-  const code = ['render', 'crypto', 'labs', 'reader'].map(name => read('src/' + name + '.js')).join('\n')
+  const code = ['render', 'crypto', 'labs.vi', 'labs', 'reader'].map(name => read('src/' + name + '.js')).join('\n')
   const libs = full ? comment('Bundled libraries and fonts\n\n' + licences()) + '<style>' + katexCss() + '</style>' +
     [vendor.katex, vendor.markdownit, vendor.mermaid].map(p => inlineScript(lib(p))).join('') : comment('Bundled fonts\n\n' + fontLicences().join(separator) + '\n')
   return read('index.html')

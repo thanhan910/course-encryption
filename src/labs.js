@@ -1,7 +1,7 @@
 // Each experiment owns its inputs. Reopening the lesson resets them.
 // labs: id -> [title, parameters, draw]. A parameter is [name, min, max, value, step], {text, value} or {select, options, value}.
 // draw returns [HTML for the stage, plain text for the result line]. Escape anything the reader typed.
-const trLab=s=>s
+const group=n=>n.toLocaleString(uiLang==='vi'?'vi':'en')
 const table=(head,rows)=>'<div class="table"><table class="steps"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
 const compare=items=>'<div class="compare">'+items.map(([label,value])=>'<div>'+label+'<b>'+value+'</b></div>').join('')+'</div>'
 const cells=(values,cols,kind=()=>'')=>'<div class="cells" style="--cols:'+cols+'">'+values.map((v,i)=>'<span class="'+kind(v,i)+'">'+v+'</span>').join('')+'</div>'
@@ -18,7 +18,7 @@ function duration(log10s){
   const units=[['second',1],['minute',60],['hour',3600],['day',86400],['year',31557600]]
   if(log10s>Math.log10(31557600*1e6)) return '10^'+Math.round(log10s-Math.log10(31557600))+' years'
   const s=10**log10s, [name,size]=units.filter(u=>s>=u[1]).at(-1)||units[0], v=s/size
-  return (v<10?+v.toFixed(2):Math.round(v).toLocaleString('en'))+' '+name+(v===1?'':'s')
+  return (v<10?+v.toFixed(2):group(Math.round(v)))+' '+name+(v===1?'':'s')
 }
 function graphLab(label,f,x,lo,hi,top,unit='',digits=3) {
   const X=v=>22+278*(v-lo)/(hi-lo), Y=v=>143-116*v/top
@@ -262,7 +262,7 @@ const labs = {
   }],
   lifetime:['Count the renewals',[['Certificates you run',1,500,40],{select:'Longest lifetime',options:['398 days (until March 2026)','200 days (from March 2026)','100 days (from March 2027)','47 days (from March 2029)'],value:'100 days (from March 2027)'},['Minutes per manual renewal',5,120,30,5]],(n,life,min)=>{
     const days=parseInt(life), each=365/(days*2/3), total=n*each
-    return [compare([['Renewals a year',Math.round(total).toLocaleString('en')],['Hours by hand',Math.round(total*min/60).toLocaleString('en')]]),'Renewing after two thirds of '+days+' days means '+each.toFixed(1)+' renewals per certificate per year.']
+    return [compare([['Renewals a year',group(Math.round(total))],['Hours by hand',group(Math.round(total*min/60))]]),'Renewing after two thirds of '+days+' days means '+each.toFixed(1)+' renewals per certificate per year.']
   }],
   chain:['Break a certificate chain',[{select:'What is wrong?',options:Object.keys(chainCases),value:'The intermediate is not sent'}],c=>{
     const [state,browser,openssl,fix]=chainCases[c], names=['www.example.com','Intermediate CA','Root CA'], notes=['sent by the server','sent by the server','in the trust store']
@@ -338,19 +338,19 @@ const labs = {
   }],
   sizes:['Compare sizes on the wire',[{select:'Compare',options:Object.keys(algorithmSizes),value:Object.keys(algorithmSizes)[0]}],what=>{
     const rows=algorithmSizes[what],top=Math.max(...rows.map(r=>r[1]))
-    return [svg(320,rows.length*24+8,what,rows.map(([n,v],i)=>text(118,18+24*i,n,'end')+'<rect x="124" y="'+(8+24*i)+'" width="'+Math.max(1,140*v/top)+'" height="13" fill="var(--'+(/^(ML|SLH|X25519 \+)/.test(n)?'blue':'orange')+')"/>'+text(130+140*v/top,18+24*i,v.toLocaleString('en'),'start')).join('')),
+    return [svg(320,rows.length*24+8,what,rows.map(([n,v],i)=>text(118,18+24*i,n,'end')+'<rect x="124" y="'+(8+24*i)+'" width="'+Math.max(1,140*v/top)+'" height="13" fill="var(--'+(/^(ML|SLH|X25519 \+)/.test(n)?'blue':'orange')+')"/>'+text(130+140*v/top,18+24*i,group(v),'start')).join('')),
       'Orange: classical. Blue: contains a post-quantum scheme. The largest entry is '+Math.round(top/rows[0][1])+' times the size of '+rows[0][0]+'.']
   }]
 }
 function control(p){
-  if(p.text!==undefined) return '<label>'+tr(p.text)+'<input type="text" maxlength="90" spellcheck="false" autocomplete="off" value="'+esc(p.value)+'"></label>'
-  if(p.select) return '<label>'+tr(p.select)+'<select>'+p.options.map(o=>'<option'+(o===p.value?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>'
+  if(p.text!==undefined) return '<label>'+labText(p.text)+'<input type="text" maxlength="90" spellcheck="false" autocomplete="off" value="'+esc(p.value)+'"></label>'
+  if(p.select) return '<label>'+labText(p.select)+'<select>'+p.options.map(o=>'<option value="'+esc(o)+'"'+(o===p.value?' selected':'')+'>'+esc(labText(String(o)))+'</option>').join('')+'</select></label>'
   const [name,min,max,value,step=1]=p
-  return '<label>'+tr(name)+'<input type="range" min="'+min+'" max="'+max+'" value="'+value+'" step="'+step+'"><output></output></label>'
+  return '<label>'+labText(name)+'<input type="range" min="'+min+'" max="'+max+'" value="'+value+'" step="'+step+'"><output></output></label>'
 }
 function mountLab(el) {
   const [title,parameters,draw] = labs[el.dataset.lab]
-  el.innerHTML='<header><strong data-kind="'+tr('Interactive')+'">'+tr(title)+'</strong><button>'+tr('Reset')+'</button></header><div class="stage"></div><div class="controls">'+parameters.map(control).join('')+'</div><div class="result" aria-live="polite"></div>'
+  el.innerHTML='<header><strong data-kind="'+tr('Interactive')+'">'+labText(title)+'</strong><button>'+tr('Reset')+'</button></header><div class="stage"></div><div class="controls">'+parameters.map(control).join('')+'</div><div class="result" aria-live="polite"></div>'
   const stage=el.querySelector('.stage'), result=el.querySelector('.result'), inputs=[...el.querySelectorAll('.controls input,.controls select')]
   const update=()=>{
     const [visual,message]=draw(...inputs.map(input=>{
@@ -358,8 +358,8 @@ function mountLab(el) {
       input.nextElementSibling.textContent=input.value
       return Number(input.value)
     }))
-    stage.innerHTML=visual
-    result.textContent=message
+    stage.innerHTML=labHtml(visual)
+    result.textContent=labText(message)
   }
   el.oninput=update
   el.querySelector('header button').onclick=()=>{

@@ -269,7 +269,7 @@ Soviet agents reused pads in the 1940s, and the American Venona project read tho
 
 ### Secrecy is not integrity
 
-An attacker who knows that byte 9 of the message is `1` can turn it into `9` without knowing the key.
+An attacker who knows that the fifth byte of the message is `1` can turn it into `9` without knowing the key.
 
 ```python
 key = bytes.fromhex("8f1d3a77c2e94b06d15e")
