@@ -1,0 +1,63 @@
+# Cryptography and certificates
+
+An interactive course that starts at prime numbers and ends at post-quantum certificates. It has 83 short lectures in 14 stages, with diagrams, interactive experiments, runnable code, checks and exercises.
+
+Read it at <https://thanhan910.github.io/course-encryption/>.
+
+| Stages | Topic |
+| --- | --- |
+| 1 to 3 | Goals of cryptography, primes, modular arithmetic, algebra |
+| 4 | Classical ciphers |
+| 5 to 7 | Computers and attackers, symmetric and public-key cryptography |
+| 8 | What the machine does |
+| 9 and 10 | Certificates and how to troubleshoot them |
+| 11 | The wider family of encryption |
+| 12 to 14 | Quantum computing, post-quantum cryptography, what to do now |
+
+The course map in the sidebar has a short route for readers who only need certificates.
+
+The code in the lectures is for learning. Do not protect real data with it.
+
+## Run it
+
+Install Node.js, then:
+
+```sh
+npm ci --ignore-scripts
+npm start
+```
+
+On Windows you can open `Open lectures.cmd` instead.
+
+## Edit a lecture
+
+Lectures are Markdown files in `lectures/`. Each lecture starts with one line:
+
+```
+## Title | lecture-id | Vietnamese title | Level
+```
+
+Level is `Established`, `Proved here`, `Standard`, `Current` or `Open question`. Use `Current` for facts that change, such as certificate lifetimes, and update the check date when you verify them again.
+
+Interactive experiments are in `src/labs.js`. The cryptography they use is in `src/crypto.js`.
+
+The lectures are in English. The EN/VI switch translates the interface. A Vietnamese edition goes in `lectures/vi/`.
+
+## Test
+
+```sh
+npm test
+npm run test:python
+```
+
+The second command runs every Python example in the lectures and compares its output.
+
+## Publish
+
+Every push to `main` tests, builds and publishes the site through GitHub Actions. The repository needs **Settings → Pages → Source: GitHub Actions** once.
+
+`npm run build:site` writes the same site to `site/`. The page is one self-contained file and works offline.
+
+## Credits
+
+The reader and its design come from [math-atg](https://github.com/thanhan910/math-atg). Fonts and libraries keep their own licences, which are published with the site.
