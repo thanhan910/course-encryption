@@ -73,7 +73,7 @@ flowchart TD
 
 ### What you can do today
 
-- **Automate renewal.** Whoever uses ACME will probably get the new certificates through a software update.
+- **Automate renewal.** Test whether the CA, ACME client, key store and relying clients all support the intended profile. A successful renewal alone tells you little about the algorithm in use.
 - **Experiment in private.** Set up a test CA with ML-DSA using OpenSSL 3.5 and measure what breaks: old devices, hardware modules, fields with a fixed length.
 - **Plan root replacement.** Test delivery of a new trust anchor before retiring an old one. Include devices that rarely connect.
 
@@ -138,11 +138,11 @@ The most important result is not a particular algorithm. It is the ability to ch
 ### For your own devices
 
 - Keep browser, phone and messenger up to date. Most of the protection arrives that way.
-- On your server: TLS 1.3, `X25519MLKEM768`, ACME with P-384 keys, OpenSSH 10.
+- Check the supported TLS and SSH versions on both sides. Test hybrid groups in staging and confirm what each connection negotiates. Manage renewal separately.
 - Do not buy "quantum-proof" products that name no standard.
 
 :::warning
-Do not switch off old algorithms before you have measured who still uses them. Log the negotiated protocol and group for a few weeks first. Rushed changes to certificates cause more outages than attackers do.
+For a planned migration, measure client use and test compatibility before retiring a supported option. Follow emergency guidance for compromised keys or withdrawn algorithms.
 
 :::check
 With Mosca's rule: $x=10$, $y=4$ and $z=9$. How many years late are you?
@@ -153,7 +153,41 @@ $10+4-9=5$.
 :::exercise
 Your manager wants to start with "the certificates on the website", because they are the most visible. What do you propose instead?
 Which attack is already possible today?
-Start with hybrid key exchange for connections that carry long-lived secrets, since recordings made today can be decrypted later. Do the inventory at the same time. Website certificates live for months. Only check now that no CA in the chain uses P-256, since that has a fixed date.
+Inventory both TLS hops and pilot hybrid key establishment for connections carrying long-lived secrets. In parallel, identify affected CA paths under the applicable trust program and test replacement certificates with the actual clients.
+
+## Pilot a post-quantum migration | rollout | Thử nghiệm chuyển đổi hậu lượng tử | Established
+
+A team enables a hybrid key exchange at its reverse proxy and announces “our site is post-quantum”. What evidence would justify a more precise statement?
+
+### Separate the jobs
+
+A future quantum computer capable of running [Shor’s algorithm](#shor) at sufficient scale would affect commonly used public-key methods for both key establishment and signatures. The controls for those two jobs live in different places. A post-quantum key encapsulation mechanism such as [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) establishes secret material. [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) signs data. The record cipher still protects the application bytes.
+
+### Read a pilot report
+
+| Observation | Browser to proxy | Proxy to origin |
+|---|---|---|
+| Negotiated TLS group | X25519MLKEM768 | X25519 |
+| Server handshake signature | ECDSA | ECDSA |
+| Certificate chain signatures | Classical | Classical |
+| Record cipher | AES-128-GCM | AES-128-GCM |
+
+Only the first connection negotiated hybrid key establishment. Neither connection demonstrated post-quantum authentication. The same request traverses both. Record a separate owner and test result for each [TLS connection](#proxy).
+
+### Decide whether to expand
+
+In staging, check the actual negotiated group, certificate verification and latency on every supported client class. Compare failures with a baseline. Out of 500 eligible successful handshakes, 480 used the hybrid group. That gives $480/500=96\%$ adoption among successes. Separately, 12 attempts failed, so the failure fraction is $12/512$. Investigate those failures before expanding. Agree on stop criteria and a tested rollback that preserves certificate verification.
+
+:::check
+How many successful handshakes used a different group?
+Subtract the hybrid count from all successes.
+500 minus 480 gives 20.
+20
+
+:::exercise
+The dashboard says 100 percent of successful browser connections negotiated a hybrid group. What is still unknown?
+Ask what the denominator leaves out.
+It omits failed attempts and the origin connection. It also says nothing about handshake signatures, chain signatures or the protection of stored copies.
 
 ## Which cryptography should I use? | choose | Tôi nên dùng mật mã nào? | Current
 

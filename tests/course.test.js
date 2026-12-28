@@ -171,3 +171,21 @@ test('sampling assumptions and the two TLS connections are independent',()=>{
   assert.match(proxy(origin,origin,'Trusted')[0],/Skipped/)
   assert.equal(proxy(edge,origin,'Trusted')[0].match(/>OK</g).length,2)
 })
+
+test('worked examples agree with the interactive results',()=>{
+  const draw=id=>api.labs[id][2]
+  assert.match(draw('tiles')(15,4)[0],/15 = 3 × 4 \+ 3/)
+  assert.match(draw('carry')(200,100)[1],/300 = 1 × 256 \+ 44.*01 2c.*2c 01/)
+  assert.match(draw('recordsize')(5,8)[1],/30 B.*35 B/)
+  const readable=mode=>draw('readers')(mode)[0].match(/>Readable</g).length
+  same(['Disk only','TLS on both hops','End to end'].map(readable),[5,3,2])
+  for(const [id,keys,answers] of [
+    ['clinic','1234',['Missing intermediate','Name mismatch','Untrusted root','Expired leaf']],
+    ['credential','ABCDEF',['X.509','OpenSSH','CSR','OpenPGP','PKCS #12','Private key']]
+  ]){
+    for(const [i,key] of [...keys].entries()){
+      const correct=api.labs[id][1][1].options.filter(answer=>draw(id)(key,answer)[1].startsWith('Correct.'))
+      same(correct,[answers[i]])
+    }
+  }
+})

@@ -1,20 +1,20 @@
 # Cryptography and certificates
 
-An interactive course that starts with bytes, keys and prime numbers and ends at post-quantum certificates. It has 89 short lectures in 14 stages, with diagrams, interactive experiments, runnable code, checks and exercises.
+An interactive course that starts with primes, remainders and classical ciphers and ends at post-quantum certificates. It has 95 lectures in English and Vietnamese in 14 stages, with diagrams, 53 interactive experiments, runnable code, checks and exercises.
 
 Read it at <https://thanhan910.github.io/course-encryption/>.
 
 | Stages | Topic |
 | --- | --- |
-| 1 to 3 | Goals, bytes, trust, primes, modular arithmetic, algebra |
-| 4 | Classical ciphers |
+| 1 to 3 | Primes, modular arithmetic, classical ciphers, bytes and algebra |
+| 4 | Keys, trust and choosing cryptographic tools |
 | 5 to 7 | Probability and security, symmetric and public-key cryptography |
 | 8 | What the machine does |
 | 9 and 10 | Certificates and how to troubleshoot them |
 | 11 | The wider family of encryption |
 | 12 to 14 | Quantum computing, post-quantum cryptography, what to do now |
 
-Choose one of seven routes in the course map. The full course, certificates and TLS, troubleshooting, modern encryption, classical ciphers, quantum foundations and post-quantum migration each have their own sequence. Progress is shared and saved locally. Use the Stages and Topic map views to explore outside a route. Route definitions and recommended prior reading live in `src/paths.js`.
+Choose one of eight routes in the course map. The full course, certificates and TLS, troubleshooting, modern encryption, inside the computer, classical ciphers, quantum foundations and post-quantum migration each have their own sequence. Progress is shared and saved locally. Preview a route before opening it. Scroll down for the topic graph and stage table. Route definitions and recommended prior reading live in `src/paths.js`.
 
 The code in the lectures is for learning. Do not protect real data with it.
 

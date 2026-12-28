@@ -29,7 +29,7 @@ function start(saved = {}) {
     handlers.submit({preventDefault(){},target})
     return target.nextElementSibling
   }
-  return {node,context,events,submit,click}
+  return {node,context,events,submit,click,handlers}
 }
 
 test('render every route, check every answer, recover from unknown route',()=>{
@@ -49,7 +49,7 @@ test('render every route, check every answer, recover from unknown route',()=>{
   }
   context.location.hash='#missing'
   events.hashchange()
-  assert.match(node('main').innerHTML,/What cryptography is for/)
+  assert.match(node('main').innerHTML,/What is a prime/)
 })
 
 test('bookmarks, completion, notes, and reading position survive a new session',async()=>{
@@ -104,7 +104,7 @@ test('study guide cites matching text and handles missing content',async()=>{
 test('all routes have unique, reachable steps and navigate in both directions',async()=>{
   const {context,events,node}=start()
   const paths=vm.runInContext('paths',context)
-  assert.equal(paths.length,7)
+  assert.equal(paths.length,8)
   for(const p of paths){
     const ids=p.lessons.map(l=>l.id)
     assert.equal(new Set(ids).size,ids.length)
@@ -150,7 +150,8 @@ test('course map, review links and topic graph refer to the correct lessons',()=
   }
   for(const lang of ['en','vi']){
     const map=vm.runInContext("state.lang='"+lang+"';appearance();roadmap()",context)
-    assert.equal(map.match(/<progress /g).length,14+7)
+    assert.equal(map.match(/<progress /g).length,14+1)
+    assert.equal(map.match(/data-preview=/g).length,8)
     for(const [,id] of map.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id),id)
   }
 })
@@ -160,4 +161,16 @@ test('large counts must be exact and decimal commas work in Vietnamese',async()=
   assert.equal(submit('1100','1101').className,'retry')
   await click('lang')
   assert.equal(submit('0,64','0.64').className,'correct')
+})
+test('preview is temporary until a route lecture is selected',async()=>{
+  const {node,context,click,handlers}=start()
+  await click('map')
+  const follow=dataset=>handlers.click({preventDefault(){},target:{closest:()=>({dataset,hash:'#primes'})}})
+  await follow({preview:'machine'})
+  assert.match(node('#routepreview').innerHTML,/href="#registers"/)
+  assert.equal(vm.runInContext('activePath().id',context),'full')
+  assert.equal(node('dialog').open,true)
+  await follow({path:'machine'})
+  assert.equal(vm.runInContext('activePath().id',context),'machine')
+  assert.equal(node('dialog').open,false)
 })

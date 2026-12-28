@@ -1,4 +1,59 @@
-# 4. Classical ciphers | Two thousand years of secret writing and how each scheme fell
+# 2. From letters to bits | Why we encrypt, how early ciphers worked and how text becomes bytes
+
+## What cryptography is for | start | Mật mã học dùng để làm gì | Established
+
+You send a message across a network that belongs to other people. They can read it, change it, replay it, or pretend to be you. Cryptography is the set of mathematical tools that keeps the message useful anyway. This lecture names the goals. Each later lecture builds one tool that serves them.
+
+### Four goals
+
+| Goal | Question it answers | Main tool | Where in the course |
+|---|---|---|---|
+| **Confidentiality** | Who can read this? | Encryption | [Block ciphers](#blockciphers), [RSA](#rsa) |
+| **Integrity** | Was it changed? | Trusted digest, MAC or signature | [Hashes](#hashes), [MACs](#macs) |
+| **Authentication** | Who am I talking to? | Signatures and certificates | [Signatures](#signatures), [Certificates](#certificate) |
+| **Non-repudiation** | What evidence supports attribution? | Signatures, key custody and audit records | [Signatures](#signatures) |
+
+Encryption alone can leave changes undetected. Compare [the one-time pad](#onetimepad) with [authenticated encryption](#aead), which protects both secrecy and integrity. Even a genuine message may be old. [Replay protection](#replay) handles that separate question.
+
+:::definition The basic vocabulary
+**Plaintext** $m$ is the original data. **Ciphertext** $c$ is its encrypted form. A **key** selects how an algorithm operates. With a shared secret key $k$, decrypting an honestly encrypted message restores the input, $D_k(E_k(m))=m$. Read the inner operation first. Public-key systems give the two sides different keys.
+
+### The key is the only secret
+
+:::note Kerckhoffs's principle
+A system should stay secure even if everything about it except the key is public.
+
+This is a design rule from 1883, not a mathematical theorem, and the whole field follows it. Algorithms leak: software gets disassembled, devices get stolen, employees leave. A key can be replaced in a second. An algorithm cannot. Public algorithms are also examined by thousands of people, and the weak ones are found and dropped. That is why this course can show you exactly how AES works without weakening anything.
+
+### How the course is organised
+
+```mermaid
+flowchart TD
+  A["Primes and modular arithmetic"] --> B["Public-key cryptography"]
+  C["Classical ciphers"] --> D["Symmetric encryption"]
+  D --> E["TLS and secure channels"]
+  B --> E
+  B --> F["Certificates"]
+  F --> E
+  F --> G["Troubleshooting"]
+  B --> H["Shor's algorithm"]
+  H --> I["Post-quantum cryptography"]
+  I --> J["What to do now"]
+  F --> J
+```
+
+Use **Course map** to choose a route. For a first pass, read [bytes](#bits) and [keys and trust](#trust). Keep the [family table](#families) as a reference. If a site is failing right now, start with [six diagnostic questions](#method).
+
+:::check
+A file arrives encrypted, but an attacker flipped some bits on the way and nobody noticed. Which of the four goals failed?
+Encryption hides content. Ask which goal is about changes.
+Integrity failed. Confidentiality may still be intact, since the attacker never read the file.
+integrity
+
+:::exercise
+A vendor says its product is secure because its encryption algorithm is a trade secret. What do you answer?
+Apply Kerckhoffs's principle, and think about who has examined the algorithm.
+The secrecy of the algorithm is a warning sign. It will leak, for example through reverse engineering, and until then no independent expert has tested it. Ask which published algorithm, mode and key length the product uses.
 
 ## The Caesar cipher | caesar | Mật mã Caesar | Established
 
@@ -229,6 +284,59 @@ $26^3=17576$.
 A crib WETTER is placed under the ciphertext part QWETZR. Can this position be right?
 Compare letter by letter: W–Q, E–W, T–E, T–T.
 No. The fourth letter would encrypt T to T, which an Enigma cannot do. The position is excluded without any computation.
+
+## Bits, bytes, hex and Base64 | bits | Bit, byte, hệ 16 và Base64 | Established
+
+Modern ciphers do not see letters. They see bits. Certificates, keys and hashes will reach you as long strings of hexadecimal or Base64, so it pays to read them comfortably.
+
+### From text to bits
+
+A **bit** is 0 or 1. A **byte** is 8 bits, a number from 0 to 255. Text becomes bytes through an agreed table, today nearly always **UTF-8**. The letter A is 65, or $01000001_2$.
+
+```lab
+bits
+```
+
+### Two ways to print bytes
+
+| Notation | Bits per character | Looks like | Where you see it |
+|---|---|---|---|
+| Hexadecimal | 4 | `48 c3 a9 21` | Fingerprints, serial numbers |
+| Base64 | 6 | `SMOpIQ==` | PEM files, email attachments |
+
+**Hexadecimal** uses the digits 0–9 and a–f, two per byte. **Base64** groups 3 bytes into 24 bits and writes them as 4 characters from A–Z, a–z, 0–9, + and /. One or two `=` signs fill the last group. Base64 therefore grows data by a third.
+
+```python
+import base64
+data = "Hé!".encode("utf-8")
+print(data.hex())  # 48c3a921
+print(base64.b64encode(data).decode())  # SMOpIQ==
+print(int("ff", 16), bin(202))  # 255 0b11001010
+```
+
+The Base64 body of many certificates starts with `MII`. The initial bytes `30 82` indicate a sequence with two length bytes. The [DER lecture](#der) shows how to read it.
+
+### XOR, the workhorse
+
+| $a$ | $b$ | $a\oplus b$ |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+XOR gives 1 when the bits differ. Work column by column, with no carry. For example, $1010\oplus0110=1100$. Applying 0110 again gives 1010. Each column adds and keeps the remainder after division by two.
+
+:::check
+Which decimal number is the byte 2f?
+Two hex digits: the first counts sixteens.
+$2\cdot16+15=47$.
+47
+
+:::exercise
+A 32-byte key is written in hex and in Base64. How long is each string?
+Hex uses 2 characters per byte. Base64 uses 4 characters for each started group of 3 bytes.
+Hex gives 64 characters. For Base64, 32 bytes form 11 groups, so 44 characters, the last being one `=` sign.
 
 ## The one-time pad | onetimepad | Sổ khóa dùng một lần | Proved here
 

@@ -368,7 +368,7 @@ Khả năng chống nghe lén đến từ TLS và phép trao đổi khóa, và l
 
 ## Chứng chỉ không theo X.509 | beyondx | Certificates that are not X.509 | Standard
 
-Mọi chứng chỉ có đều theo định dạng X.509 không? Không. Trang web, S/MIME, ký mã và phần lớn VPN dùng X.509. Vài thế giới khác có định dạng riêng, và ý tưởng luôn giống nhau: một cái tên và một khóa, được ký bởi người mà bạn tin.
+**Chứng chỉ có nhiều định dạng.** Chứng chỉ HTTPS trong trình duyệt dùng X.509. OpenSSH có định dạng riêng. Chứng chỉ người dùng SSH có thể gắn một khóa với nhiều tên được phép, gọi là principal. Hãy hỏi chương trình nào sẽ xác minh, cần nhận diện đối tượng gì và chương trình tin bên cấp nào.
 
 | Định dạng | Ai ký | Dùng ở đâu |
 |---|---|---|
@@ -380,6 +380,16 @@ Mọi chứng chỉ có đều theo định dạng X.509 không? Không. Trang w
 | **IEEE 1609.2** | Cơ quan chuyên trách về phương tiện | Tin nhắn giữa các xe |
 | **C509** | Một CA. X.509 ở dạng mã hóa gọn | Thiết bị nhỏ, vẫn đang được chuẩn hóa |
 | **Merkle Tree Certificates** | Một CA ký cả lô cùng lúc | [Web hậu lượng tử](#pqcerts) đang được lên kế hoạch |
+
+### Nhận diện tệp trước khi dùng
+
+Chứng chỉ, yêu cầu ký và khóa riêng đều có thể ở dạng văn bản. Chỉ nhìn tên tệp rất khó phân biệt. Hãy thử cả sáu mẫu nhãn hoặc cấu trúc giả định dưới đây. Không bao giờ dán khóa thật vào biểu mẫu web.
+
+```lab
+credential
+```
+
+[Nhãn PEM](https://www.rfc-editor.org/rfc/rfc7468) gợi ý cách phân tích tệp. Một [gói PKCS #12](https://www.rfc-editor.org/rfc/rfc7292) có thể chứa nhiều đối tượng. Phân tích chỉ kiểm tra cấu trúc. Cần xác minh riêng theo mục đích sử dụng trước khi quyết định tin cậy.
 
 ### OpenPGP: mạng lưới thay cho cây
 

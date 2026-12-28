@@ -179,6 +179,7 @@ output{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
 .digits small{font-size:13px;color:var(--muted);letter-spacing:0}
 .compare{display:flex;gap:36px;font-size:13px;text-align:center}
 .compare b{display:block}
+[data-lab="wiretest"] .compare{width:100%;max-width:320px;justify-content:space-around;gap:4px}
 .practice{background:var(--raised);font-size:.95em}
 .practice h3{color:var(--muted)}
 .practice details{border-top:1px solid var(--line);padding:8px 0 0;margin-top:8px}
@@ -264,39 +265,28 @@ textarea,#modal input[type=search]{width:100%}
 #alltopics summary{cursor:pointer;color:var(--muted)}
 #modal h3{font-size:13px;margin:14px 0 4px}
 
-.mapviews{position:sticky;top:-4px;z-index:1;display:flex;gap:4px;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--line)}
-.mapviews button{padding:6px 10px;font-weight:500;color:var(--muted)}
-.mapviews [aria-pressed=true]{color:var(--ink);background:var(--active)}
-.pathintro,.path p,.prep{color:var(--muted)}
-.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px}
-.path{border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
-.path.selected{background:var(--raised);border-color:var(--faint)}
-.pathhead,.pathlinks{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.pathhead strong{font-size:14px}
-.pathhead small{white-space:nowrap}
-.path p{margin:6px 0 12px;min-height:3em}
-.pathlinks{flex-wrap:wrap}
-.pathlinks>a,.pathnav a:last-child{font-weight:600;color:var(--blue);text-decoration:none}
-.pathlinks summary,.prep summary,#alltopics summary{color:var(--muted);padding:4px 0}
-.pathlinks details[open]{width:100%}
-.pathlinks ol{padding-left:20px;margin:6px 0}
-.pathlinks li{padding:4px 0}
-.pathlinks a:hover,.prep summary:hover,.pathnav a:hover{text-decoration:underline}
-.prep{font-size:13px;margin:-6px 0 14px}
-.prep[open]{border-bottom:1px solid var(--line);padding-bottom:6px}
+.routes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 20px}
+.routes a{color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:7px;padding:6px 10px;text-decoration:none}
+.routes a:hover,.routes a:focus-visible{background:var(--hover);text-decoration:underline}
+
+/* Short route: a dot in the sidebar, a badge above the title and a second link in the footer */
+.routes>span{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.routes progress{width:70px}
 nav a.short>span{position:relative}
 nav a.short>span:after{content:"";position:absolute;left:-7px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--blue)}
 .badge.route:before{background:var(--blue)}
+footer .hop{margin-top:8px;justify-content:flex-end}
+.routelist{margin:-8px 0 16px}
+.routelist summary{cursor:pointer;color:var(--muted)}
+
+/* Preparation links, route selection and course-specific experiments. */
+.prep{color:var(--muted);font-size:13px;margin:-6px 0 14px}
+.prep summary{padding:4px 0}
+.prep summary:hover{text-decoration:underline}
+.prep[open]{border-bottom:1px solid var(--line);padding-bottom:6px}
 footer .resume{justify-content:center}
 .pathnav a:first-child{text-align:left}
-@media(max-width:640px){
- .paths{grid-template-columns:minmax(0,1fr)}
- .path p{min-height:0}
- .mapviews button{padding:6px}
- #modal{padding-inline:12px}
- .roadmap th,.roadmap td{padding:6px 4px}
- .roadmap progress{width:48px}
-}
+.routes a[aria-current=true]{background:var(--active);border-color:var(--blue)}
 /* Labs of this course: number grids, long hexadecimal lines and typed input. Same tokens as the matrix and control styles. */
 .cells{display:grid;grid-template-columns:repeat(var(--cols),minmax(24px,32px));gap:3px;font:12px/26px ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
 .cells span{height:26px;text-align:center;border-radius:5px;background:var(--raised)}

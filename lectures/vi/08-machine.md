@@ -1,5 +1,44 @@
 # 8. Bên trong máy tính | Bộ xử lý chạy mật mã ra sao, rò rỉ thế nào và khóa nằm ở đâu
 
+## Cách lưu 300 trong hai byte | registers | How 300 fits into two bytes | Established
+
+**Thanh ghi** là nơi lưu nhỏ bên trong bộ xử lý. Bộ số học và logic (ALU) đọc toán hạng rồi ghi kết quả. Hãy hình dung máy có thanh ghi 8 bit không dấu. Giá trị lớn nhất là $2^8-1=255$. Điều gì xảy ra khi cộng 200 với 100?
+
+### Một bit nhớ, hai vị trí
+
+Bắt đầu ở cột ngoài cùng bên phải. Cộng hai số 1 nhị phân cho 0 ở cột đó và nhớ 1 sang cột tiếp theo. Bit nhớ vượt ra ngoài byte có trọng số 256. Trên máy giả định, ALU ghi byte thấp và đặt cờ nhớ. Lệnh sau có thể dùng cờ này khi cộng cặp byte tiếp theo.
+
+```lab
+carry
+```
+
+Thử 255 + 0 rồi 255 + 1. Tổng hai byte luôn có dạng $256h+l$, với $h$ bằng 0 hoặc 1 và $0\le l<256$. Đây chính là thương và số dư trong [số học đồng dư](#modular).
+
+### Thứ tự trong bộ nhớ
+
+Với 300, byte cao là 1 và byte thấp là 44. Viết ở hệ 16 ta có `01` và `2c`. **Big-endian** đặt byte cao ở địa chỉ đầu tiên. **Little-endian** đặt byte thấp ở đó. Bộ xử lý và định dạng tệp có thể dùng hai quy ước khác nhau.
+
+```python
+n = 200 + 100
+print(divmod(n, 256))  # (1, 44)
+data = n.to_bytes(2, "big")
+print(data.hex())  # 012c
+print(int.from_bytes(data, "little"))  # 11265
+```
+
+Các byte vẫn nguyên vẹn. Bộ giải mã gán trọng số 256 cho nhầm byte. Xem [tài liệu chuyển đổi số nguyên](https://docs.python.org/3/library/stdtypes.html#int.to_bytes) trước khi chọn thứ tự.
+
+:::check
+Cộng 250 với 20 thì byte thấp ở hệ thập phân là bao nhiêu?
+Bớt một đơn vị 256.
+270 trừ 256 còn 14.
+14
+
+:::exercise
+Đọc hai byte `02 01` dưới dạng số nguyên không dấu theo từng thứ tự.
+Byte nào có trọng số 256?
+Big-endian cho 513. Little-endian cho 258. Dữ liệu lưu trong cả hai trường hợp đều giống nhau.
+
 ## Số lớn trong thanh ghi nhỏ | bignumbers | Big numbers in small registers | Established
 
 Bộ xử lý nhân các số 64 bit. RSA cần các số 2048 bit. Bài này cho thấy điều gì xảy ra ở giữa.
@@ -111,6 +150,46 @@ Một tác vụ sao lưu mã hóa bằng AES-256-CBC trên máy 32 nhân và ch�
 Xem CBC liên kết các khối thế nào.
 Mỗi khối CBC cần khối bản mã trước đó, nên một luồng không thể chia ra. Hãy chuyển sang AES-GCM hoặc chia tệp thành các đoạn mã hóa độc lập. Cả hai cách đều dùng được mọi nhân, và GCM còn phát hiện sửa đổi.
 
+## Từ văn bản đến bản ghi TLS | wire | From text to a TLS record | Established
+
+Gõ `café` với `é` là một ký tự duy nhất. Chương trình giữ bốn điểm mã Unicode. Kết nối mạng truyền các byte. [UTF-8](https://www.rfc-editor.org/rfc/rfc3629) biểu diễn ký tự cuối bằng hai byte nên chương trình giao năm byte cho thư viện TLS.
+
+```python
+message = "café"
+data = message.encode("utf-8")
+print(len(message), len(data))  # 4 5
+print(data.hex(" "))  # 63 61 66 c3 a9
+```
+
+### Thư viện thêm gì
+
+Giả sử đã hoàn tất bắt tay. Dùng một bản ghi ứng dụng TLS 1.3 với AES-128-GCM, thẻ xác thực 16 byte và không bọc thông điệp trong giao thức khác. **Bản ghi** là đơn vị dữ liệu TLS bảo vệ cùng nhau.
+
+1. Nối một byte loại nội dung vào thông điệp. Thêm các byte đệm bằng 0 nếu cần.
+2. Mã hóa và xác thực bản rõ bên trong. Tiêu đề ngoài vẫn nhìn thấy và được xác thực dưới dạng dữ liệu bổ sung.
+3. Gửi tiêu đề ngoài dài năm byte rồi đến dữ liệu mã hóa và thẻ. Trường độ dài chỉ đếm phần sau tiêu đề.
+
+```lab
+recordsize
+```
+
+Với $n$ byte nội dung và $p$ byte đệm, tổng là $5+n+1+p+16$. Năm byte không đệm chiếm 27 byte. Chưa tính tiêu đề TCP, IP và liên kết. Luồng TCP có thể mang nhiều bản ghi trong một phân đoạn hoặc chia một bản ghi qua nhiều phân đoạn.
+
+### Ở bên nhận
+
+Thư viện đệm bản ghi rồi xác minh trước khi giao dữ liệu cho ứng dụng. Nó bỏ phần đệm và loại nội dung, sau đó ứng dụng giải mã văn bản từ các byte. Thư viện TLS không cần biết ngôn ngữ của văn bản. Xem [RFC 8446, mục 5](https://www.rfc-editor.org/rfc/rfc8446#section-5).
+
+:::check
+Bản ghi trong ví dụ dài tổng cộng bao nhiêu byte nếu có tám byte đệm?
+Cộng tám vào tổng ban đầu.
+Từ 27 byte tăng lên 35.
+35
+
+:::exercise
+Điều gì thay đổi nếu gửi năm byte trong hai bản ghi không rỗng và không đệm?
+Đếm chi phí cố định hai lần.
+Tổng thành 49 byte. Ứng dụng có thể cần giữ lại một phần ký tự UTF-8 qua nhiều lần đọc.
+
 ## Kênh kề | sidechannels | Side channels | Established
 
 Toán học có thể hoàn hảo trong khi cỗ máy thì thầm ra khóa. **Kênh kề** là mọi hiệu ứng vật lý phụ thuộc vào dữ liệu bí mật: thời gian, điện năng, bức xạ, âm thanh, hoặc trạng thái của bộ nhớ đệm.
@@ -218,3 +297,40 @@ $1-0.99^5\approx0.049$, tức khoảng 4,9%, xấp xỉ 5%.
 TPM bảo đảm khóa không thể bị sao chép. Máy tính xách tay bị nhiễm mã độc. Mã độc làm được gì, và điều gì thay đổi khi nó bị gỡ bỏ?
 Phân biệt giữa dùng và có.
 Khi còn hoạt động, nó có thể yêu cầu TPM ký hoặc giải mã thay cho nó. Sau khi bị gỡ, kẻ tấn công không có bản sao của khóa và không làm gì thêm được. Nếu khóa nằm trong một tệp, kẻ tấn công có thể tiếp tục mạo danh bạn.
+
+## Một bản sao lưu, hai loại khóa | envelope | One backup, two kinds of keys | Established
+
+Dịch vụ sao lưu phải thay khóa cho 1.000 tệp lớn. Có phải tải xuống và mã hóa lại từng tệp không? Câu trả lời phụ thuộc vào **khóa nào thay đổi**.
+
+### Ghi một tệp
+
+1. Sinh ngẫu nhiên **khóa mã hóa dữ liệu** (DEK) mới cho tệp. Dùng thư viện mã hóa có xác thực được hỗ trợ. Tuân thủ quy tắc về nonce và tệp lớn của thư viện.
+2. Dịch vụ quản lý khóa (KMS) bảo vệ DEK bằng **khóa mã hóa khóa** (KEK). Phép này gọi là bọc khóa. KEK nằm trong dịch vụ.
+3. Lưu DEK đã bọc, tham chiếu KEK, tệp đã mã hóa và siêu dữ liệu cần để giải mã có xác thực. Gắn danh tính tệp với dữ liệu được bảo vệ. Tránh ghi khóa rõ vào nhật ký.
+
+```mermaid
+flowchart TD
+  A["Tệp và DEK"] --> B["Tệp đã mã hóa"]
+  C["DEK và khóa KMS"] --> D["DEK đã bọc"]
+  B --> E["Gói sao lưu"]
+  D --> E
+```
+
+Khi khôi phục, dịch vụ được cấp quyền mở bọc DEK rồi xác minh tệp khi giải mã. Chỉ có quyền đọc gói sao lưu thì chưa đủ. Hãy kiểm tra ai còn được yêu cầu mở bọc.
+
+### Thay khóa định kỳ hay xử lý sự cố?
+
+Khi thay KEK định kỳ, nhà cung cấp có thể hỗ trợ bọc lại khóa. Với một DEK mỗi tệp, $1000$ tệp cần $1000$ bản khóa bọc mới nếu phải chuyển tất cả sang KEK mới. Bản mã tệp có thể giữ nguyên khi siêu dữ liệu được xác thực cho phép. Đổi phiên bản KEK mặc định có thể chỉ tác động đến lần ghi sau.
+
+Nếu DEK đã lộ, bọc lại cùng DEK vẫn để khóa đó bị lộ. Hãy theo quy trình xử lý sự cố, sinh DEK mới và mã hóa lại dữ liệu bị ảnh hưởng. Các bản sao người khác đã lấy vẫn là rủi ro riêng. Xem [mã hóa phong bì](https://cloud.google.com/kms/docs/envelope-encryption).
+
+:::check
+Tiến trình khôi phục tải được gói nhưng không dùng được KEK. Nếu không có khóa khác, nó khôi phục được bao nhiêu trong mười tệp?
+Thao tác đầu tiên là gì?
+Không mở bọc được DEK nào nên khôi phục được 0 tệp.
+0|không
+
+:::exercise
+Cần làm gì trước khi ngừng dùng phiên bản KEK cũ?
+Nghĩ tới các thế hệ sao lưu cũ hơn.
+Kiểm kê mọi tham chiếu kể cả ảnh chụp còn lưu. Thử khôi phục bằng phiên bản mới và giữ an toàn phiên bản cũ cho các bản sao vẫn cần nó.
