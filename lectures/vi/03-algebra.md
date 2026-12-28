@@ -59,6 +59,12 @@ Với số nguyên tố $p$, các thặng dư modulo $p$ tạo thành trường 
 
 Modulo 256, số 2 không có nghịch đảo, nên các thặng dư này không phải là trường. Có một cách nhân byte khác hoạt động được.
 
+### Thử với ba bit trước
+
+Xét dãy [bit](#bits) 101. Các vị trí tương ứng với $x^2,x,1$ nên dãy này biểu diễn $x^2+1$. Tương tự, 011 biểu diễn $x+1$. Tổng là $x^2+x$ vì $1+1=0$. Viết bằng bit ta được 110.
+
+Thử nhân $(x+1)^2=x^2+2x+1=x^2+1$. Nhân tiếp với $x$ thì kết quả $x^3+x$ không còn vừa ba bit nữa. Chọn đa thức bất khả quy $x^3+x+1$ làm môđun. Trừ đi đa thức này một lần, ta được số dư $1$, tức 001. Phép chia đa thức giúp kết quả luôn vừa ba bit. Ví dụ tiếp theo dùng tám vị trí thay cho ba.
+
 :::definition Trường $\mathbb{F}_{2^8}$
 Đọc một byte như một đa thức có hệ số 0 và 1. Byte $\texttt{57}_{16}=01010111_2$ là $x^6+x^4+x^2+x+1$. Cộng hệ số theo modulo 2, tức là XOR. Nhân như đa thức rồi lấy phần dư theo modulo $x^8+x^4+x^3+x+1$.
 
@@ -94,7 +100,7 @@ print(next(y for y in range(256) if gf_mul(0x53, y) == 1) == 0xca)  # True
 
 :::check
 Trong $\mathbb{F}_{2^8}$, phép cộng là XOR. $\texttt{57}+\texttt{57}$ là số nào?
-Mọi giá trị XOR với chính nó đều cho cùng một kết quả.
+So sánh hai bit giống nhau ở từng vị trí.
 Mỗi hệ số là $1+1=0$ hoặc $0+0=0$ theo modulo 2, nên tổng bằng 0. Mỗi byte là số đối của chính nó.
 0
 

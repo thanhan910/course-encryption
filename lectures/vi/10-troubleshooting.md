@@ -280,11 +280,12 @@ Xem bên phát hành bằng `openssl s_client`. Nếu đó là proxy công ty, h
 
 ## Thực hành: tự lập một CA | ownca | Practice: run your own CA | Standard
 
-Bạn hiểu chứng chỉ rõ nhất sau khi tự tạo một chuỗi rồi tự làm hỏng nó. Bạn chỉ cần một cửa sổ dòng lệnh có OpenSSL 3. Mọi lệnh ở đây đều đã được chạy thử cho khóa học này.
+Dùng Bash với OpenSSL 3 và curl trong thư mục mới. Các khóa thực hành dùng một lần này không được mã hóa. Giữ chúng riêng tư, chỉ dùng kết nối cục bộ và không cài CA gốc này. Chỉ tiếp tục nếu bước trước thành công.
 
 ### Bước 1: chứng chỉ gốc
 
 ```bash
+umask 077
 mkdir lab && cd lab
 openssl ecparam -name secp384r1 -genkey -noout -out root.key
 openssl req -x509 -new -key root.key -sha384 -days 3650 -subj "/CN=Lab Root CA" \
@@ -328,31 +329,39 @@ openssl verify -CAfile root.crt -untrusted inter.crt server.crt     # server.crt
 ### Bước 4: phục vụ và kiểm tra
 
 ```bash
-openssl s_server -accept 8443 -cert server.crt -key server.key -cert_chain inter.crt -www
-# ở cửa sổ dòng lệnh thứ hai:
-curl --cacert root.crt https://localhost:8443/
+openssl s_server -accept 127.0.0.1:8443 -cert server.crt -key server.key -cert_chain inter.crt -www
 ```
 
-### Bước 5: làm hỏng nó
+Mở cửa sổ Bash thứ hai và vào cùng thư mục `lab`. Hai máy khách chỉ tin CA gốc này trong phạm vi từng lệnh. Tìm phản hồi HTTP thành công và dòng `Verification: OK`.
 
-| Thay đổi | Kết quả mong đợi |
-|---|---|
-| Bỏ `-cert_chain inter.crt` | Mã 21, `unable to verify the first certificate` |
-| Bỏ `-CAfile root.crt` ở máy khách | Mã 20 hoặc 19 |
-| Thêm `-verify_hostname other.test` ở máy khách | Mã 62, `hostname mismatch` |
-| Đặt `CA:FALSE` trong `inter.ext` | Mã 79, `invalid CA certificate` |
-| Ký chứng chỉ máy chủ với `-days 0`, đợi một lát | Mã 10, `certificate has expired` |
+```bash
+curl --noproxy '*' --resolve localhost:8443:127.0.0.1 --cacert root.crt https://localhost:8443/
+openssl s_client -connect 127.0.0.1:8443 -servername localhost -CAfile root.crt \
+  -verify_hostname localhost -verify_return_error -brief </dev/null
+```
 
-Tùy chọn `pathlen:0` nghĩa là chứng chỉ trung gian được ký các lá nhưng không được ký CA nào nữa. Nói chung, dưới một CA có độ dài đường dẫn $\ell$ có thể có tối đa $\ell$ tầng trung gian nữa.
+### Bước 5. Tách riêng từng lỗi
+
+Chạy từng phép thử độc lập. Hai lệnh đầu dự kiến thất bại. Lệnh cuối phải in `server.crt: OK`. Đọc mô tả lỗi trước khi tra mã trong [từ điển](#errors).
+
+```bash
+openssl verify -CAfile root.crt server.crt
+openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname other.test server.crt
+openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname localhost -purpose sslserver server.crt
+```
+
+Thiếu chứng chỉ trung gian khiến máy khách không tìm được bên cấp. Khi sai tên, máy khách dựng được đường dẫn nhưng từ chối danh tính. Lệnh cuối đáp ứng cả hai điều kiện. Dừng máy chủ bằng Ctrl+C.
+
+Trong đường dẫn hợp lệ, `pathlen:0` không cho phép bên dưới có thêm CA trung gian không tự cấp. Giới hạn $\ell$ đếm các CA trung gian như vậy, không tính chứng chỉ lá.
 
 ### Dọn dẹp
 
-Đừng cài chứng chỉ gốc này vào hệ thống của bạn. Nếu đã cài để thử, hãy gỡ nó. Khóa của nó nằm trên đĩa mà không được bảo vệ, và ai có nó đều mạo danh được mọi trang web đối với bạn. Để dùng lâu dài, hãy chọn một công cụ được bảo trì như step-ca, Vault, hoặc CA riêng của nhà cung cấp đám mây.
+Sau phần [bắt tay lai](#mlkem) tùy chọn, chỉ xóa tệp tạm của bài thực hành. Không dùng lại các khóa này. Nếu đã cài chứng chỉ gốc thực hành thì hãy gỡ khỏi kho tin cậy.
 
 :::check
-Một chứng chỉ gốc không giới hạn độ dài đường dẫn, chứng chỉ trung gian của nó có `pathlen:0`. Chứng chỉ trung gian có được ký thêm một chứng chỉ CA mà máy khách sẽ chấp nhận không? Trả lời có hoặc không.
+Đường dẫn hợp lệ có thể chứa thêm một CA trung gian không tự cấp dưới CA có `pathlen:0` không? Trả lời có hoặc không.
 Dưới nó được phép có không tầng CA nào nữa.
-Không. Nó chỉ được ký chứng chỉ thực thể cuối.
+Không. CA trung gian này vượt giới hạn. Máy khách kiểm tra ràng buộc trong quá trình xác minh.
 không|khong|no
 
 :::exercise

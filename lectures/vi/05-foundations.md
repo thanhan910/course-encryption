@@ -1,57 +1,48 @@
-# 5. Bit, máy tính và kẻ tấn công | Máy lưu gì, một cuộc tấn công tốn bao nhiêu công, và “an toàn” nghĩa là gì
+# 5. Xác suất và an toàn | Đếm kết quả, tính xác suất và xác định điều hệ thống bảo vệ
 
-## Bit, byte, hệ 16 và Base64 | bits | Bits, bytes, hex and Base64 | Established
+## Xác suất trước khi dùng công thức | probability | Probability before formulas | Established
 
-Các hệ mã hiện đại không nhìn thấy chữ cái. Chúng nhìn thấy bit. Chứng chỉ, khóa và giá trị băm sẽ đến tay bạn dưới dạng những chuỗi dài hệ 16 hoặc Base64, nên rất đáng để tập đọc chúng cho quen.
+Sau bộ cân bằng tải có bốn máy chủ. Một máy vẫn dùng chứng chỉ đã hết hạn hôm qua. Yêu cầu đầu tiên thành công. Từ đó ta biết được bao nhiêu?
 
-### Từ văn bản đến bit
+### Bắt đầu với các kết quả đồng khả năng
 
-Một **bit** là 0 hoặc 1. Một **byte** là 8 bit, tức một số từ 0 đến 255. Văn bản trở thành byte nhờ một bảng quy ước, ngày nay gần như luôn là **UTF-8**. Chữ A là 65, hay $01000001_2$.
+Đặt tên bốn máy là A, B, C và D. Chỉ D dùng chứng chỉ cũ. Nếu mọi máy có cùng xác suất được chọn thì ba trong bốn lựa chọn thành công. Ta viết $P(\text{thành công})=3/4$. Xác suất của biến cố đối là $1-3/4=1/4$.
+
+### Chọn hai lần
+
+Liệt kê các cặp theo chữ cái đầu tiên. Có bốn hàng, mỗi hàng bốn cặp. Chỉ ba hàng bắt đầu bằng máy hoạt động tốt và mỗi hàng có ba cách kết thúc tốt. Vậy có chín cặp mà cả hai lần đều bỏ sót lỗi.
+
+| Lần chọn đầu | Những cặp vẫn che khuất lỗi sau lần thứ hai |
+|---|---|
+| A | AA, AB, AC |
+| B | BA, BB, BC |
+| C | CA, CB, CC |
+| D | Không có |
+
+Ta được $9/16$. Ta nhân vì lần chọn thứ hai độc lập với lần đầu. Với $n$ yêu cầu độc lập, xác suất gặp lỗi **ít nhất một lần** là
+
+$$1-(3/4)^n.$$
+
+Với bốn yêu cầu, kết quả xấp xỉ 68%. Nếu phiên được gắn cố định với một máy chủ thì cả bốn yêu cầu có thể đến cùng một máy. Xác suất khi đó vẫn là 25%. Cần kiểm tra giả thiết của mô hình có phù hợp với phép thử hay không.
 
 ```lab
-bits
+sampling
 ```
 
-### Hai cách in byte
+### Khi xác suất lần thứ hai thay đổi
 
-| Cách viết | Số bit mỗi ký tự | Trông như | Gặp ở đâu |
-|---|---|---|---|
-| Hệ 16 | 4 | `48 c3 a9 21` | Vân tay (fingerprint), số sê-ri |
-| Base64 | 6 | `SMOpIQ==` | Tệp PEM, tệp đính kèm email |
-
-**Hệ 16** dùng các chữ số 0–9 và a–f, hai ký tự cho mỗi byte. **Base64** gom 3 byte thành 24 bit và viết thành 4 ký tự trong A–Z, a–z, 0–9, + và /. Một hoặc hai dấu `=` lấp đầy nhóm cuối. Vì vậy Base64 làm dữ liệu dài thêm một phần ba.
-
-```python
-import base64
-data = "Hé!".encode("utf-8")
-print(data.hex())  # 48c3a921
-print(base64.b64encode(data).decode())  # SMOpIQ==
-print(int("ff", 16), bin(202))  # 255 0b11001010
-```
-
-Tệp chứng chỉ thường bắt đầu bằng `MII`, và điều đó có lý do: nó mở đầu bằng các byte `30 82`, vốn mở ra một cấu trúc ASN.1 dài. Bài [DER](#der) đọc nó từng byte một.
-
-### XOR, phép toán chủ lực
-
-| $a$ | $b$ | $a\oplus b$ |
-|---|---|---|
-| 0 | 0 | 0 |
-| 0 | 1 | 1 |
-| 1 | 0 | 1 |
-| 1 | 1 | 0 |
-
-XOR là phép cộng modulo 2 ở từng vị trí. Áp dụng cùng một giá trị hai lần sẽ khôi phục giá trị gốc. Nếu một đầu vào là bit ngẫu nhiên đều, đầu ra cũng ngẫu nhiên đều, bất kể đầu vào kia là gì. Vì thế các hệ mã trộn khóa vào bằng XOR.
+Chọn hai máy khác nhau, không hoàn lại. Nếu lần đầu chọn được máy tốt thì trong ba máy còn lại chỉ có hai máy tốt. Xác suất cả hai máy đều tốt là $(3/4)(2/3)=1/2$. Thừa số thứ hai là một **xác suất có điều kiện**. Trong [bài toán ngày sinh](#birthday), số lựa chọn chưa dùng thay đổi sau mỗi lần chọn. Ký hiệu $\prod$ có nghĩa là nhân các thừa số đó.
 
 :::check
-Byte 2f là số thập phân nào?
-Hai chữ số hệ 16: chữ số đầu đếm số lần mười sáu.
-$2\cdot16+15=47$.
-47
+Hai yêu cầu độc lập chọn đều trong bốn máy. Trong 16 cặp có thứ tự, bao nhiêu cặp chứa D ít nhất một lần?
+Đếm biến cố đối trước.
+Chín cặp không có D. Còn lại $16-9=7$ cặp, trong đó DD chỉ được tính một lần.
+7
 
 :::exercise
-Một khóa 32 byte được viết ở hệ 16 và ở Base64. Mỗi chuỗi dài bao nhiêu?
-Hệ 16 dùng 2 ký tự cho mỗi byte. Base64 dùng 4 ký tự cho mỗi nhóm 3 byte, kể cả nhóm chưa đủ.
-Hệ 16 cho 64 ký tự. Với Base64, 32 byte tạo thành 11 nhóm, nên có 44 ký tự, ký tự cuối là một dấu `=`.
+Ba yêu cầu thành công đều báo máy A. Tiếp theo bạn nên kiểm tra gì?
+Xem các yêu cầu có thật sự đến các máy khác nhau không.
+Kiểm tra riêng tên và ngày hết hạn trên chứng chỉ mà B, C và D trả về. Lặp lại yêu cầu trong cùng phiên gắn với máy A không cho biết máy khác có dùng chứng chỉ cũ hay không.
 
 ## Bao nhiêu phép tính là quá nhiều | complexity | How much work is too much? | Established
 

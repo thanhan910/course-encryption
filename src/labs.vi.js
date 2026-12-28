@@ -1,6 +1,17 @@
 // Vietnamese text for the experiments. draw() always writes English; these tables translate what it wrote.
 // labWords: whole labels. labPhrases: sentences, where {} is any text and {n} a number or value without spaces.
 const labWords={
+  'shop.example.test':'shop.example.test','old.example.test':'old.example.test','app.internal.test':'app.internal.test',
+  'Find a stale server':'Tìm máy chủ dùng chứng chỉ cũ','Requests':'Số yêu cầu','Routing':'Phân phối','Independent':'Độc lập','Sticky':'Cố định theo phiên',
+  'Fault seen':'Gặp lỗi','Fault missed':'Bỏ sót lỗi','One server handles every request.':'Một máy xử lý tất cả yêu cầu.',
+  'Each request independently chooses one of four servers.':'Mỗi yêu cầu chọn độc lập một trong bốn máy chủ.',
+  'Trace two TLS connections':'Theo dõi hai kết nối TLS','Edge certificate':'Chứng chỉ ở biên','Origin certificate':'Chứng chỉ máy chủ gốc',
+  'Private root at edge':'Chứng chỉ gốc riêng ở biên','Trusted':'Đã tin cậy','Missing':'Thiếu','Expected name':'Tên cần khớp','Result':'Kết quả',
+  'Wrong name':'Sai tên','Skipped':'Bỏ qua','Unknown issuer':'Không rõ bên cấp',
+  'The browser stops before sending HTTP.':'Trình duyệt dừng trước khi gửi yêu cầu HTTP.',
+  'The proxy needs the approved origin trust anchor.':'Proxy cần mốc tin cậy đã được phê duyệt cho máy chủ gốc.',
+  'The origin identity does not match.':'Danh tính máy chủ gốc không khớp.',
+  'Both connections passed. The application can now handle the request.':'Cả hai kết nối đều hợp lệ. Ứng dụng có thể xử lý yêu cầu.',
   // Titles
   'Sieve of Eratosthenes':'Sàng Eratosthenes','Run Euclid’s algorithm':'Chạy thuật toán Euclid','Add on a clock':'Cộng trên mặt đồng hồ','Square and multiply':'Bình phương và nhân',
   'Walk through the powers of g':'Đi qua các lũy thừa của g','Glue residues mod 3 and mod 5':'Ghép thặng dư mod 3 và mod 5','Test a number for primality':'Kiểm tra tính nguyên tố của một số','How strong is an RSA key?':'Khóa RSA mạnh đến đâu?',

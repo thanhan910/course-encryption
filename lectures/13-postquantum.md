@@ -160,20 +160,21 @@ flowchart LR
   K --> S["Session key"]
 ```
 
-**X25519MLKEM768** performs both exchanges and mixes the results. An attacker must break both. RFC 10024 has described it for TLS 1.3 since August 2026. OpenSSH 10 uses the equivalent `mlkem768x25519-sha256` by default.
+**X25519MLKEM768** combines classical and post-quantum key agreement. [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) specifies the TLS groups. The certificate can still use a classical signature.
 
-:::claim Adoption
-In December 2026 Cloudflare reported that 73% of the browser connections it sees use post-quantum key exchange. The certificates in these connections are still classical.
+### Verify a local negotiation
 
-Check a server yourself with OpenSSL 3.5 or later:
+With OpenSSL 3.5 or later, restart the loopback server in [the CA lab](#ownca) at step 4. From another terminal in the same directory, require the hybrid group.
 
 ```bash
-openssl s_client -connect example.com:443 -groups X25519MLKEM768 </dev/null 2>/dev/null \
-  | grep -i 'group'
-ssh -Q kex | grep mlkem
+openssl s_client -connect 127.0.0.1:8443 -servername localhost -tls1_3 \
+  -CAfile root.crt -verify_hostname localhost -verify_return_error \
+  -groups X25519MLKEM768 -brief </dev/null
 ```
 
-The larger first message occasionally trips up old firewalls that expect it to fit into one packet of about 1,400 bytes.
+Check the negotiated group and `Verification: OK`. In this example the peer certificate is still signed with ECDSA. A successful hybrid exchange says nothing about whether a client accepts an ML-DSA certificate. Stop the server and clean up the lab.
+
+For OpenSSH, `ssh -Q kex` lists capabilities of the local program. It cannot tell you which group a particular connection negotiated.
 
 :::check
 How many bytes does X25519MLKEM768 send from client to server, counting only the two public keys?
@@ -282,11 +283,15 @@ Without step 4, $\mathbf z$ would be slightly shifted towards $c\,\mathbf s_1$, 
 
 A TLS connection usually transports several signatures: one in each certificate, two from the logs and one for the handshake. With ML-DSA-44 that quickly adds more than 10 kilobytes. This is the main reason why [post-quantum certificates](#pqcerts) take longer than the key exchange.
 
+In an empty private directory, create a disposable self-signed certificate. The last command explicitly trusts this file and checks the self-signature. This proves local compatibility only. Remove the test files afterwards.
+
 ```bash
 # OpenSSL 3.5 or later
+umask 077
 openssl genpkey -algorithm ML-DSA-65 -out pq.key
 openssl req -x509 -new -key pq.key -days 90 -subj "/CN=pq.example.test" -out pq.crt
 openssl x509 -in pq.crt -noout -text | head -20
+openssl verify -check_ss_sig -CAfile pq.crt pq.crt
 ```
 
 ### The third in the group: FN-DSA

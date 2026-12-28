@@ -101,31 +101,40 @@ test('study guide cites matching text and handles missing content',async()=>{
   assert.match(node('#matches').innerHTML,/href="#certificate"/)
 })
 
-test('the short route follows the course order and offers the next unread lecture',async()=>{
-  const stored={}
-  const {node,context,events,click}=start(stored)
-  const ids=lessons().map(l=>l.id)
-  const route=[...vm.runInContext('shortRoute',context)]
-  assert.equal(new Set(route).size,route.length)
-  const places=route.map(id=>ids.indexOf(id))
-  assert.ok(places.every((n,i)=>n>(i?places[i-1]:-1)),'known ids in course order')
-  assert.equal(node('nav').innerHTML.match(/class="short"/g).length,route.length)
-  await click('map')
-  assert.match(node('#modal').innerHTML,new RegExp('href="#'+route[0]+'">Start'))
-  assert.match(node('main').innerHTML,new RegExp('Short route · 1/'+route.length))
-  await click('done')
-  await click('map')
-  assert.match(node('#modal').innerHTML,new RegExp('href="#'+route[1]+'">Continue'))
-  // The bits lecture is followed by complexity, which the short route skips.
-  context.location.hash='#bits'
-  events.hashchange()
-  assert.match(node('main').innerHTML,/class="hop"><a href="#hashes"/)
-  context.location.hash='#complexity'
-  events.hashchange()
-  assert.doesNotMatch(node('main').innerHTML,/class="hop"|badge route/)
+test('all routes have unique, reachable steps and navigate in both directions',async()=>{
+  const {context,events,node}=start()
+  const paths=vm.runInContext('paths',context)
+  assert.equal(paths.length,7)
+  for(const p of paths){
+    const ids=p.lessons.map(l=>l.id)
+    assert.equal(new Set(ids).size,ids.length)
+    vm.runInContext('state.path="'+p.id+'"',context)
+    for(const [i,id] of ids.entries()){
+      context.location.hash='#'+id
+      events.hashchange()
+      const links=Array.from(node('#pathnav').innerHTML.matchAll(/href="#([^"]+)"/g),m=>m[1])
+      if(i)assert.equal(links[0],ids[i-1],id)
+      if(i+1<ids.length)assert.equal(links.at(-1),ids[i+1],id)
+    }
+  }
 })
-
-test('roadmap routes and dependency graph target existing stages and lectures',()=>{
+test('detours preserve the active route and resume after reload and language switch',async()=>{
+  const saved={'crypto-reader-1':JSON.stringify({path:'fix',last:'method',done:['method']})}
+  const a=start(saved)
+  assert.match(a.node('#pathnav').innerHTML,/href="#xfields"/)
+  a.context.location.hash='#xfields'
+  a.events.hashchange()
+  a.context.location.hash='#bits'
+  a.events.hashchange()
+  await a.click('lang')
+  const b=start(saved)
+  assert.match(b.node('#pathnav').innerHTML,/href="#xfields">← Trở về/)
+  await b.click('map')
+  assert.match(b.node('#modal').innerHTML,/data-path="fix" href="#xfields">Học tiếp/)
+  await b.click('review')
+  assert.doesNotMatch(b.node('#response').innerHTML,/href="#primes"/)
+})
+test('course map, review links and topic graph refer to the correct lessons',()=>{
   const {context}=start()
   const {nodes,edges,stages}=vm.runInContext('topicMap',context)
   const parts=lessons()
@@ -134,10 +143,21 @@ test('roadmap routes and dependency graph target existing stages and lectures',(
   for(const [stage,,id] of nodes) assert.equal(parseInt(parts.find(l=>l.id===id)?.part),stage,id)
   for(const [x,y] of edges) assert.ok(known.has(x)&&known.has(y),x+' → '+y)
   assert.equal(new Set(stages.flat()).size,14)
+  const ids=parts.map(l=>l.id)
+  for(const [id,req] of Object.entries(vm.runInContext('preparation',context))){
+    assert.ok(ids.includes(id))
+    for(const r of req.split(' '))assert.ok(ids.includes(r)&&ids.indexOf(r)<ids.indexOf(id),r+' → '+id)
+  }
   for(const lang of ['en','vi']){
     const map=vm.runInContext("state.lang='"+lang+"';appearance();roadmap()",context)
-    // One bar for each stage and one for the short route.
-    assert.equal(map.match(/<progress /g).length,14+1)
-    for(const [,id] of map.matchAll(/href="#([^"]+)"/g))assert.ok(parts.some(l=>l.id===id),id)
+    assert.equal(map.match(/<progress /g).length,14+7)
+    for(const [,id] of map.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id),id)
   }
+})
+test('large counts must be exact and decimal commas work in Vietnamese',async()=>{
+  const {submit,click}=start()
+  assert.equal(submit('4294967295','4294967296').className,'retry')
+  assert.equal(submit('1100','1101').className,'retry')
+  await click('lang')
+  assert.equal(submit('0,64','0.64').className,'correct')
 })

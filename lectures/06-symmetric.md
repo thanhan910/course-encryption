@@ -444,6 +444,48 @@ A program decrypts a large file, writes it to disk as it goes, and checks the ta
 What has already happened if the tag turns out wrong?
 Unverified and possibly manipulated data has been written and perhaps used. Either hold the output back until the tag is checked, or split the file into chunks with their own tags, numbered so that they cannot be reordered or cut off.
 
+## Can a valid message arrive twice? | replay | Một thông điệp hợp lệ có thể đến hai lần không? | Established
+
+A warehouse receives a signed order to ship five monitors. The reply gets lost. The sender retries. Both copies pass every cryptographic check. How many monitors should leave?
+
+### Three checks at three layers
+
+| Layer | Question | Evidence |
+|---|---|---|
+| Protected message | Did the protected bytes change? | A valid [AEAD](#aead) tag under the agreed key |
+| Session | Have I accepted this record already? | An authenticated sequence number and receiver state |
+| Application | Have I already handled this order? | A durable order ID and the stored result |
+
+A **nonce** is an input to encryption. For AES-GCM, each new encryption under one key needs a unique nonce. Replaying an existing record involves no new encryption. Checking its tag again can still succeed. [RFC 5116](https://www.rfc-editor.org/rfc/rfc5116.html) describes the protection the AEAD interface provides.
+
+### Work through the receiver log
+
+Assume a reliable, ordered channel that expects sequence 8. Each row below has a valid tag. The sequence and order ID are authenticated.
+
+| Sequence | Order | Decision | Next expected |
+|---|---|---|---|
+| 8 | A17 | Accept and record shipment | 9 |
+| 8 | A17 | Reject old record | 9 |
+| 9 | A17 | Accept record, return saved receipt | 10 |
+| 10 | A18 | Accept and record new shipment | 11 |
+
+The third row is a fresh record carrying the same business request. Store the operation and its result together so a crash cannot leave a completed shipment with no record. Scope the ID to the authenticated customer and reject reuse with different contents.
+
+### Carry the distinction into TLS
+
+[TLS](#tls) normally handles record ordering. A client can still retry over a new connection. TLS 1.3 early data also has special replay risks. Keep state-changing operations out of early data unless the application explicitly handles them safely.
+
+:::check
+Each distinct order ships five monitors. How many leave after all four rows?
+Count the unique orders that caused a shipment.
+Two orders give $2\cdot5=10$ monitors.
+10
+
+:::exercise
+A service stores order IDs only in memory. It restarts just after processing A17. What can go wrong?
+Which of the three checks survives the restart?
+The retry can be genuine and arrive in a fresh session. Without a durable receipt the service can ship A17 twice. Save the order and its result atomically and return that result on a matching retry.
+
 ## Passwords and key derivation | passwords | Mật khẩu và dẫn xuất khóa | Standard
 
 People choose short, guessable secrets. Ciphers need long random keys. A **key derivation function** connects the two, and the right one depends on what you start with.
