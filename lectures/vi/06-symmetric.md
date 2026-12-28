@@ -444,6 +444,48 @@ Một chương trình giải mã một tệp lớn, vừa giải vừa ghi ra đ
 Điều gì đã xảy ra rồi nếu thẻ hóa ra sai?
 Dữ liệu chưa được kiểm tra và có thể đã bị sửa đã được ghi, có khi đã được dùng. Hoặc giữ đầu ra lại đến khi kiểm tra xong thẻ, hoặc chia tệp thành các đoạn có thẻ riêng, đánh số để không thể đổi thứ tự hay cắt bớt.
 
+## Một thông điệp hợp lệ có thể đến hai lần không? | replay | Can a valid message arrive twice? | Established
+
+Kho nhận một đơn có chữ ký yêu cầu gửi năm màn hình. Phản hồi bị thất lạc nên bên gửi thử lại. Cả hai bản đều vượt qua mọi bước kiểm tra mật mã. Kho nên xuất bao nhiêu màn hình?
+
+### Ba phép kiểm tra ở ba tầng
+
+| Tầng | Câu hỏi | Bằng chứng |
+|---|---|---|
+| Thông điệp | Các byte được bảo vệ có bị sửa không? | Thẻ [AEAD](#aead) hợp lệ với khóa đã thống nhất |
+| Phiên | Tôi đã nhận bản ghi này chưa? | Số thứ tự được xác thực và trạng thái bên nhận |
+| Ứng dụng | Tôi đã xử lý đơn hàng này chưa? | Mã đơn hàng được lưu bền vững và kết quả đã lưu |
+
+**Nonce** là một đầu vào của phép mã hóa. Với AES-GCM, mỗi lần mã hóa mới dưới cùng một khóa cần một nonce riêng. Phát lại bản ghi cũ không cần mã hóa lại. Thẻ vẫn có thể hợp lệ khi kiểm tra lần nữa. [RFC 5116](https://www.rfc-editor.org/rfc/rfc5116.html) mô tả phạm vi bảo vệ của giao diện AEAD.
+
+### Đọc nhật ký bên nhận
+
+Giả sử kênh truyền tin cậy, đúng thứ tự và đang chờ bản ghi số 8. Tất cả các dòng đều có thẻ hợp lệ. Số thứ tự và mã đơn đều được xác thực.
+
+| Số thứ tự | Đơn | Quyết định | Số đang chờ |
+|---|---|---|---|
+| 8 | A17 | Chấp nhận và ghi nhận xuất hàng | 9 |
+| 8 | A17 | Từ chối bản ghi cũ | 9 |
+| 9 | A17 | Nhận bản ghi, trả biên nhận đã lưu | 10 |
+| 10 | A18 | Chấp nhận và ghi nhận đơn mới | 11 |
+
+Dòng thứ ba là bản ghi mới mang cùng yêu cầu nghiệp vụ. Lưu thao tác và kết quả cùng nhau để khi gặp sự cố không xảy ra tình trạng hàng đã xuất mà chưa ghi nhận. Gắn mã đơn với khách hàng đã xác thực và từ chối nếu cùng mã nhưng nội dung khác.
+
+### Liên hệ với TLS
+
+[TLS](#tls) thường xử lý thứ tự bản ghi. Máy khách vẫn có thể thử lại qua kết nối mới. Dữ liệu sớm của TLS 1.3 còn có rủi ro phát lại riêng. Tránh gửi thao tác thay đổi trạng thái qua dữ liệu sớm trừ khi ứng dụng xử lý an toàn trường hợp đó.
+
+:::check
+Mỗi đơn riêng biệt xuất năm màn hình. Sau bốn dòng, kho xuất bao nhiêu chiếc?
+Đếm các đơn khác nhau đã làm phát sinh việc xuất hàng.
+Hai đơn cho $2\cdot5=10$ màn hình.
+10
+
+:::exercise
+Dịch vụ chỉ lưu mã đơn trong bộ nhớ. Nó khởi động lại ngay sau khi xử lý A17. Điều gì có thể xảy ra?
+Phép kiểm tra nào còn tác dụng sau khi khởi động lại?
+Yêu cầu thử lại có thể hợp lệ và đến trong phiên mới. Thiếu biên nhận bền vững, dịch vụ có thể xuất hàng hai lần cho A17. Lưu đơn và kết quả trong một giao dịch nguyên tử rồi trả lại kết quả đó khi nhận yêu cầu trùng khớp.
+
 ## Mật khẩu và dẫn xuất khóa | passwords | Passwords and key derivation | Standard
 
 Con người chọn những bí mật ngắn, dễ đoán. Hệ mã cần khóa dài và ngẫu nhiên. **Hàm dẫn xuất khóa** nối hai thứ đó, và hàm nào phù hợp là tùy vào thứ bạn có lúc đầu.

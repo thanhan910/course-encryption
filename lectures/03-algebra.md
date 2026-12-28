@@ -59,6 +59,12 @@ For a prime $p$ the residues modulo $p$ form a field $\mathbb{F}_p$, because eve
 
 Modulo 256 the number 2 has no inverse, so these residues are not a field. There is another way to multiply bytes that works.
 
+### Try three bits first
+
+Take the [bits](#bits) 101. The positions stand for $x^2,x,1$, so this is $x^2+1$. Likewise 011 means $x+1$. Adding the two gives $x^2+x$ because $1+1=0$. In bits that is 110.
+
+For multiplication, try $(x+1)^2=x^2+2x+1=x^2+1$. Now multiply by $x$. The result $x^3+x$ no longer fits in three bits. Choose the irreducible polynomial $x^3+x+1$ as modulus. Subtract it once and the remainder is $1$, or 001. We used polynomial division so that every answer fits. The next example uses eight positions instead of three.
+
 :::definition The field $\mathbb{F}_{2^8}$
 Read a byte as a polynomial with coefficients 0 and 1. The byte $\texttt{57}_{16}=01010111_2$ is $x^6+x^4+x^2+x+1$. Add coefficients modulo 2, which is XOR. Multiply as polynomials and take the remainder modulo $x^8+x^4+x^3+x+1$.
 
@@ -94,7 +100,7 @@ print(next(y for y in range(256) if gf_mul(0x53, y) == 1) == 0xca)  # True
 
 :::check
 In $\mathbb{F}_{2^8}$, addition is XOR. What is $\texttt{57}+\texttt{57}$ as a number?
-Any value XORed with itself is the same.
+Compare the two matching bits in each position.
 Every coefficient is $1+1=0$ or $0+0=0$ modulo 2, so the sum is 0. Each byte is its own negative.
 0
 

@@ -1,4 +1,4 @@
-# 1. Orientation | What cryptography does, and a map of every kind
+# 1. Orientation | Read bytes, identify keys and decide which claims to trust
 
 ## What cryptography is for | start | Mật mã học dùng để làm gì | Established
 
@@ -9,18 +9,18 @@ You send a message across a network that belongs to other people. They can read 
 | Goal | Question it answers | Main tool | Where in the course |
 |---|---|---|---|
 | **Confidentiality** | Who can read this? | Encryption | [Block ciphers](#blockciphers), [RSA](#rsa) |
-| **Integrity** | Was it changed? | Hashes and authentication codes | [Hashes](#hashes), [MACs](#macs) |
+| **Integrity** | Was it changed? | Trusted digest, MAC or signature | [Hashes](#hashes), [MACs](#macs) |
 | **Authentication** | Who am I talking to? | Signatures and certificates | [Signatures](#signatures), [Certificates](#certificate) |
-| **Non-repudiation** | Can the signer deny it later? | Signatures only | [Signatures](#signatures) |
+| **Non-repudiation** | What evidence supports attribution? | Signatures, key custody and audit records | [Signatures](#signatures) |
 
-Encryption provides only the first goal. A common mistake is to encrypt data and assume that it is also protected against changes. In many systems it is not, and [the one-time pad lecture](#onetimepad) shows how easily an attacker can edit a message they cannot read.
+Encryption alone can leave changes undetected. Compare [the one-time pad](#onetimepad) with [authenticated encryption](#aead), which protects both secrecy and integrity. Even a genuine message may be old. [Replay protection](#replay) handles that separate question.
 
 :::definition The basic vocabulary
-**Plaintext** is the readable message $m$. **Ciphertext** is the scrambled message $c$. A **key** $k$ is a short secret that controls the scrambling. Encryption and decryption are functions with $D_k(E_k(m))=m$. A **cipher** is a pair of such functions.
+**Plaintext** $m$ is the original data. **Ciphertext** $c$ is its encrypted form. A **key** selects how an algorithm operates. With a shared secret key $k$, decrypting an honestly encrypted message restores the input, $D_k(E_k(m))=m$. Read the inner operation first. Public-key systems give the two sides different keys.
 
 ### The key is the only secret
 
-:::theorem Kerckhoffs's principle
+:::note Kerckhoffs's principle
 A system should stay secure even if everything about it except the key is public.
 
 This is a design rule from 1883, not a mathematical theorem, and the whole field follows it. Algorithms leak: software gets disassembled, devices get stolen, employees leave. A key can be replaced in a second. An algorithm cannot. Public algorithms are also examined by thousands of people, and the weak ones are found and dropped. That is why this course can show you exactly how AES works without weakening anything.
@@ -42,7 +42,7 @@ flowchart TD
   F --> J
 ```
 
-If certificates are your urgent problem, open the **Course map** and follow the short route. It skips most of the mathematics and you can come back later.
+Use **Course map** to choose a route. For a first pass, read [bytes](#bits) and [keys and trust](#trust). Keep the [family table](#families) as a reference. If a site is failing right now, start with [six diagnostic questions](#method).
 
 :::check
 A file arrives encrypted, but an attacker flipped some bits on the way and nobody noticed. Which of the four goals failed?
@@ -54,6 +54,92 @@ integrity
 A vendor says its product is secure because its encryption algorithm is a trade secret. What do you answer?
 Apply Kerckhoffs's principle, and think about who has examined the algorithm.
 The secrecy of the algorithm is a warning sign. It will leak, for example through reverse engineering, and until then no independent expert has tested it. Ask which published algorithm, mode and key length the product uses.
+
+## Bits, bytes, hex and Base64 | bits | Bit, byte, hệ 16 và Base64 | Established
+
+Modern ciphers do not see letters. They see bits. Certificates, keys and hashes will reach you as long strings of hexadecimal or Base64, so it pays to read them comfortably.
+
+### From text to bits
+
+A **bit** is 0 or 1. A **byte** is 8 bits, a number from 0 to 255. Text becomes bytes through an agreed table, today nearly always **UTF-8**. The letter A is 65, or $01000001_2$.
+
+```lab
+bits
+```
+
+### Two ways to print bytes
+
+| Notation | Bits per character | Looks like | Where you see it |
+|---|---|---|---|
+| Hexadecimal | 4 | `48 c3 a9 21` | Fingerprints, serial numbers |
+| Base64 | 6 | `SMOpIQ==` | PEM files, email attachments |
+
+**Hexadecimal** uses the digits 0–9 and a–f, two per byte. **Base64** groups 3 bytes into 24 bits and writes them as 4 characters from A–Z, a–z, 0–9, + and /. One or two `=` signs fill the last group. Base64 therefore grows data by a third.
+
+```python
+import base64
+data = "Hé!".encode("utf-8")
+print(data.hex())  # 48c3a921
+print(base64.b64encode(data).decode())  # SMOpIQ==
+print(int("ff", 16), bin(202))  # 255 0b11001010
+```
+
+The Base64 body of many certificates starts with `MII`. The initial bytes `30 82` indicate a sequence with two length bytes. The [DER lecture](#der) shows how to read it.
+
+### XOR, the workhorse
+
+| $a$ | $b$ | $a\oplus b$ |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+XOR gives 1 when the bits differ. Work column by column, with no carry. For example, $1010\oplus0110=1100$. Applying 0110 again gives 1010. Each column adds and keeps the remainder after division by two.
+
+:::check
+Which decimal number is the byte 2f?
+Two hex digits: the first counts sixteens.
+$2\cdot16+15=47$.
+47
+
+:::exercise
+A 32-byte key is written in hex and in Base64. How long is each string?
+Hex uses 2 characters per byte. Base64 uses 4 characters for each started group of 3 bytes.
+Hex gives 64 characters. For Base64, 32 bytes form 11 groups, so 44 characters, the last being one `=` sign.
+
+## Which key do you trust? | trust | Bạn tin khóa nào? | Established
+
+You download an update, its SHA-256 digest and a signature. They all agree. Before installing it, ask where you got the **verification key**.
+
+### Three pieces of evidence
+
+| Evidence | What you can conclude | What you still need |
+|---|---|---|
+| A [hash](#hashes) matches | The bytes agree with the expected digest, barring a collision | A trustworthy copy of that digest |
+| A [signature](#signatures) verifies | The signed bytes validate under this public key | A reason to associate that key with the publisher |
+| A [certificate](#certificate) validates | A trusted issuer bound the key to an identity for a purpose | Check that identity and purpose against what you intended |
+
+A publisher keeps its **private signing key** secret. Every customer can hold the **public verification key**. If $n=500$ customers verify the same release, the publisher can use one signing key and distribute 500 copies of one public key. No customer needs the signing secret.
+
+### Follow the decision
+
+Your previous installation already contains the publisher’s verification key. Your updater checks the signature against that key, the product name and the signed version. A mirror serves an old, correctly signed release. The signature passes, yet accepting the older version could undo a fix. Compare the signed version with a minimum version stored on the device.
+
+### Connect this to HTTPS
+
+For a website, the browser starts with a hostname and a store of trusted issuers. The issuer signs the certificate. During a full certificate-based [TLS handshake](#tls) the server signs fresh handshake data with its own key. A temporary key exchange and a key derivation function supply separate traffic keys. The server certificate can be public throughout.
+
+:::check
+How many of the 500 customers need a copy of the publisher’s private signing key to verify a download?
+Which half of the pair verifies?
+Zero. The customers all use the public half.
+0|zero
+
+:::exercise
+A mirror supplies a file, a matching hash and an unfamiliar signing key. What evidence would let you proceed?
+Identify something you trusted before contacting the mirror.
+Verify the release using a key already trusted by your updater or a key authenticated independently by the publisher. Also verify the intended product and version. A second download from the same mirror gives no independent evidence.
 
 ## A map of every kind of encryption | families | Bản đồ các loại mã hóa | Established
 
@@ -87,7 +173,7 @@ flowchart TD
 | Format-preserving | Output looks like the input format | FF1 | Card numbers in old databases |
 | Public-key encryption, KEM | Anyone can send to the key owner | RSA-OAEP, ECIES, ML-KEM | Delivering a symmetric key |
 | Key agreement | Two parties derive a shared key | X25519, ECDH, DH | TLS, SSH, Signal, WireGuard |
-| Digital signature | Proves who signed | RSA-PSS, ECDSA, Ed25519, ML-DSA | Certificates, software updates |
+| Digital signature | Checks a message against a public key | RSA-PSS, ECDSA, Ed25519, ML-DSA | Certificates, software updates |
 | Homomorphic | Compute on encrypted data | Paillier, BFV, CKKS, TFHE | Private statistics, private lookups |
 | Identity or attribute based | A name or a policy is the key | Boneh–Franklin, CP-ABE | Specialised access control |
 

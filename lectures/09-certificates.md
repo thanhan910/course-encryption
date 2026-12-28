@@ -193,7 +193,7 @@ Much of the trouble with certificates is trouble with files. The same certificat
 | **DER** | Binary | One certificate or key | `.der`, `.cer` |
 | **PEM** | Text with `-----BEGIN …-----` | The same bytes in Base64, one or several objects | `.pem`, `.crt`, `.cer`, `.key` |
 | **PKCS#7** | Binary or PEM | Certificates only, never a private key | `.p7b`, `.p7c` |
-| **PKCS#12** (PFX) | Binary, with password | Certificate, chain **and private key** | `.p12`, `.pfx` |
+| **PKCS#12** (PFX) | Binary, often password protected | Can hold certificates and private keys. Check the contents | `.p12`, `.pfx` |
 | **JKS** | Binary, with password | Java's old key store. New versions use PKCS#12 | `.jks` |
 | **CSR** (PKCS#10) | PEM | A request, not a certificate | `.csr`, `.req` |
 
@@ -225,7 +225,7 @@ openssl x509 -inform DER -in a.cer -out a.pem                 # DER to PEM
 openssl x509 -in a.pem -outform DER -out a.der                # PEM to DER
 openssl pkcs12 -export -in server.crt -inkey server.key \
         -certfile inter.crt -out site.pfx                      # PEM to PFX
-openssl pkcs12 -in site.pfx -nodes -out all.pem               # PFX to PEM, key unprotected
+openssl pkcs12 -in site.pfx -out all.pem  # choose an output passphrase
 openssl pkcs7 -print_certs -in chain.p7b -out chain.pem       # PKCS#7 to PEM
 ```
 
@@ -277,8 +277,8 @@ chain
 For each step from the leaf upwards, the client checks:
 
 1. The issuer name matches the subject above, and the **signature** is correct.
-2. Today is within the **validity** of both.
-3. The upper one has `CA:TRUE`, `keyCertSign` and enough path length.
+2. Each leaf and intermediate is within its **validity period**. Trust anchors are inputs to validation and follow local policy.
+3. Each intermediate has `CA:TRUE`, satisfies path length limits and permits `keyCertSign` if Key Usage is present.
 4. **Name constraints**, usage and policies are respected.
 5. None is **revoked**, as far as the client checks.
 6. The path ends at a certificate in the trust store.
@@ -319,7 +319,7 @@ Anyone can create a certificate with any name and sign it with its own key. The 
 
 ### By position
 
-Root, intermediate, leaf, and **self-signed** (issuer and subject are the same, often a test certificate). See [chains](#chains).
+Root, intermediate and leaf describe roles in a [chain](#chains). Equal subject and issuer names mean **self-issued**. A **self-signed** certificate also verifies with its own public key. Neither property grants trust. See [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html).
 
 ### By purpose
 
@@ -387,13 +387,16 @@ In OpenPGP there are no official authorities. Alice signs Bob's key after meetin
 
 ### SSH certificates
 
-Ordinary SSH does not use certificates. You compare the host key on the first visit ("trust on first use") and copy your public key to every server. With $u$ users and $s$ servers that means up to $u\cdot s$ entries. An SSH CA replaces them by one line on each server:
+SSH host keys authenticate servers. User keys authenticate users. With $u$ users and $s$ servers, distributing individual user keys may require $u\cdot s$ entries. A server can instead trust an SSH user CA through `TrustedUserCAKeys` and check the certificate principal against its local policy.
+
+Use a fresh private lab directory. Choose passphrases when prompted. These keys stay local. Inspect the principal and validity interval without changing any server settings.
 
 ```bash
-ssh-keygen -t ed25519 -f ssh_ca                                   # create the CA
-ssh-keygen -s ssh_ca -I alice -n alice -V +8h id_ed25519.pub       # certificate for 8 hours
-ssh-keygen -L -f id_ed25519-cert.pub                              # show it
-# on each server, in sshd_config:  TrustedUserCAKeys /etc/ssh/ssh_ca.pub
+umask 077
+ssh-keygen -t ed25519 -f ssh_ca
+ssh-keygen -t ed25519 -f alice
+ssh-keygen -s ssh_ca -I alice -n alice -V +8h alice.pub
+ssh-keygen -L -f alice-cert.pub
 ```
 
 OpenSSL cannot read this file, because it is not X.509. It has its own simple binary layout with a list of names, a validity period and permissions.
@@ -437,7 +440,8 @@ sequenceDiagram
 A **certificate signing request** (CSR) contains your public key and the names you want, signed with your private key. The private key stays with you. A CA that offers to create the key for you will also know it.
 
 ```bash
-openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -nodes \
+umask 077
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 \
   -keyout server.key -out server.csr -subj "/CN=www.example.com" \
   -addext "subjectAltName=DNS:www.example.com,DNS:example.com"
 openssl req -in server.csr -noout -text -verify
@@ -536,7 +540,11 @@ Find the issuer and ask colleagues, cloud services and the CDN provider, since t
 
 ## Certificates in action: TLS | tls | Chứng chỉ trong thực tế: TLS | Standard
 
-HTTPS is HTTP inside **TLS**, formerly called SSL. A TLS 1.3 handshake combines nearly everything so far, and it does so in a single round trip.
+HTTPS carries HTTP over TLS. This [TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html) example is a new connection with server authentication, a suitable first key share and no client certificate. A retry adds a round trip. A resumed connection can omit the certificate exchange.
+
+### Before the first message
+
+Read the diagram as three questions. **What secret do we share?** Each peer sends a public key share and keeps its temporary private material. Each uses its own private material and the other share to derive the same secret in a Diffie–Hellman exchange. **Whose key is it?** The browser checks the name, issuer path and live signature. **How do we protect data?** HKDF derives separate keys for each direction. Each protected record carries a tag that the receiver verifies before using the contents.
 
 ### The handshake
 
@@ -547,6 +555,7 @@ sequenceDiagram
   C->>S: ClientHello: random, ciphers, key share, server name (SNI)
   S->>C: ServerHello: random, chosen cipher, key share
   Note over C,S: both derive keys, everything below is encrypted
+  S->>C: EncryptedExtensions
   S->>C: Certificate: leaf and intermediates
   S->>C: CertificateVerify: signature over the handshake
   S->>C: Finished: MAC over the handshake
@@ -563,6 +572,8 @@ sequenceDiagram
 | [AEAD](#aead) | Protects the data |
 
 The signature covers a hash of all messages so far, including both random values. A recording of an earlier handshake is therefore useless. Someone who tampers with the first messages, for example to force weak ciphers, changes the hash and is noticed.
+
+The browser compares the requested name against the SAN under the [service identity rules](https://www.rfc-editor.org/rfc/rfc9525.html). The CA signature authenticates the binding. CertificateVerify proves current possession of the server key. Finished confirms the transcript using a derived secret.
 
 ### SNI
 
@@ -598,6 +609,50 @@ One. TLS 1.2 needs two.
 An attacker records your TLS 1.3 traffic today and steals the server's private key next month. What can they read?
 What did the certificate key do in the handshake?
 Nothing of the recording. The key only signed. The session keys came from temporary Diffie–Hellman values that were deleted. The attacker can impersonate the server from now on, until the certificate is revoked or expires. A future quantum computer is a different matter if the exchange was purely classical.
+
+## One request, two TLS connections | proxy | Một yêu cầu, hai kết nối TLS | Established
+
+Your browser shows a valid certificate for `shop.example.test`. The page still says the upstream connection failed. Both observations can be true. A **reverse proxy** accepts the browser connection, reads the request, then makes its own connection to an origin server.
+
+```mermaid
+flowchart LR
+  B["Browser"] -->|"A · shop.example.test"| P["Reverse proxy"]
+  P -->|"B · app.internal.test"| O["Origin"]
+```
+
+### Name the client on each connection
+
+| Question | A | B |
+|---|---|---|
+| Who checks the certificate? | Browser | Proxy |
+| Expected DNS name | shop.example.test | app.internal.test |
+| Who holds the server key? | Proxy | Origin |
+| Trust anchors in this example | Browser’s public roots | Private root configured at the proxy |
+
+For this example the proxy uses the configured origin name for both SNI and verification. The HTTP Host header can be different. A browser request that traverses both connections passes through $2$ independent TLS sessions. The proxy can read the HTTP message. Its operators and logs are part of your trust boundary.
+
+### Predict the result before changing a field
+
+Assume fresh connections, no cache, valid dates and complete chains. The lab shows the first failed check per connection. Make B succeed. Then remove its trusted root. Finally make A fail. Which change prevents the proxy from receiving an HTTP request?
+
+```lab
+proxy
+```
+
+### Read the evidence
+
+A browser certificate viewer only shows A. Use the proxy’s origin connection log for B. Record the expected name, presented [SAN](#xfields), [issuer path](#chains) and the specific verification error. A generic HTTP 502 alone does not identify the cause. Fix the failing connection and verify both again.
+
+:::check
+How many server certificate chains can you directly inspect in the browser for this one request?
+Where does the browser connection end?
+One. The proxy is the client on B.
+1|one
+
+:::exercise
+The origin certificate covers only shop.example.test. The proxy expects app.internal.test. Would adding the private root fix the name error?
+Separate issuer trust from service identity.
+No. Verify the intended origin name first. Issue a certificate covering that name or correct the proxy configuration if it names the wrong service. Keep name and chain checks enabled.
 
 ## Mutual TLS, email, code and more | mutual | mTLS, thư điện tử, mã nguồn và hơn thế | Standard
 
@@ -735,3 +790,41 @@ leaf
 nginx reports `key values mismatch`. What happened, and how do you find the right key?
 Compare the public keys.
 The certificate belongs to another private key, often because a new key was generated after the CSR. Compare the hash of the public key for each key file on the machine. If none fits, create a new key and CSR and have the certificate reissued.
+
+## Renewal, key rotation and recovery | renewal | Gia hạn, thay khóa và khôi phục | Established
+
+Your CA reports a successful renewal. Monitoring still reports three days to expiry. **Issuance** created a certificate. **Deployment** puts that certificate on every endpoint. Only an observation from the right client tells you which version it receives.
+
+### What changed?
+
+| Operation | What to compare |
+|---|---|
+| Renew a certificate | Issuer, serial number, fingerprint and validity dates change or need rechecking |
+| Rotate a key | The public key changes. Its fingerprint changes even if the names stay the same |
+| Change an issuer | The intermediate chain may change. Test a client with a clean trust store |
+| Retire a compromised key | Replace the key, request revocation of affected certificates and investigate access |
+
+A certificate fingerprint covers the entire certificate. A public-key fingerprint covers only the encoded public key. If the first changes and the second stays the same, you have evidence of reissuance with the existing key.
+
+### A release with a stopping rule
+
+1. Record the owner, hostnames, client trust stores, current fingerprint and renewal deadline. Include both sides of any [proxy](#proxy).
+2. Stage the new leaf, matching private key and intermediates together. Check the [key match](#installing), SAN, dates and purpose before activation.
+3. Update one instance. From a representative client verify the served chain, hostname and expected fingerprint. Send a normal application request.
+4. Stop if any check fails. For routine renewal you may restore the previous set only if it is still valid, trusted and uncompromised. For key exposure use a fresh key and [revoke](#revocation) the affected certificate.
+5. Complete the remaining instances. Alert on failed jobs and on the expiry observed by clients.
+
+### Set a deadline
+
+A 90-day certificate renews on day 60. Detection can take two days and recovery seven. The remaining margin is $90-60-2-7=21$ days. Include weekends and approval delays when you estimate recovery.
+
+:::check
+With the same delays, how many days of margin remain if the first attempt is on day 75?
+Subtract the wait and both delays from 90.
+$90-75-2-7=6$ days.
+6
+
+:::exercise
+Three machines serve the new fingerprint. A fourth still serves the old one. Should the change be closed?
+What would a customer routed to the fourth machine see?
+Keep it open. Check that machine’s binding and reload result, confirm the certificate from a fresh connection and repeat the check for every advertised endpoint. Record the evidence before closing.

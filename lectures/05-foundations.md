@@ -1,57 +1,48 @@
-# 5. Bits, computers and attackers | What machines store, how much work an attack takes, and what "secure" means
+# 5. Probability and security | Count outcomes, reason about chance and state what a system protects
 
-## Bits, bytes, hex and Base64 | bits | Bit, byte, hệ 16 và Base64 | Established
+## Probability before formulas | probability | Xác suất trước khi dùng công thức | Established
 
-Modern ciphers do not see letters. They see bits. Certificates, keys and hashes will reach you as long strings of hexadecimal or Base64, so it pays to read them comfortably.
+Four servers sit behind a load balancer. One still has yesterday’s expired certificate. Your first request succeeds. How much have you learned?
 
-### From text to bits
+### Start with equally likely outcomes
 
-A **bit** is 0 or 1. A **byte** is 8 bits, a number from 0 to 255. Text becomes bytes through an agreed table, today nearly always **UTF-8**. The letter A is 65, or $01000001_2$.
+Label the machines A, B, C and D. Only D is stale. If each request chooses uniformly, three of the four choices succeed. Write $P(\text{success})=3/4$. The chance of the opposite event is $1-3/4=1/4$.
+
+### Draw twice
+
+List the possible pairs by their first letter. There are four rows of four. Only three rows start healthy and each has three healthy endings. So nine pairs miss the problem both times.
+
+| First choice | Second choices that still hide the fault |
+|---|---|
+| A | AA, AB, AC |
+| B | BA, BB, BC |
+| C | CA, CB, CC |
+| D | None |
+
+That gives $9/16$. We multiplied because the second choice is independent of the first. For $n$ independent requests the chance of seeing the fault **at least once** is
+
+$$1-(3/4)^n.$$
+
+With four requests this is about 68%. With a sticky session, all four may go to the same machine. The chance then stays at 25%. A model is only useful if its assumptions fit the experiment.
 
 ```lab
-bits
+sampling
 ```
 
-### Two ways to print bytes
+### When the second probability changes
 
-| Notation | Bits per character | Looks like | Where you see it |
-|---|---|---|---|
-| Hexadecimal | 4 | `48 c3 a9 21` | Fingerprints, serial numbers |
-| Base64 | 6 | `SMOpIQ==` | PEM files, email attachments |
-
-**Hexadecimal** uses the digits 0–9 and a–f, two per byte. **Base64** groups 3 bytes into 24 bits and writes them as 4 characters from A–Z, a–z, 0–9, + and /. One or two `=` signs fill the last group. Base64 therefore grows data by a third.
-
-```python
-import base64
-data = "Hé!".encode("utf-8")
-print(data.hex())  # 48c3a921
-print(base64.b64encode(data).decode())  # SMOpIQ==
-print(int("ff", 16), bin(202))  # 255 0b11001010
-```
-
-A certificate file that starts with `MII` always does so for a reason: it begins with the bytes `30 82`, which open a long ASN.1 structure. The [DER lecture](#der) reads it byte by byte.
-
-### XOR, the workhorse
-
-| $a$ | $b$ | $a\oplus b$ |
-|---|---|---|
-| 0 | 0 | 0 |
-| 0 | 1 | 1 |
-| 1 | 0 | 1 |
-| 1 | 1 | 0 |
-
-XOR is addition modulo 2 in each position. Applying the same value twice restores the original. If one input is a uniformly random bit, the output is uniformly random too, whatever the other input is. That is why ciphers mix in keys with XOR.
+Draw two distinct servers without replacement. After a healthy first draw only two healthy servers remain among three. Now the chance both are healthy is $(3/4)(2/3)=1/2$. The second factor is a **conditional probability**. In the [birthday calculation](#birthday) the number of unused possibilities changes at every draw. The symbol $\prod$ means to multiply those factors.
 
 :::check
-Which decimal number is the byte 2f?
-Two hex digits: the first counts sixteens.
-$2\cdot16+15=47$.
-47
+Two independent requests choose uniformly among four servers. How many of the 16 ordered pairs include D at least once?
+Count the complement first.
+Nine pairs avoid D. That leaves $16-9=7$, including DD exactly once.
+7
 
 :::exercise
-A 32-byte key is written in hex and in Base64. How long is each string?
-Hex uses 2 characters per byte. Base64 uses 4 characters for each started group of 3 bytes.
-Hex gives 64 characters. For Base64, 32 bytes form 11 groups, so 44 characters, the last being one `=` sign.
+Three successful requests all report server A. What should you test next?
+Decide whether the requests sampled different machines.
+Check the served identity and expiry on B, C and D separately. Repeating the same sticky request cannot tell you if another machine is stale.
 
 ## How much work is too much? | complexity | Bao nhiêu phép tính là quá nhiều | Established
 

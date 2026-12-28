@@ -280,11 +280,12 @@ Look at the issuer with `openssl s_client`. If it is the company proxy, get its 
 
 ## Practice: run your own CA | ownca | Thực hành: tự lập một CA | Standard
 
-You understand certificates best after making a chain yourself and then breaking it. You need only a terminal with OpenSSL 3. Every command here was run for this course.
+Use Bash with OpenSSL 3 and curl in a new directory. These disposable keys are unencrypted. Keep them private, use only loopback and never install the lab root. Run each step only after the previous one succeeds.
 
 ### Step 1: a root
 
 ```bash
+umask 077
 mkdir lab && cd lab
 openssl ecparam -name secp384r1 -genkey -noout -out root.key
 openssl req -x509 -new -key root.key -sha384 -days 3650 -subj "/CN=Lab Root CA" \
@@ -328,31 +329,39 @@ openssl verify -CAfile root.crt -untrusted inter.crt server.crt     # server.crt
 ### Step 4: serve and check
 
 ```bash
-openssl s_server -accept 8443 -cert server.crt -key server.key -cert_chain inter.crt -www
-# in a second terminal:
-curl --cacert root.crt https://localhost:8443/
+openssl s_server -accept 127.0.0.1:8443 -cert server.crt -key server.key -cert_chain inter.crt -www
 ```
 
-### Step 5: break it
+In a second Bash terminal, enter the same `lab` directory. Both clients trust this root only for this command. Look for HTTP success and `Verification: OK`.
 
-| Change | Expected result |
-|---|---|
-| Leave out `-cert_chain inter.crt` | Code 21, `unable to verify the first certificate` |
-| Leave out `-CAfile root.crt` at the client | Code 20 or 19 |
-| Add `-verify_hostname other.test` at the client | Code 62, `hostname mismatch` |
-| Set `CA:FALSE` in `inter.ext` | Code 79, `invalid CA certificate` |
-| Sign the server certificate with `-days 0`, wait | Code 10, `certificate has expired` |
+```bash
+curl --noproxy '*' --resolve localhost:8443:127.0.0.1 --cacert root.crt https://localhost:8443/
+openssl s_client -connect 127.0.0.1:8443 -servername localhost -CAfile root.crt \
+  -verify_hostname localhost -verify_return_error -brief </dev/null
+```
 
-The option `pathlen:0` means that the intermediate may sign leaves but no further CAs. In general, below a CA with path length $\ell$ there may be at most $\ell$ further intermediate levels.
+### Step 5: isolate one failure at a time
+
+Run each test independently. The first two should fail. The last should print `server.crt: OK`. Read the error text before looking up the number in the [dictionary](#errors).
+
+```bash
+openssl verify -CAfile root.crt server.crt
+openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname other.test server.crt
+openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname localhost -purpose sslserver server.crt
+```
+
+With no intermediate the verifier cannot find the issuer. With the wrong hostname it builds a path but rejects the identity. The last command supplies both missing pieces. Stop the server with Ctrl+C.
+
+In a validated path, `pathlen:0` permits zero additional non-self-issued intermediate CAs below this one. A limit of $\ell$ counts such intermediates, excluding the leaf.
 
 ### Clean up
 
-Do not install this root in your system. If you did so for a test, remove it. Its key lies unprotected on your disk, and whoever has it could impersonate any website to you. For lasting use, take a maintained tool such as step-ca, Vault, or your cloud provider's private CA.
+After the optional [hybrid handshake](#mlkem), remove only your disposable lab files. Never reuse these keys. If you installed the lab root, remove it from the trust store.
 
 :::check
-A root has no path length limit, its intermediate has `pathlen:0`. May the intermediate sign another CA certificate that clients will accept? Answer yes or no.
+Can a valid path include another non-self-issued intermediate below a CA with `pathlen:0`? Answer yes or no.
 Zero further CA levels are allowed below it.
-No. It may sign only end-entity certificates.
+No. The extra intermediate exceeds the limit. The constraint is enforced during validation.
 no
 
 :::exercise

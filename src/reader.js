@@ -88,21 +88,18 @@ function openLecture() {
   current=course.find(l=>l.id===(location.hash.slice(1)||state.last))||course[0]
   idx=course.indexOf(current)
   state.last=current.id
-  save()
   const c=L(current)
   document.title=plainTitle(c.title)+' · '+tr('Lectures')
   $('#crumb').innerHTML='<span>'+esc(c.part)+'</span> <i> / </i> '+tr('Lecture')+' '+number(idx)
-  const next=course[idx+1],prev=course[idx-1]
-  // On the short route, offer a second link when the next lecture of the route is not simply the next lecture.
-  const hop=onRoute(current)&&course.slice(idx+1).find(onRoute)
+  if(activePath().lessons.includes(current)){
+    state.pathLast={...state.pathLast,[activePath().id]:current.id}
+  }
+  save()
   $('main').lang=c.shown
   $('main').innerHTML='<div class="stagebar"><span>'+esc(c.part)+'</span><span class="badge '+levelClass(current.level)+'" title="'+esc(tr(levelNote(current.level)))+'">'+esc(tr(current.level))+'</span>'+
-    (onRoute(current)?'<span class="badge route">'+tr('Short route')+' · '+(shortRoute.indexOf(current.id)+1)+'/'+shortRoute.length+'</span>':'')+'</div><h1>'+titleHTML(c.title)+'</h1>'+
+    pathBadge()+'</div><h1>'+titleHTML(c.title)+'</h1>'+preparationLinks()+
     (c.shown!==state.lang?'<p class="fallback">'+tr('This lecture is not translated yet. Showing the English version.')+'</p>':'')+
-    render(c.body)+'<footer><button data-action="done"></button><div>'+
-    (prev?'<a href="#'+prev.id+'">'+tr('← Previous')+'</a>':'<span></span>')+
-    (next?'<a href="#'+next.id+'">'+titleHTML(L(next).title)+' →</a>':'<a href="#'+course[0].id+'">'+tr('Back to the beginning ↑')+'</a>')+'</div>'+
-    (hop&&hop!==next?'<div class="hop"><a href="#'+hop.id+'">'+tr('Short route')+': '+titleHTML(L(hop).title)+' →</a></div>':'')+'</footer>'
+    render(c.body)+'<footer><button data-action="done"></button><section id="pathnav"></section></footer>'
   all('.lab').forEach(mountLab)
   if(window.mermaid) drawDiagrams()
   $('#margin').innerHTML='<strong>'+tr('On this page')+'</strong>'+all('main h2').map((h,i)=>'<button data-heading="'+i+'">'+h.innerHTML+'</button>').join('')
@@ -120,21 +117,12 @@ function levelNote(level){
     proof:'Proved in full in this lecture.',model:'Follows a published standard or specification.',
     established:'Standard, reviewed material.'}[levelClass(level)]
 }
-// Short route: what you need to read, install and troubleshoot a certificate, in course order.
-const shortRoute=('start families bits hashes keyexchange signatures hybrid keystorage '+
-  'certificate xfields formats chains certtypes issuing revocation tls installing method errors commands platforms ownca december choose capstone').split(' ')
-const onRoute=l=>shortRoute.includes(l.id)
-function routeSection(){
-  const ls=course.filter(onRoute), done=ls.filter(l=>state.done.includes(l.id)).length
-  const next=ls.find(l=>!state.done.includes(l.id))||ls[0]
-  return '<h3>'+tr('Short route to certificates')+'</h3><p>'+tr('These lectures are enough to read, install and troubleshoot a certificate. They carry a dot in the sidebar.')+'</p>'+
-    '<div class="routes"><a href="#'+next.id+'">'+tr(done?'Continue':'Start')+': '+titleHTML(L(next).title)+' →</a><span><progress max="'+ls.length+'" value="'+done+'"></progress> <small>'+done+'/'+ls.length+'</small></span></div>'+
-    '<details class="routelist"><summary>'+tr('Show the lectures of the short route')+'</summary>'+list(ls)+'</details>'
-}
 // Topic map: each node is a group of lectures (its first lecture is the link target); arrows mean "is used by".
 const topicMap={
   nodes:[
     [1,'O1','start','Goals and vocabulary','Mục tiêu và từ vựng'],
+    [1,'F1','bits','Bits and encodings','Bit và cách biểu diễn'],
+    [1,'O3','trust','Keys and trust','Khóa và sự tin cậy'],
     [1,'O2','families','Map of all encryption','Bản đồ các loại mã hóa'],
     [2,'N1','primes','Primes and Euclid','Số nguyên tố và Euclid'],
     [2,'N2','modular','Clock arithmetic, inverses','Số học đồng dư, nghịch đảo'],
@@ -144,10 +132,9 @@ const topicMap={
     [3,'G1','groups','Groups','Nhóm'],
     [3,'G2','fields','Finite fields','Trường hữu hạn'],
     [4,'C1','caesar','Caesar, substitution, Vigenère','Caesar, thay thế, Vigenère'],
-    [4,'C2','enigma','Transposition and Enigma','Hoán vị và Enigma'],
+    [4,'C2','transposition','Transposition and Enigma','Hoán vị và Enigma'],
     [4,'C3','onetimepad','One-time pad','Sổ khóa dùng một lần'],
-    [5,'F1','bits','Bits and encodings','Bit và mã hóa ký tự'],
-    [5,'F2','complexity','Work, randomness, security','Khối lượng tính toán, ngẫu nhiên, an toàn'],
+    [5,'F2','probability','Probability and randomness','Xác suất và tính ngẫu nhiên'],
     [6,'S1','blockciphers','Block ciphers and AES','Mã khối và AES'],
     [6,'S2','modes','Modes and stream ciphers','Chế độ và mã dòng'],
     [6,'S3','hashes','Hashes and birthdays','Hàm băm và cận sinh nhật'],
@@ -165,25 +152,33 @@ const topicMap={
     [9,'X3','certtypes','Types, also beyond X.509','Các loại, cả ngoài X.509'],
     [9,'X4','issuing','Issuing and revoking','Cấp và thu hồi'],
     [9,'X5','tls','TLS and mTLS','TLS và mTLS'],
+    [9,'X6','proxy','Two TLS connections','Hai kết nối TLS'],
+    [9,'X8','installing','Installation','Cài đặt'],
+    [9,'X7','renewal','Renewal','Gia hạn'],
     [10,'T1','method','Method and error dictionary','Phương pháp và từ điển lỗi'],
+    [10,'T3','commands','Commands and platforms','Lệnh và nền tảng'],
     [10,'T2','ownca','Run your own CA','Tự lập một CA'],
     [11,'W1','sharing','Secret sharing','Chia sẻ bí mật'],
     [11,'W2','homomorphic','Homomorphic encryption','Mã hóa đồng cấu'],
     [11,'W3','zeroknowledge','Zero-knowledge proofs','Chứng minh không tiết lộ'],
+    [12,'Q0','vectors','Vectors and amplitudes','Vectơ và biên độ'],
     [12,'Q1','qubits','Qubits and interference','Qubit và giao thoa'],
-    [12,'Q2','shor','Period finding and Shor','Tìm chu kỳ và Shor'],
+    [12,'Q2','period','Period finding and Shor','Tìm chu kỳ và Shor'],
     [12,'Q3','grover','Grover','Grover'],
+    [12,'Q4','threat','Migration timing','Thời điểm chuyển đổi'],
     [13,'L1','lattices','Lattices and LWE','Lưới và LWE'],
     [13,'L2','mlkem','ML-KEM','ML-KEM'],
     [13,'L3','hashsignatures','Hash signatures','Chữ ký từ hàm băm'],
     [13,'L4','mldsa','ML-DSA','ML-DSA'],
+
     [14,'Z1','december','December 2026','Tháng 12/2026'],
     [14,'Z2','pqcerts','Post-quantum certificates','Chứng chỉ hậu lượng tử'],
     [14,'Z3','migration','Migration and choices','Chuyển đổi và lựa chọn'],
+    [14,'Z4','capstone','Final diagnosis','Chẩn đoán tổng kết']
   ],
   // Stage overview: symmetric cryptography (4-6) and number theory (2, 3) meet in stage 7, which leads to certificates and to quantum attacks.
-  stages:[[1,2],[1,4],[1,5],[2,3],[4,6],[5,6],[3,7],[6,7],[6,8],[7,8],[7,9],[9,10],[7,11],[7,12],[12,13],[11,13],[13,14],[10,14]],
-  edges:'O1-O2 O1-C1 O1-N1 N1-N2 N2-N3 N2-N4 N3-N5 N2-G1 N2-G2 N2-C1 C1-C2 C1-C3 F1-C3 O2-F1 F1-F2 C2-S1 C3-S2 G2-S1 S1-S2 F2-S3 S3-S4 S2-S4 S3-S5 F2-S5 N3-P1 G1-P1 N3-P2 N4-P2 N5-P2 P1-P4 G2-P4 S3-P3 P2-P3 P4-P3 P1-P5 S4-P5 N3-M1 S1-M1 M1-M2 P3-X1 F1-X1 X1-X2 X2-X3 X2-X4 X2-X5 P5-X5 X5-T1 X4-T1 T1-T2 C3-W1 P2-W2 P3-W3 Q1-Q2 N3-Q2 P2-Q2 Q1-Q3 F2-Q3 Q2-L1 L1-W2 L1-L2 P5-L2 S3-L3 W3-L4 L1-L4 P4-Z1 X2-Z1 L3-Z2 L4-Z2 X4-Z2 L2-Z3 Z1-Z3 Z2-Z3'.split(' ').map(e=>e.split('-'))
+  stages:[[1,2],[1,4],[1,5],[2,3],[4,6],[5,6],[3,7],[6,7],[6,8],[7,8],[7,9],[9,10],[7,11],[7,12],[12,13],[5,12],[13,14],[10,14]],
+  edges:'O1-F1 F1-O3 O3-O2 O3-X1 O1-C1 O1-N1 N1-N2 N2-N3 N2-N4 N3-N5 N2-G1 N2-G2 N2-C1 C1-C2 C1-C3 F1-C3 F1-F2 C2-S1 C3-S2 G2-S1 S1-S2 F2-S3 S3-S4 S2-S4 S3-S5 F2-S5 N3-P1 G1-P1 N3-P2 N4-P2 N5-P2 P1-P4 G2-P4 S3-P3 P2-P3 P1-P5 S4-P5 N3-M1 S1-M1 M1-M2 P3-X1 F1-X1 X1-X2 X2-X3 X2-X4 X2-X5 P5-X5 X5-T1 X4-T1 X5-X6 X4-X7 X6-X8 X8-X7 X6-T1 T1-T3 T3-T2 T3-Z4 X7-Z4 C3-W1 P2-W2 P3-W3 F2-Q0 Q0-Q1 Q0-L1 Q1-Q2 N3-Q2 P2-Q2 Q1-Q3 F2-Q3 Q2-Q4 Q3-Q4 Q4-Z3 L1-L2 P5-L2 S3-L3 W3-L4 L1-L4 P4-Z1 X2-Z1 L3-Z2 L4-Z2 X4-Z2 L2-Z3 Z1-Z3 Z2-Z3'.split(' ').map(e=>e.split('-'))
 }
 const topicLabel=n=>state.lang==='vi'?n[4]:n[3]
 const stageStarts=()=>[...new Set(course.map(l=>l.part))].map(part=>course.find(l=>l.part===part))
@@ -227,17 +222,19 @@ function drawMaps(){
 }
 function roadmap(){
   const parts=[...new Set(course.map(l=>l.part))]
-  const routes=[['start','From the beginning'],['caesar','Classical ciphers'],['blockciphers','Modern encryption'],['certificate','Certificates'],['method','Fix a certificate error'],['qubits','Quantum and post-quantum']]
-  return '<h3>'+tr('Choose a route')+'</h3><p>'+tr('Start at the beginning or jump to the part you need. Your progress is shared across routes.')+'</p>'+
-    '<div class="routes">'+routes.map(([id,title])=>'<a href="#'+id+'">'+tr(title)+'</a>').join('')+'</div>'+routeSection()+(window.mermaid?'<h3>'+tr('Topic map')+'</h3><p><small>'+tr('Arrows point from a topic to the topics that use it. Select a box to open its first lecture.')+'</small></p><div class="topicmap" id="stagemap"></div><details id="alltopics"><summary>'+tr('Show how individual topics depend on each other')+'</summary><div class="topicmap" id="topicmap"></div></details><h3>'+tr('Stages')+'</h3>':'')+'<div class="table"><table class="roadmap"><thead><tr><th></th><th>'+tr('Stage')+'</th><th>'+tr('What it builds')+'</th><th>'+tr('Progress')+'</th></tr></thead><tbody>'+
+  const views=['Choose a route','Stages',...(window.mermaid?['Topic map']:[])]
+  return '<div class="mapviews">'+views.map((v,i)=>'<button data-action="view" data-view="'+i+'" aria-pressed="'+(i===0)+'">'+tr(v)+'</button>').join('')+'</div>'+
+    '<section class="mapview">'+routeSection()+'</section><section class="mapview" hidden><div class="table"><table class="roadmap"><thead><tr><th></th><th>'+tr('Stage')+'</th><th>'+tr('What it builds')+'</th><th>'+tr('Progress')+'</th></tr></thead><tbody>'+
     parts.map(part=>{
       const ls=course.filter(l=>l.part===part), done=ls.filter(l=>state.done.includes(l.id)).length
       const first=L(ls[0]), [n,...name]=first.part.split('. ')
       return '<tr><td>'+esc(n)+'</td><td><a href="#'+ls[0].id+'">'+esc(name.join('. '))+'</a><small> · '+ls.length+' '+tr('lectures')+'</small></td><td>'+esc(first.goal)+'</td><td><progress max="'+ls.length+'" value="'+done+'"></progress> <small>'+done+'/'+ls.length+'</small></td></tr>'
-    }).join('')+'</tbody></table></div><p><small>'+tr('Labels')+': '+[['established','Established'],['proof','Proved here'],['model','Standard'],['claim','Current'],['research','Open question']].map(([k,t])=>'<span class="badge '+k+'">'+tr(t)+'</span>').join(' ')+'</small></p>'
+    }).join('')+'</tbody></table></div><p><small>'+tr('Labels')+': '+[['established','Established'],['proof','Proved here'],['model','Standard'],['claim','Current'],['research','Open question']].map(([k,t])=>'<span class="badge '+k+'">'+tr(t)+'</span>').join(' ')+'</small></p></section>'+
+    (window.mermaid?'<section class="mapview" hidden><p>'+tr('Arrows point from a topic to the topics that use it. Select a box to open its first lecture.')+'</p><details id="alltopics"><summary>'+tr('Show how individual topics depend on each other')+'</summary><div class="topicmap" id="topicmap"></div></details><div class="topicmap" id="stagemap"></div></section>':'')
 }
 function refresh(){
   sidebar()
+  $('#pathnav').innerHTML=pathNav()
   $('[data-action="done"]').textContent=tr(state.done.includes(current.id)?'✓ Completed · Undo':'Mark as complete')
 }
 window.addEventListener('scroll',()=>{
@@ -291,8 +288,10 @@ function study(query){
     return respond('<strong>'+check.querySelector('p').innerHTML+'</strong><p>'+check.querySelector('details p').innerHTML+'</p>')
   }
   if(tool==='review') {
-    const earlier=course.slice(0,idx).filter(l=>!state.done.includes(l.id))
-    return respond('<strong>'+tr(earlier.length?'Revisit these earlier lectures':'Review this lesson')+'</strong>'+list(earlier.length?earlier.slice(-3):[current]))
+    const prep=preparationFor(current)
+    const earlier=activePath().lessons.slice(0,Math.max(0,activePath().lessons.indexOf(current))).filter(l=>!state.done.includes(l.id))
+    const items=prep.length?prep:earlier.slice(-2)
+    return respond('<strong>'+tr(items.length?'Review first':'Review this lesson')+'</strong>'+list(items.length?items:[current]))
   }
   const candidates=[]
   for(const l of course) {
@@ -317,6 +316,11 @@ document.addEventListener('click',async e=>{
     $('dialog').close()
     $('#response').hidden=true
     document.body.classList.remove('menu')
+    if(anchor.dataset.path){
+      state.path=anchor.dataset.path
+      save()
+      if(anchor.hash==='#'+current.id) openLecture()
+    }
     if(anchor.hash==='#'+current.id) {e.preventDefault();scrollTo(0,0)}
     else record()
     const section=anchor.dataset.section
@@ -346,7 +350,13 @@ document.addEventListener('click',async e=>{
     field.oninput=()=>search(field.value)
     field.focus();search('')
   }
-  if(action==='map') {modal('Course map',roadmap(),true);drawMaps()}
+  if(action==='map') {modal('Course map',roadmap(),true);$('#modal').scrollTop=0}
+  if(action==='view'){
+    all('.mapviews button').forEach(b=>b.setAttribute('aria-pressed',b===btn))
+    all('.mapview').forEach((panel,i)=>panel.hidden=i!==Number(btn.dataset.view))
+    $('#modal').scrollTop=0
+    if(btn.dataset.view==='2')drawMaps()
+  }
   if(action==='saved') modal('Saved lectures',list(course.filter(l=>state.saved.includes(l.id))))
   if(action==='note') {
     modal(tr('Notes')+' · '+plainTitle(L(current).title),'<textarea rows="10" aria-label="'+tr('Notes')+'" placeholder="'+tr('Write a question or your own proof…')+'"></textarea><small>'+tr('Saved automatically in this browser.')+'</small>')
@@ -380,9 +390,13 @@ document.addEventListener('submit',e=>{
   const form=e.target
   const value=form.querySelector('input').value.trim()
   if(form.id==='ask') {study(value);form.reset();return}
-  // Numbers match to three significant decimals, so 2.2361 is accepted for 2.236.
-  const close=(x,y)=>Math.abs(x-y)<=1e-3*Math.max(1,Math.abs(y))
-  const ok=form.dataset.answer.split('|').some(a=>value.toLowerCase()===a.trim().toLowerCase() || (value!=='' && Number.isFinite(Number(a)) && Number.isFinite(Number(value)) && close(Number(value),Number(a))))
+  // Exact counts stay exact. Accept decimal commas for Vietnamese fractions.
+  const ok=form.dataset.answer.split('|').some(raw=>{
+    const a=raw.trim().toLowerCase()
+    if(value.toLowerCase()===a)return true
+    const x=state.lang==='vi'&&a.includes('.')?value.replace(',','.'):value
+    return /^-?\d+(?:\.\d+)?$/.test(a)&&/^-?\d+(?:\.\d+)?$/.test(x)&&Number(x)===Number(a)
+  })
   form.nextElementSibling.textContent=tr(ok?'Correct. Can you explain why?':'Try again. Open the hint for one step.')
   form.nextElementSibling.className=ok?'correct':'retry'
 })

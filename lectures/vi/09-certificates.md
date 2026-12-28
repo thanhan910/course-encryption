@@ -193,7 +193,7 @@ Phần lớn rắc rối với chứng chỉ là rắc rối với tệp. Cùng 
 | **DER** | Nhị phân | Một chứng chỉ hoặc một khóa | `.der`, `.cer` |
 | **PEM** | Văn bản có `-----BEGIN …-----` | Cùng các byte đó ở dạng Base64, một hoặc nhiều đối tượng | `.pem`, `.crt`, `.cer`, `.key` |
 | **PKCS#7** | Nhị phân hoặc PEM | Chỉ chứng chỉ, không bao giờ có khóa riêng | `.p7b`, `.p7c` |
-| **PKCS#12** (PFX) | Nhị phân, có mật khẩu | Chứng chỉ, chuỗi **và khóa riêng** | `.p12`, `.pfx` |
+| **PKCS#12** (PFX) | Nhị phân, thường có mật khẩu | Có thể chứa chứng chỉ và khóa riêng. Cần kiểm tra nội dung | `.p12`, `.pfx` |
 | **JKS** | Nhị phân, có mật khẩu | Kho khóa cũ của Java. Phiên bản mới dùng PKCS#12 | `.jks` |
 | **CSR** (PKCS#10) | PEM | Một yêu cầu, không phải chứng chỉ | `.csr`, `.req` |
 
@@ -225,7 +225,7 @@ openssl x509 -inform DER -in a.cer -out a.pem                 # DER sang PEM
 openssl x509 -in a.pem -outform DER -out a.der                # PEM sang DER
 openssl pkcs12 -export -in server.crt -inkey server.key \
         -certfile inter.crt -out site.pfx                      # PEM sang PFX
-openssl pkcs12 -in site.pfx -nodes -out all.pem               # PFX sang PEM, khóa không được bảo vệ
+openssl pkcs12 -in site.pfx -out all.pem  # đặt mật khẩu bảo vệ khóa đầu ra
 openssl pkcs7 -print_certs -in chain.p7b -out chain.pem       # PKCS#7 sang PEM
 ```
 
@@ -277,8 +277,8 @@ chain
 Với mỗi bước từ lá đi lên, máy khách kiểm tra:
 
 1. Tên bên phát hành khớp với subject ở trên, và **chữ ký** đúng.
-2. Hôm nay nằm trong **thời hạn** của cả hai.
-3. Chứng chỉ phía trên có `CA:TRUE`, `keyCertSign` và đủ độ dài đường dẫn.
+2. Chứng chỉ lá và từng chứng chỉ trung gian còn **hiệu lực**. Mốc tin cậy là đầu vào của quá trình xác minh và tuân theo chính sách cục bộ.
+3. Mỗi chứng chỉ trung gian có `CA:TRUE`, thỏa giới hạn độ dài đường dẫn và cho phép `keyCertSign` nếu có Key Usage.
 4. **Ràng buộc tên**, mục đích sử dụng và chính sách được tôn trọng.
 5. Không chứng chỉ nào bị **thu hồi**, trong phạm vi máy khách có kiểm tra.
 6. Đường dẫn kết thúc ở một chứng chỉ trong kho tin cậy.
@@ -319,7 +319,7 @@ Ai cũng có thể tạo một chứng chỉ với tên bất kỳ và ký nó b
 
 ### Theo vị trí
 
-Gốc, trung gian, lá, và **tự ký** (bên phát hành trùng với subject, thường là chứng chỉ thử nghiệm). Xem [chuỗi](#chains).
+Gốc, trung gian và lá là các vai trò trong [chuỗi](#chains). Khi tên subject và issuer trùng nhau, chứng chỉ được gọi là **tự cấp**. Với chứng chỉ **tự ký**, chữ ký còn phải kiểm tra được bằng chính khóa công khai trên chứng chỉ. Cả hai tính chất đều không tự tạo ra sự tin cậy. Xem [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html).
 
 ### Theo mục đích
 
@@ -387,13 +387,16 @@ Trong OpenPGP không có cơ quan chính thức nào. Alice ký khóa của Bob 
 
 ### Chứng chỉ SSH
 
-SSH thông thường không dùng chứng chỉ. Bạn so khóa của máy chủ ở lần truy cập đầu (“tin ở lần dùng đầu tiên”) và chép khóa công khai của mình lên mọi máy chủ. Với $u$ người dùng và $s$ máy chủ, có thể cần tới $u\cdot s$ mục. Một CA SSH thay tất cả bằng một dòng trên mỗi máy chủ:
+Khóa máy chủ SSH xác thực máy chủ. Khóa người dùng xác thực người dùng. Với $u$ người dùng và $s$ máy chủ, phân phối từng khóa có thể cần $u\cdot s$ mục. Máy chủ có thể tin CA người dùng SSH qua `TrustedUserCAKeys` rồi kiểm tra tên trên chứng chỉ theo chính sách cục bộ.
+
+Dùng thư mục thực hành riêng mới tạo. Đặt mật khẩu khi được hỏi. Khóa chỉ dùng cục bộ. Kiểm tra tên được cấp quyền và thời hạn mà không thay đổi cấu hình máy chủ.
 
 ```bash
-ssh-keygen -t ed25519 -f ssh_ca                                   # tạo CA
-ssh-keygen -s ssh_ca -I alice -n alice -V +8h id_ed25519.pub       # chứng chỉ trong 8 giờ
-ssh-keygen -L -f id_ed25519-cert.pub                              # xem nó
-# trên mỗi máy chủ, trong sshd_config:  TrustedUserCAKeys /etc/ssh/ssh_ca.pub
+umask 077
+ssh-keygen -t ed25519 -f ssh_ca
+ssh-keygen -t ed25519 -f alice
+ssh-keygen -s ssh_ca -I alice -n alice -V +8h alice.pub
+ssh-keygen -L -f alice-cert.pub
 ```
 
 OpenSSL không đọc được tệp này, vì nó không phải X.509. Nó có cách bố trí nhị phân đơn giản riêng, gồm danh sách tên, thời hạn hiệu lực và các quyền.
@@ -437,7 +440,8 @@ sequenceDiagram
 Một **yêu cầu ký chứng chỉ** (CSR) chứa khóa công khai và các tên bạn muốn, được ký bằng khóa riêng của bạn. Khóa riêng ở lại với bạn. Một CA đề nghị tạo khóa giúp bạn thì cũng sẽ biết khóa đó.
 
 ```bash
-openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -nodes \
+umask 077
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 \
   -keyout server.key -out server.csr -subj "/CN=www.example.com" \
   -addext "subjectAltName=DNS:www.example.com,DNS:example.com"
 openssl req -in server.csr -noout -text -verify
@@ -536,7 +540,11 @@ Tìm bên phát hành và hỏi đồng nghiệp, các dịch vụ đám mây v�
 
 ## Chứng chỉ trong thực tế: TLS | tls | Certificates in action: TLS | Standard
 
-HTTPS là HTTP nằm trong **TLS**, trước kia gọi là SSL. Một cuộc bắt tay TLS 1.3 kết hợp gần như mọi thứ đã học, và chỉ trong một lượt đi về.
+HTTPS truyền HTTP qua TLS. Ví dụ [TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html) này dùng kết nối mới có xác thực máy chủ, phần khóa đầu phù hợp và không yêu cầu chứng chỉ máy khách. Yêu cầu thử lại làm tăng một lượt đi về. Khi nối lại phiên có thể bỏ qua bước trao đổi chứng chỉ.
+
+### Trước thông điệp đầu tiên
+
+Đọc sơ đồ qua ba câu hỏi. **Hai bên có chung bí mật nào?** Mỗi bên gửi phần khóa công khai và giữ phần riêng tạm thời. Trong trao đổi Diffie–Hellman, mỗi bên dùng phần riêng của mình và phần công khai của bên kia để tạo cùng bí mật. **Khóa của ai?** Trình duyệt kiểm tra tên, đường dẫn cấp và chữ ký tạo ngay trong phiên. **Bảo vệ dữ liệu thế nào?** HKDF dẫn xuất khóa riêng cho từng chiều. Mỗi bản ghi được bảo vệ mang một thẻ mà bên nhận kiểm tra trước khi dùng nội dung.
 
 ### Cuộc bắt tay
 
@@ -547,6 +555,7 @@ sequenceDiagram
   C->>S: ClientHello: số ngẫu nhiên, các hệ mã, phần khóa, tên máy chủ (SNI)
   S->>C: ServerHello: số ngẫu nhiên, hệ mã đã chọn, phần khóa
   Note over C,S: hai bên tạo khóa, mọi thứ bên dưới đều được mã hóa
+  S->>C: EncryptedExtensions
   S->>C: Certificate: lá và các chứng chỉ trung gian
   S->>C: CertificateVerify: chữ ký trên cuộc bắt tay
   S->>C: Finished: MAC trên cuộc bắt tay
@@ -563,6 +572,8 @@ sequenceDiagram
 | [AEAD](#aead) | Bảo vệ dữ liệu |
 
 Chữ ký bao trùm giá trị băm của mọi thông điệp cho đến lúc đó, gồm cả hai số ngẫu nhiên. Vì vậy bản ghi của một cuộc bắt tay trước đó là vô dụng. Ai can thiệp vào các thông điệp đầu tiên, chẳng hạn để ép dùng hệ mã yếu, sẽ làm thay đổi giá trị băm và bị phát hiện.
+
+Trình duyệt đối chiếu tên yêu cầu với SAN theo [quy tắc xác minh danh tính dịch vụ](https://www.rfc-editor.org/rfc/rfc9525.html). Chữ ký của CA xác thực liên kết tên với khóa. CertificateVerify chứng minh máy chủ đang giữ khóa riêng. Finished xác nhận nội dung bắt tay bằng bí mật dẫn xuất.
 
 ### SNI
 
@@ -598,6 +609,50 @@ Một. TLS 1.2 cần hai.
 Kẻ tấn công ghi lại lưu lượng TLS 1.3 của bạn hôm nay và tháng sau đánh cắp khóa riêng của máy chủ. Họ đọc được gì?
 Khóa của chứng chỉ đã làm gì trong cuộc bắt tay?
 Không đọc được gì từ bản ghi. Khóa đó chỉ dùng để ký. Các khóa phiên đến từ những giá trị Diffie–Hellman tạm thời đã bị xóa. Từ giờ kẻ tấn công có thể mạo danh máy chủ, cho đến khi chứng chỉ bị thu hồi hoặc hết hạn. Máy tính lượng tử tương lai là chuyện khác, nếu phép trao đổi thuần cổ điển.
+
+## Một yêu cầu, hai kết nối TLS | proxy | One request, two TLS connections | Established
+
+Trình duyệt hiển thị chứng chỉ hợp lệ cho `shop.example.test` nhưng trang vẫn báo lỗi kết nối đến máy chủ phía sau. Cả hai điều có thể cùng đúng. **Proxy ngược** nhận kết nối của trình duyệt, đọc yêu cầu rồi tự kết nối đến máy chủ gốc.
+
+```mermaid
+flowchart LR
+  B["Trình duyệt"] -->|"A · shop.example.test"| P["Proxy ngược"]
+  P -->|"B · app.internal.test"| O["Máy chủ gốc"]
+```
+
+### Xác định máy khách trên từng kết nối
+
+| Câu hỏi | A | B |
+|---|---|---|
+| Ai kiểm tra chứng chỉ? | Trình duyệt | Proxy |
+| Tên DNS cần khớp | shop.example.test | app.internal.test |
+| Ai giữ khóa riêng máy chủ? | Proxy | Máy chủ gốc |
+| Mốc tin cậy trong ví dụ | Các CA gốc công cộng trong trình duyệt | CA gốc riêng cấu hình trên proxy |
+
+Trong ví dụ này, proxy dùng tên máy chủ gốc đã cấu hình cho cả SNI và xác minh danh tính. Trường Host của HTTP có thể khác. Một yêu cầu đi qua cả hai kết nối sẽ đi qua $2$ phiên TLS độc lập. Proxy đọc được thông điệp HTTP. Cần tính cả người vận hành và nhật ký của proxy khi xác định phạm vi tin cậy.
+
+### Dự đoán trước khi thay đổi từng trường
+
+Giả sử các kết nối đều mới, không dùng bộ nhớ đệm, ngày hợp lệ và chuỗi đầy đủ. Mô phỏng hiển thị lỗi đầu tiên trên mỗi kết nối. Hãy làm cho B thành công. Sau đó bỏ CA gốc tin cậy của B. Cuối cùng làm A thất bại. Thay đổi nào khiến proxy không nhận được yêu cầu HTTP?
+
+```lab
+proxy
+```
+
+### Đọc bằng chứng
+
+Trình xem chứng chỉ của trình duyệt chỉ cho thấy A. Dùng nhật ký kết nối đến máy chủ gốc của proxy cho B. Ghi lại tên cần khớp, [SAN](#xfields) nhận được, [chuỗi bên cấp](#chains) và lỗi xác minh cụ thể. Chỉ riêng mã HTTP 502 không xác định được nguyên nhân. Sửa kết nối gặp lỗi rồi kiểm tra lại cả hai.
+
+:::check
+Trong trình duyệt, bạn trực tiếp xem được bao nhiêu chuỗi chứng chỉ máy chủ cho yêu cầu này?
+Kết nối của trình duyệt kết thúc ở đâu?
+Một. Proxy mới là máy khách trên B.
+1|một|mot
+
+:::exercise
+Chứng chỉ máy chủ gốc chỉ có shop.example.test. Proxy cần app.internal.test. Thêm CA gốc riêng có sửa được lỗi tên không?
+Tách việc tin bên cấp khỏi việc xác minh danh tính dịch vụ.
+Không. Xác minh tên dự kiến của máy chủ gốc trước. Cấp chứng chỉ chứa tên đó hoặc sửa cấu hình proxy nếu đang trỏ đến sai dịch vụ. Luôn kiểm tra cả tên lẫn chuỗi.
 
 ## mTLS, thư điện tử, mã nguồn và hơn thế | mutual | Mutual TLS, email, code and more | Standard
 
@@ -735,3 +790,41 @@ lá|la|chứng chỉ lá|leaf
 nginx báo `key values mismatch`. Chuyện gì đã xảy ra, và làm sao tìm được đúng khóa?
 So sánh các khóa công khai.
 Chứng chỉ thuộc về một khóa riêng khác, thường vì khóa mới được tạo sau CSR. Hãy so giá trị băm của khóa công khai cho từng tệp khóa trên máy. Nếu không khóa nào khớp, hãy tạo khóa và CSR mới rồi xin cấp lại chứng chỉ.
+
+## Gia hạn, thay khóa và khôi phục | renewal | Renewal, key rotation and recovery | Established
+
+CA báo đã gia hạn thành công. Hệ thống giám sát vẫn báo ba ngày nữa hết hạn. **Cấp chứng chỉ** tạo ra chứng chỉ mới. **Triển khai** đưa nó lên từng điểm cuối. Chỉ khi quan sát từ đúng máy khách bạn mới biết nó nhận phiên bản nào.
+
+### Điều gì thay đổi?
+
+| Thao tác | Điều cần đối chiếu |
+|---|---|
+| Gia hạn chứng chỉ | Kiểm tra lại bên cấp, số sê-ri, dấu vân tay và thời hạn hiệu lực |
+| Thay khóa | Khóa công khai thay đổi. Dấu vân tay của khóa đổi dù tên giữ nguyên |
+| Đổi bên cấp | Chuỗi trung gian có thể đổi. Thử với máy khách có kho tin cậy sạch |
+| Ngừng dùng khóa đã lộ | Thay khóa, yêu cầu thu hồi chứng chỉ liên quan và điều tra quyền truy cập |
+
+Dấu vân tay chứng chỉ bao phủ toàn bộ chứng chỉ. Dấu vân tay khóa công khai chỉ bao phủ khóa công khai đã mã hóa theo định dạng xác định. Nếu giá trị đầu đổi mà giá trị sau giữ nguyên thì có dấu hiệu chứng chỉ đã được cấp lại với khóa cũ.
+
+### Triển khai có điều kiện dừng
+
+1. Ghi người phụ trách, tên máy chủ, kho tin cậy của máy khách, dấu vân tay hiện tại và hạn gia hạn. Tính cả hai phía của [proxy](#proxy).
+2. Chuẩn bị chứng chỉ lá mới, khóa riêng tương ứng và chứng chỉ trung gian thành một bộ. Kiểm tra [khóa có khớp](#installing), SAN, ngày và mục đích trước khi kích hoạt.
+3. Cập nhật một máy. Từ máy khách đại diện, kiểm tra chuỗi được gửi, tên máy chủ và dấu vân tay dự kiến. Gửi một yêu cầu ứng dụng bình thường.
+4. Dừng nếu có lỗi. Khi gia hạn thông thường, chỉ phục hồi bộ cũ nếu còn hạn, còn được tin cậy và khóa chưa lộ. Nếu lộ khóa, dùng khóa mới và [thu hồi](#revocation) chứng chỉ bị ảnh hưởng.
+5. Cập nhật các máy còn lại. Cảnh báo khi tác vụ thất bại và khi chứng chỉ mà máy khách nhận được sắp hết hạn.
+
+### Tính thời hạn
+
+Chứng chỉ có hạn 90 ngày, bắt đầu gia hạn vào ngày 60. Phát hiện lỗi có thể mất hai ngày và khôi phục mất bảy ngày. Thời gian dự phòng còn $90-60-2-7=21$ ngày. Tính cả cuối tuần và thời gian chờ phê duyệt khi ước lượng.
+
+:::check
+Với cùng độ trễ, nếu lần thử đầu diễn ra vào ngày 75 thì còn bao nhiêu ngày dự phòng?
+Lấy 90 trừ thời gian chờ và hai khoảng trễ.
+$90-75-2-7=6$ ngày.
+6
+
+:::exercise
+Ba máy trả về dấu vân tay mới. Máy thứ tư vẫn trả về giá trị cũ. Có nên đóng yêu cầu thay đổi không?
+Khách hàng được chuyển đến máy thứ tư sẽ thấy gì?
+Chưa nên đóng. Kiểm tra cấu hình gắn chứng chỉ và kết quả nạp lại trên máy đó, xác minh bằng kết nối mới rồi kiểm tra mọi điểm cuối đã công bố. Lưu bằng chứng trước khi đóng.

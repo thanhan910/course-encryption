@@ -1,5 +1,36 @@
 # 12. Quantum computing | Qubits, interference, and the algorithms of Shor and Grover
 
+## Reading vectors and amplitudes | vectors | Đọc vectơ và biên độ | Established
+
+A probability table lists the chances of different outcomes. A quantum state keeps an extra piece of information that affects what happens when alternatives combine. Start with two entries.
+
+### A pair of coordinates
+
+Let $e_0=(1,0)$ and $e_1=(0,1)$. Any pair $(a,b)$ equals $a e_0+b e_1$. You can recover the two coefficients just by reading the entries. This is a **basis**. In quantum notation the same basis vectors are written $\lvert0\rangle$ and $\lvert1\rangle$.
+
+### A matrix acting on a vector
+
+Read one row at a time. Multiply matching entries and add. The first row picks the second entry, the second row picks the first.
+
+$$\begin{pmatrix}0&1\\1&0\end{pmatrix}\begin{pmatrix}3/5\\4/5\end{pmatrix}=\begin{pmatrix}4/5\\3/5\end{pmatrix}.$$
+
+### From amplitudes to probabilities
+
+For real amplitudes, square each entry. Our input gives $9/25$ and $16/25$, which sum to one. For a complex amplitude $z=a+bi$ with $i^2=-1$, use $|z|^2=a^2+b^2$. For example $|3i/5|^2=9/25$.
+
+The vectors $(3/5,4/5)$ and $(3/5,-4/5)$ give the same probabilities when measured in this basis. Yet adding their two entries gives $7/5$ in one case and $-1/5$ in the other. These sums are intermediate arithmetic, not probabilities. The next lessons show how [interference](#interference) makes the relative sign observable.
+
+:::check
+After the swap above, what is the probability of outcome 0 as a decimal?
+Read the first entry of the output and square it.
+$(4/5)^2=16/25=0.64$.
+0.64
+
+:::exercise
+Could the pair $(1,1)$ directly describe a normalised state? Give a pair with the same ratio that could.
+The squared magnitudes must add to one.
+The sum is two. Divide both entries by $\sqrt{2}$ so each contributes one half.
+
 ## Qubits | qubits | Qubit | Established
 
 A quantum computer is not a faster ordinary computer, and it does not "try all answers at once" in a useful way. It follows different rules, and for a few problems these rules allow shortcuts. To see why RSA is one of them, you need only vectors with two entries.

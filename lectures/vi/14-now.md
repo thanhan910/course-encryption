@@ -2,71 +2,46 @@
 
 ## Tháng 12/2026: điều gì đã thay đổi | december | December 2026: what changed | Current
 
-Bạn đang học môn này trong một tháng khác thường. Chỉ trong vài tuần, các cơ quan và hãng trình duyệt đã thay đổi lời khuyên về đường cong elliptic. Bài này tách điều đã xác nhận khỏi điều phỏng đoán. Nó được viết ngày 27 tháng 12 năm 2026 và sẽ nhanh chóng lỗi thời.
+Chính sách trình duyệt thay đổi. Danh mục của bạn ghi “ECDSA, 256 bit”. Cần thay chứng chỉ lá, thay chuỗi hay cả hai? Hãy đọc đúng phạm vi áp dụng trước.
 
-### Điều đã được xác nhận
+### Xác định phạm vi
 
-| Ngày | Sự kiện |
+Trong [thông báo tháng 12](https://blog.google/security/keeping-https-connections-safe-in-chrome/), Google cho biết Chrome dự định ngừng tin **khóa CA** ECDSA P-256 từ ngày 15 tháng 3 năm 2027 với các chuỗi dẫn đến chứng chỉ gốc thuộc Chrome Root Store. Đọc lại thông báo trước khi hành động. Các chương trình khác có chính sách riêng, chẳng hạn [Microsoft](https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md) và [Apple](https://github.com/apple/apple-root-program/blob/main/policy.md).
+
+| Bằng chứng | Quyết định theo chính sách Chrome này |
 |---|---|
-| 30 tháng 11 | Anthropic công bố một thuật toán lượng tử cho một số bài toán lưới có cấu trúc. Nó không đe dọa các kích thước đã chuẩn hóa ([LWE](#lwe)) |
-| 2 tháng 12 | Văn phòng an ninh mạng Nhà Trắng, NSA và CISA kêu gọi chuyển đổi nhanh hơn. Họ không thấy “mối đe dọa tức thời và lan rộng” |
-| 3 tháng 12 | Chrome thông báo từ 15 tháng 3 năm 2027 sẽ không còn tin khóa P-256 ở nhà cung cấp chứng chỉ |
-| 3 tháng 12 | NIST vẫn tin tưởng các tiêu chuẩn hậu lượng tử của mình và thông báo lịch trình nhanh hơn để loại các hệ cũ |
-| 4 tháng 12 | Microsoft làm theo cho Windows và Edge |
-| 5 tháng 12 | Anthropic và OpenAI cho biết các nhà nghiên cứu của họ tìm ra điểm yếu trong toán học của một số mật mã đang được triển khai. Họ không nêu tên hệ mã lẫn phương pháp |
-| 10 tháng 12 | Mozilla và Apple công bố cùng một ngày, 15 tháng 3 năm 2027 |
-| 15 tháng 12 | BSI của Đức khuyên thay các đường cong 256 bit bằng ít nhất 384 bit ở mọi nơi chưa thể sớm dùng các hệ hậu lượng tử |
+| Chỉ chứng chỉ lá dùng P-256 | Ngoài phạm vi hạn chế khóa CA. Google vẫn khuyến nghị thay khóa lá |
+| CA trung gian hoặc gốc trong đường dẫn công cộng dùng P-256 | Làm việc với CA hoặc nhà cung cấp dịch vụ để có đường dẫn thay thế và thử trước hạn |
+| Thiết bị được quản lý dùng CA gốc riêng cài cục bộ | Kiểm tra chính sách tổ chức riêng. Thông báo này áp dụng cho đường dẫn thuộc Chrome Root Store |
 
-### Điều chưa được xác nhận
+### Đọc đúng khóa trên đúng chứng chỉ
 
-Một số tờ báo và nhà nghiên cứu kết luận rằng đường cong elliptic 256 bit yếu hơn người ta tưởng trước máy tính **cổ điển**. Chưa nguồn chính thức nào nói như vậy. Những người khác công khai phản đối. Các bản thảo học thuật giữa tháng 12 khẳng định có thuật toán dưới hàm mũ cho đường cong elliptic. Theo chính ước tính của họ, chúng chậm hơn các phương pháp đã biết ở mức 256 bit, và chưa được các chuyên gia độc lập kiểm tra đầy đủ.
-
-Để hình dung bằng con số: với một đường cong có $n\approx2^{256}$ điểm, cuộc tấn công tổng quát cần khoảng $\sqrt n=2^{128}$ bước. Một phương pháp giả định cần $n^{1/3}$ bước sẽ cần $2^{85}$, mức mà các tổ chức rất lớn có lẽ kham nổi. Đó là một minh họa, không phải tin về một cuộc tấn công đã biết.
-
-### Ý nghĩa với chứng chỉ của bạn
-
-Quy tắc này nhắm vào khóa của **nhà cung cấp chứng chỉ** trong các chuỗi công khai:
-
-| Chứng chỉ trong chuỗi | Khóa P-256 | Từ 15 tháng 3 năm 2027 |
-|---|---|---|
-| Chứng chỉ máy chủ của bạn | Được phép | Vẫn được chấp nhận. Khuyên nên thay |
-| Trung gian | Bị ảnh hưởng | Bị Chrome, Edge, Firefox, Safari từ chối |
-| Gốc | Bị ảnh hưởng | Bị từ chối. Windows gỡ các chứng chỉ gốc này ngày 23 tháng 2 |
-| CA riêng của bạn | Xem bên dưới | Chrome không chặn chứng chỉ gốc riêng do bạn cài |
-
-Hãy kiểm tra những gì máy chủ của bạn gửi:
+Chỉ độ dài khóa chưa đủ để biết đường cong. Thuật toán chữ ký cho biết **bên cấp** đã ký như thế nào. Kiểm tra khóa công khai của chủ thể trên từng chứng chỉ trong đường dẫn mà trình duyệt đích thực sự dựng, kể cả mốc tin cậy. Danh sách máy chủ gửi có thể thiếu chứng chỉ gốc hoặc khác đường dẫn đó. Xuất một chứng chỉ CA dưới dạng PEM và xem cục bộ.
 
 ```bash
-H=example.com
-openssl s_client -connect $H:443 -servername $H -showcerts </dev/null 2>/dev/null \
-  | grep -E '^ *[0-9]+ s:|a:PKEY'
+openssl x509 -in issuer.pem -noout -subject -issuer -text
 ```
 
-Nếu một chứng chỉ có số từ 1 trở lên hiện `id-ecPublicKey, 256 (bit)`, hãy yêu cầu CA hoặc CDN của bạn cấp một chuỗi dùng P-384 hoặc RSA. Chứng chỉ gốc không có trong kết quả, nên hãy tra riêng bên phát hành cuối cùng. Các chuỗi của Let's Encrypt dùng P-384 và RSA.
+Tìm **Subject Public Key Info**. Với khóa EC, xem tên đường cong. OpenSSL có thể in `prime256v1` hoặc `NIST CURVE: P-256`. Ghi vai trò, đường cong, bên cấp và dấu vân tay SHA-256 của chứng chỉ. Đối chiếu chuỗi mới sau khi [gia hạn](#renewal).
 
-### Nguồn
+### Tách riêng các mốc thời gian
 
-- [Chrome: Keeping HTTPS connections safe](https://blog.google/security/keeping-https-connections-safe-in-chrome/)
-- [Microsoft Trusted Root Program: thông báo](https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md)
-- [Chính sách Apple Root Program, mục 1.7.1](https://github.com/apple/apple-root-program/blob/main/policy.md)
-- [Mozilla: thư gửi dev-security-policy](https://groups.google.com/a/mozilla.org/g/dev-security-policy/c/Hz2eddjL68c)
-- [Tuyên bố chung của ONCD, NSA và CISA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
-- [Cryptography Incident Review Group: tuyên bố số 1](https://cirg.org/statements/1/)
+[Mục 6.3.2 của quy định TLS do CA/Browser Forum ban hành](https://cabforum.org/working-groups/server/baseline-requirements/requirements/) cũng thay đổi một giới hạn khác vào ngày 15 tháng 3 năm 2027. Thời hạn tối đa của chứng chỉ TLS thuê bao được tin cậy công khai cấp mới giảm từ 200 xuống 100 ngày, rồi còn 47 ngày từ 15 tháng 3 năm 2029. Đây là mức trần. Nếu chứng chỉ có hạn 90 ngày và được gia hạn sau hai phần ba thời hạn, chu kỳ là $90\cdot2/3=60$ ngày.
 
 :::check
-Chứng chỉ máy chủ của bạn có khóa P-256, còn chứng chỉ trung gian và gốc dùng P-384. Ngày 16 tháng 3 năm 2027 Chrome còn chấp nhận nó không? Trả lời có hoặc không.
-Quy tắc nhắm vào những khóa nào?
-Có. Quy tắc nhắm vào khóa của CA. Vẫn nên chuyển sang P-384 ở lần gia hạn tới.
-có|co|yes
+Chỉ chứng chỉ lá dùng P-256. Riêng quy định về khóa CA này có buộc Chrome từ chối đường dẫn không? Trả lời có hoặc không.
+Chứng chỉ nào chứa khóa đó?
+Không. Kiểm tra riêng khóa trung gian và khóa gốc. Mọi phép xác minh thông thường vẫn áp dụng.
+không|khong|no
 
 :::exercise
-Một tiêu đề báo viết “Đường cong elliptic đã bị phá, phải đổi mọi mật khẩu ngay hôm nay”. Hãy đánh giá nó dựa trên thông tin ở trên.
-Tách điều đã xác nhận khỏi điều được khẳng định, và hỏi xem mật khẩu phụ thuộc vào gì.
-Chưa nguồn chính thức nào xác nhận việc bị phá, và các cơ quan không thấy mối đe dọa tức thời. Giá trị băm của mật khẩu không dùng đường cong elliptic. Các bước hợp lý là dùng trao đổi khóa lai, kiểm tra chuỗi chứng chỉ và chuẩn bị chuyển đổi. Vội vàng đổi mọi mật khẩu chẳng giải quyết được gì cho vấn đề này.
+Nhà cung cấp cấp lại chứng chỉ lá với khóa P-384 nhưng vẫn dùng CA trung gian P-256. Thế đã đủ chưa?
+So sánh đường dẫn cấp cũ và mới.
+Chưa. Khóa CA bị ảnh hưởng vẫn còn đó. Yêu cầu chuỗi khác rồi kiểm tra đường dẫn trên các máy khách cần hỗ trợ. Ghi riêng hạn áp dụng chính sách trình duyệt và lịch gia hạn.
 
 ## Chứng chỉ hậu lượng tử | pqcerts | Post-quantum certificates | Current
 
-Trao đổi khóa phần lớn đã được chuyển đổi. Chứng chỉ thì chưa. Lý do là kích thước, và lời giải có thể thay đổi cả hình dạng của chứng chỉ.
+Máy khách có thể thương lượng trao đổi khóa lai trong khi dùng chứng chỉ cổ điển. Hãy theo dõi hai khả năng riêng biệt. Kích thước chứng chỉ là một lý do khiến tiến độ khác nhau.
 
 ### Vấn đề
 
@@ -94,13 +69,13 @@ flowchart TD
 ```
 
 :::claim Tình trạng tháng 12 năm 2026
-Chrome chọn Merkle Tree Certificates cho web công cộng và không định nhận chứng chỉ X.509 ML-DSA vào kho gốc kháng lượng tử mới của mình. Việc cấp phát công khai đầu tiên dự kiến trong quý một năm 2027 và kho gốc trong quý ba. Let's Encrypt cũng nhắm đến năm 2027. Với PKI riêng, Chrome hỗ trợ chứng chỉ ML-DSA từ phiên bản 150. **Bạn chưa thể mua một chứng chỉ hậu lượng tử thông thường mà các trình duyệt phổ biến chấp nhận.**
+[RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html) quy định ML-DSA trong X.509. Một định dạng đã công bố chưa bảo đảm trình duyệt tin cậy. Kiểm tra riêng việc cấp, hỗ trợ phía máy khách, chính sách tin cậy và kích thước bắt tay. Đánh giá phương án Merkle Tree Certificates theo kế hoạch triển khai của từng máy khách.
 
 ### Bạn làm được gì hôm nay
 
 - **Tự động hóa việc gia hạn.** Ai dùng ACME có lẽ sẽ nhận chứng chỉ mới qua một bản cập nhật phần mềm.
 - **Thử nghiệm nội bộ.** Lập một CA thử nghiệm với ML-DSA bằng OpenSSL 3.5 và đo xem cái gì hỏng: thiết bị cũ, mô-đun phần cứng, các trường có độ dài cố định.
-- **Lên kế hoạch cho chứng chỉ gốc.** Một chứng chỉ gốc riêng tạo hôm nay cho 20 năm sẽ sống lâu hơn RSA và đường cong elliptic. Hãy cân nhắc chứng chỉ gốc dựa trên hàm băm hoặc ML-DSA, hoặc giữ thời hạn của nó ngắn.
+- **Lập kế hoạch thay CA gốc.** Thử phân phối mốc tin cậy mới trước khi loại mốc cũ. Tính cả các thiết bị hiếm khi kết nối.
 
 :::check
 Một chứng minh Merkle cho $2^{20}$ chứng chỉ với giá trị băm 32 byte dài bao nhiêu byte?
@@ -132,16 +107,16 @@ flowchart TD
 
 **2. Cập nhật.** OpenSSL từ 3.5 trở lên có ML-KEM, ML-DSA và SLH-DSA. OpenSSH 10 mặc định dùng trao đổi khóa lai.
 
-**3. Trao đổi khóa lai.** Việc này chặn kiểu “thu thập bây giờ, giải mã sau” và thường chỉ cần một thiết lập:
+**3. Trao đổi khóa lai.** Thử cấu hình này với nginx và thư viện TLS tương thích. Xác nhận nhóm đã thương lượng ở hai đầu. Phương án dự phòng cổ điển giữ kết nối cho máy khách cũ nhưng không cung cấp bảo vệ lai cho chúng.
 
 ```nginx
 ssl_protocols TLSv1.3 TLSv1.2;
 ssl_ecdh_curve X25519MLKEM768:secp384r1:X25519;
 ```
 
-**4. Tự động hóa.** Với thời hạn 47 ngày thì đằng nào cũng phải làm.
+**4. Tự động hóa.** Diễn tập [gia hạn](#renewal) trước khi giới hạn 47 ngày cho TLS công cộng dự kiến áp dụng vào tháng 3 năm 2029.
 
-**5. Chữ ký sống lâu.** Thiết bị sẽ hoạt động ngoài thực địa 15 năm cần một khóa kiểm tra bền chừng ấy. LMS, XMSS và SLH-DSA đều phù hợp.
+**5. Chữ ký dài hạn.** Lập phương án cập nhật khóa xác minh trong suốt vòng đời thiết bị. Các hệ có trạng thái như LMS và XMSS đòi hỏi quản lý chặt trạng thái ký khi sao lưu và chuyển đổi dự phòng.
 
 **6. Phần còn lại.** Hãy hỏi nhà cung cấp về ngày cụ thể, bằng văn bản.
 
@@ -254,19 +229,19 @@ Certificate chain
 Verify return code: 21 (unable to verify the first certificate)
 ```
 
-Chỉ có số 0, và nó không tự ký. [Chuỗi](#chains) không đầy đủ. Chrome đã sửa giúp bằng cách tải chứng chỉ còn thiếu. Những máy khách khác không làm được.
+Chỉ thấy chứng chỉ lá. So sánh bên cấp với bộ chứng chỉ của CA và [chuỗi](#chains) do máy khách hoạt động tốt dựng. Ở đây bên cấp là CA trung gian bị thiếu trong phản hồi. Trình duyệt có thể đã lưu đệm hoặc tải chứng chỉ đó. Chỉ nhìn mã lỗi không phân biệt được hai khả năng này.
 
 ### Bước 3: hiểu và sửa
 
-Người đồng nghiệp đã chép `server.crt` đè lên `fullchain.pem`. Cách sửa là [một dòng lệnh](#installing):
+Đồng nghiệp đã thay cả bộ bằng riêng chứng chỉ lá. Chuẩn bị bộ mới trong thư mục thử nghiệm. [Kiểm tra trước khi cài](#installing) rồi mới triển khai.
 
 ```bash
-cat server.crt inter.crt > /etc/ssl/fullchain.pem && nginx -t && systemctl reload nginx
+cat server.crt inter.crt > fullchain.candidate.pem
 ```
 
 ### Bước 4: kiểm tra
 
-Chạy lại phép thử cho từng địa chỉ sau bộ cân bằng tải. Kết quả mong đợi là số 0, số 1 và mã trả về 0, với `-verify_hostname`.
+Kích hoạt bộ đã kiểm tra trên một máy, kiểm tra cấu hình nginx rồi nạp lại. Xác minh dấu vân tay, tên và đường dẫn trên kết nối mới. Giữ bộ dự phòng đã xác nhận hoạt động tốt. Lặp lại với từng máy theo [danh sách kiểm tra gia hạn](#renewal).
 
 ### Bước 5: phòng ngừa
 
@@ -275,7 +250,7 @@ flowchart LR
   A["ACME gia hạn"] --> B["Script cài chuỗi đầy đủ"] --> C["Nạp lại"] --> D["Kiểm tra từ bên ngoài"] --> E["Báo động nếu có gì thất bại"]
 ```
 
-Với thời hạn 47 ngày, mỗi năm sẽ có gần 12 lần gia hạn. Nếu mỗi lần gia hạn thủ công sai với xác suất $5\%$, khả năng có ít nhất một lần thất bại mỗi năm là $1-0.95^{12}\approx46\%$.
+Giả sử có 12 lần gia hạn hàng tháng độc lập, mỗi lần có xác suất sai $5\%$. Theo [quy tắc biến cố đối](#probability), xác suất sai ít nhất một lần là $1-0.95^{12}\approx46\%$.
 
 ### Bước 6: nhìn xa hơn
 

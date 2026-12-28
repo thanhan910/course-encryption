@@ -1,20 +1,20 @@
 # Cryptography and certificates
 
-An interactive course that starts at prime numbers and ends at post-quantum certificates. It has 83 short lectures in 14 stages, with diagrams, interactive experiments, runnable code, checks and exercises.
+An interactive course that starts with bytes, keys and prime numbers and ends at post-quantum certificates. It has 89 short lectures in 14 stages, with diagrams, interactive experiments, runnable code, checks and exercises.
 
 Read it at <https://thanhan910.github.io/course-encryption/>.
 
 | Stages | Topic |
 | --- | --- |
-| 1 to 3 | Goals of cryptography, primes, modular arithmetic, algebra |
+| 1 to 3 | Goals, bytes, trust, primes, modular arithmetic, algebra |
 | 4 | Classical ciphers |
-| 5 to 7 | Computers and attackers, symmetric and public-key cryptography |
+| 5 to 7 | Probability and security, symmetric and public-key cryptography |
 | 8 | What the machine does |
 | 9 and 10 | Certificates and how to troubleshoot them |
 | 11 | The wider family of encryption |
 | 12 to 14 | Quantum computing, post-quantum cryptography, what to do now |
 
-The course map in the sidebar has a short route for readers who only need certificates.
+Choose one of seven routes in the course map. The full course, certificates and TLS, troubleshooting, modern encryption, classical ciphers, quantum foundations and post-quantum migration each have their own sequence. Progress is shared and saved locally. Use the Stages and Topic map views to explore outside a route. Route definitions and recommended prior reading live in `src/paths.js`.
 
 The code in the lectures is for learning. Do not protect real data with it.
 

@@ -160,20 +160,21 @@ flowchart LR
   K --> S["Khóa phiên"]
 ```
 
-**X25519MLKEM768** thực hiện cả hai phép trao đổi và trộn kết quả. Kẻ tấn công phải phá cả hai. RFC 10024 mô tả nó cho TLS 1.3 từ tháng 8 năm 2026. OpenSSH 10 mặc định dùng hệ tương đương `mlkem768x25519-sha256`.
+**X25519MLKEM768** kết hợp thỏa thuận khóa cổ điển và hậu lượng tử. [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) quy định các nhóm TLS. Chứng chỉ vẫn có thể dùng chữ ký cổ điển.
 
-:::claim Mức độ phổ biến
-Tháng 12 năm 2026, Cloudflare báo cáo rằng 73% kết nối từ trình duyệt mà họ thấy dùng trao đổi khóa hậu lượng tử. Chứng chỉ trong các kết nối này vẫn là cổ điển.
+### Kiểm tra thương lượng cục bộ
 
-Hãy tự kiểm tra một máy chủ bằng OpenSSL 3.5 trở lên:
+Với OpenSSL 3.5 trở lên, chạy lại máy chủ cục bộ ở bước 4 của [bài thực hành CA](#ownca). Từ cửa sổ khác trong cùng thư mục, yêu cầu dùng nhóm lai.
 
 ```bash
-openssl s_client -connect example.com:443 -groups X25519MLKEM768 </dev/null 2>/dev/null \
-  | grep -i 'group'
-ssh -Q kex | grep mlkem
+openssl s_client -connect 127.0.0.1:8443 -servername localhost -tls1_3 \
+  -CAfile root.crt -verify_hostname localhost -verify_return_error \
+  -groups X25519MLKEM768 -brief </dev/null
 ```
 
-Thông điệp đầu tiên lớn hơn đôi khi làm vấp các tường lửa cũ, vốn trông đợi nó nằm gọn trong một gói khoảng 1.400 byte.
+Kiểm tra nhóm đã thương lượng và dòng `Verification: OK`. Trong ví dụ này, chứng chỉ máy chủ vẫn được ký bằng ECDSA. Trao đổi khóa lai thành công chưa cho biết máy khách có chấp nhận chứng chỉ ML-DSA hay không. Dừng máy chủ và dọn dẹp tệp thực hành.
+
+Với OpenSSH, `ssh -Q kex` liệt kê khả năng của chương trình cục bộ. Lệnh này không cho biết nhóm đã được thương lượng trong một kết nối cụ thể.
 
 :::check
 X25519MLKEM768 gửi bao nhiêu byte từ máy khách đến máy chủ, chỉ tính hai khóa công khai?
@@ -282,11 +283,15 @@ Không có bước 4, $\mathbf z$ sẽ hơi lệch về phía $c\,\mathbf s_1$, 
 
 Một kết nối TLS thường chở nhiều chữ ký: mỗi chứng chỉ một chữ ký, hai từ các nhật ký và một cho cuộc bắt tay. Với ML-DSA-44, chúng nhanh chóng thêm hơn 10 kilobyte. Đây là lý do chính khiến [chứng chỉ hậu lượng tử](#pqcerts) mất nhiều thời gian hơn trao đổi khóa.
 
+Trong thư mục riêng trống, tạo chứng chỉ tự ký dùng một lần. Lệnh cuối chỉ định tin cậy tệp này và kiểm tra chữ ký tự ký. Kết quả chỉ xác nhận khả năng tương thích cục bộ. Xóa tệp thử nghiệm sau khi xong.
+
 ```bash
 # OpenSSL 3.5 trở lên
+umask 077
 openssl genpkey -algorithm ML-DSA-65 -out pq.key
 openssl req -x509 -new -key pq.key -days 90 -subj "/CN=pq.example.test" -out pq.crt
 openssl x509 -in pq.crt -noout -text | head -20
+openssl verify -check_ss_sig -CAfile pq.crt pq.crt
 ```
 
 ### Thành viên thứ ba: FN-DSA

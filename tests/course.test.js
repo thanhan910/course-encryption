@@ -160,3 +160,14 @@ test('labs are fully translated',()=>{
   }
   api.setLang('en')
 })
+
+test('sampling assumptions and the two TLS connections are independent',()=>{
+  const sample=api.labs.sampling[2], proxy=api.labs.proxy[2]
+  assert.match(sample(4,'Independent')[0],/68.4%/)
+  assert.match(sample(4,'Sticky')[0],/25.0%/)
+  const edge='shop.example.test', origin='app.internal.test'
+  assert.match(proxy(edge,edge,'Trusted')[0],/Wrong name/)
+  assert.match(proxy(edge,origin,'Missing')[0],/Unknown issuer/)
+  assert.match(proxy(origin,origin,'Trusted')[0],/Skipped/)
+  assert.equal(proxy(edge,origin,'Trusted')[0].match(/>OK</g).length,2)
+})

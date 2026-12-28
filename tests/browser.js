@@ -95,6 +95,7 @@ async function smokeTest() {
       const scale=svg.getBoundingClientRect().width/svg.viewBox.baseVal.width
       verify(scale*parseFloat(getComputedStyle($(box+' .nodeLabel')).fontSize)>=12,'Map text size '+box)
     }
+    $('[data-view="2"]').click()
     await drawn('#stagemap',stageStarts().length)
     $('#alltopics').open=true
     await drawn('#topicmap',topicMap.nodes.length)

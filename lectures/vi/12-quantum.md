@@ -1,5 +1,36 @@
 # 12. Tính toán lượng tử | Qubit, giao thoa, và các thuật toán của Shor và Grover
 
+## Đọc vectơ và biên độ | vectors | Reading vectors and amplitudes | Established
+
+Bảng xác suất liệt kê khả năng xảy ra của từng kết quả. Trạng thái lượng tử còn giữ thông tin ảnh hưởng đến cách các khả năng kết hợp với nhau. Hãy bắt đầu với hai thành phần.
+
+### Một cặp tọa độ
+
+Đặt $e_0=(1,0)$ và $e_1=(0,1)$. Mọi cặp $(a,b)$ đều bằng $a e_0+b e_1$. Đọc từng thành phần là tìm lại được hai hệ số. Hai vectơ này tạo thành một **cơ sở**. Trong ký hiệu lượng tử, chúng được viết là $\lvert0\rangle$ và $\lvert1\rangle$.
+
+### Ma trận tác động lên vectơ
+
+Đọc từng hàng. Nhân các phần tử tương ứng rồi cộng lại. Hàng đầu chọn thành phần thứ hai, hàng thứ hai chọn thành phần đầu.
+
+$$\begin{pmatrix}0&1\\1&0\end{pmatrix}\begin{pmatrix}3/5\\4/5\end{pmatrix}=\begin{pmatrix}4/5\\3/5\end{pmatrix}.$$
+
+### Từ biên độ đến xác suất
+
+Với biên độ thực, bình phương từng thành phần. Đầu vào trên cho $9/25$ và $16/25$, tổng bằng một. Với biên độ phức $z=a+bi$ trong đó $i^2=-1$, dùng $|z|^2=a^2+b^2$. Ví dụ $|3i/5|^2=9/25$.
+
+Hai vectơ $(3/5,4/5)$ và $(3/5,-4/5)$ cho cùng xác suất khi đo trong cơ sở này. Nhưng khi cộng hai thành phần, ta được $7/5$ ở trường hợp đầu và $-1/5$ ở trường hợp sau. Đây chỉ là kết quả trung gian. Bài về [giao thoa](#interference) sẽ cho thấy vì sao ta quan sát được tác động của dấu tương đối.
+
+:::check
+Sau phép đổi chỗ trên, xác suất đo được 0 viết dưới dạng thập phân là bao nhiêu?
+Đọc thành phần đầu tiên của đầu ra rồi bình phương.
+$(4/5)^2=16/25=0.64$.
+0.64
+
+:::exercise
+Cặp $(1,1)$ có mô tả trực tiếp một trạng thái đã chuẩn hóa không? Tìm một cặp cùng tỉ lệ thỏa mãn yêu cầu.
+Tổng bình phương môđun phải bằng một.
+Tổng ban đầu là hai. Chia cả hai thành phần cho $\sqrt{2}$ để mỗi thành phần đóng góp một nửa.
+
 ## Qubit | qubits | Qubits | Established
 
 Máy tính lượng tử không phải là máy tính thường chạy nhanh hơn, và nó không “thử mọi đáp án cùng lúc” theo cách dùng được. Nó tuân theo những quy tắc khác, và với một vài bài toán, các quy tắc này mở ra lối tắt. Để hiểu vì sao RSA nằm trong số đó, bạn chỉ cần các vectơ có hai phần tử.

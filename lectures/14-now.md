@@ -2,71 +2,46 @@
 
 ## December 2026: what changed | december | Tháng 12/2026: điều gì đã thay đổi | Current
 
-You are learning this subject in an unusual month. Within a few weeks, authorities and browser makers changed their advice on elliptic curves. This lecture separates what is confirmed from what is guessed. It was written on 27 December 2026 and will age quickly.
+A browser policy changes. Your inventory says “ECDSA, 256 bits”. Should you replace the leaf certificate, the chain or both? Start with what the policy actually covers.
 
-### What is confirmed
+### Read the scope first
 
-| Date | Event |
+In its [December announcement](https://blog.google/security/keeping-https-connections-safe-in-chrome/), Google says Chrome intends to stop trusting ECDSA P-256 **CA keys** from 15 March 2027 in chains leading to roots in the Chrome Root Store. Check the announcement again before acting. Other trust programs publish their own policies, including [Microsoft](https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md) and [Apple](https://github.com/apple/apple-root-program/blob/main/policy.md).
+
+| Evidence | Decision under this specific Chrome policy |
 |---|---|
-| 30 November | Anthropic publishes a quantum algorithm for certain structured lattice problems. It does not threaten the standardised sizes ([LWE](#lwe)) |
-| 2 December | The White House cyber office, NSA and CISA call for a faster migration. They see no "immediate and widespread threat" |
-| 3 December | Chrome announces that it will no longer trust P-256 keys in certificate authorities from 15 March 2027 |
-| 3 December | NIST remains confident in its post-quantum standards and announces a faster schedule for retiring the old schemes |
-| 4 December | Microsoft follows for Windows and Edge |
-| 5 December | Anthropic and OpenAI state that their researchers found weaknesses in the mathematics of some deployed cryptography. They name neither the scheme nor the method |
-| 10 December | Mozilla and Apple publish the same date, 15 March 2027 |
-| 15 December | The German BSI advises replacing 256-bit curves with at least 384 bits wherever post-quantum schemes cannot be used soon |
+| Only the leaf uses P-256 | Outside the CA restriction. Google still recommends migrating the leaf key |
+| An intermediate or root in the public path uses P-256 | Arrange a replacement path with the CA or hosting provider and test it before the deadline |
+| A managed device uses a locally installed private root | Check organisational policy separately. This announcement targets Chrome Root Store paths |
 
-### What is not confirmed
+### Read the key on the right certificate
 
-Several newspapers and researchers conclude that 256-bit elliptic curves are weaker than thought against **classical** computers. No official source has said so. Others disagree in public. Academic preprints from mid-December claim sub-exponential algorithms for elliptic curves. By their own estimates these are slower than the known methods at 256 bits, and they had not been fully checked by independent experts.
-
-To put this in numbers: for a curve with $n\approx2^{256}$ points, the generic attack needs about $\sqrt n=2^{128}$ steps. A hypothetical method with $n^{1/3}$ steps would need $2^{85}$, which very large organisations could perhaps afford. That is an illustration and not a report about a known attack.
-
-### What it means for your certificates
-
-The rule concerns keys of **certificate authorities** in public chains:
-
-| Certificate in the chain | P-256 key | From 15 March 2027 |
-|---|---|---|
-| Your server certificate | Allowed | Still accepted. Replacement recommended |
-| Intermediate | Affected | Rejected by Chrome, Edge, Firefox, Safari |
-| Root | Affected | Rejected. Windows removes such roots on 23 February |
-| Your own private CA | See below | Chrome does not block private roots that you installed |
-
-Check what your server sends:
+A key size alone does not identify a curve. The signature algorithm describes how the **issuer** signed. Inspect the subject public key on each certificate in the path actually built by the target browser, including the trust anchor. A server’s list can omit the root or differ from that path. Export a single CA certificate as PEM and inspect it locally.
 
 ```bash
-H=example.com
-openssl s_client -connect $H:443 -servername $H -showcerts </dev/null 2>/dev/null \
-  | grep -E '^ *[0-9]+ s:|a:PKEY'
+openssl x509 -in issuer.pem -noout -subject -issuer -text
 ```
 
-If a certificate with number 1 or higher shows `id-ecPublicKey, 256 (bit)`, ask your CA or CDN for a chain with P-384 or RSA. The root is not in the output, so look up the last issuer separately. Let's Encrypt's own chains use P-384 and RSA.
+Find **Subject Public Key Info**. For an EC key, look for the named curve. OpenSSL may print `prime256v1` or `NIST CURVE: P-256`. Record the role, curve, issuer and SHA-256 certificate fingerprint. Compare the new chain after [renewal](#renewal).
 
-### Sources
+### Put the dates on separate lines
 
-- [Chrome: Keeping HTTPS connections safe](https://blog.google/security/keeping-https-connections-safe-in-chrome/)
-- [Microsoft Trusted Root Program: announcements](https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md)
-- [Apple Root Program policy, section 1.7.1](https://github.com/apple/apple-root-program/blob/main/policy.md)
-- [Mozilla: message to dev-security-policy](https://groups.google.com/a/mozilla.org/g/dev-security-policy/c/Hz2eddjL68c)
-- [Joint statement by ONCD, NSA and CISA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/)
-- [Cryptography Incident Review Group: statement 1](https://cirg.org/statements/1/)
+The [CA/Browser Forum TLS requirements, section 6.3.2](https://cabforum.org/working-groups/server/baseline-requirements/requirements/) also change a different limit on 15 March 2027. The maximum lifetime of newly issued publicly trusted TLS subscriber certificates drops from 200 to 100 days, then to 47 days on 15 March 2029. These are ceilings. With a 90-day certificate renewed after two thirds of its lifetime, your interval is $90\cdot2/3=60$ days.
 
 :::check
-Your own server certificate has a P-256 key, and its intermediate and root use P-384. Will Chrome still accept it on 16 March 2027? Answer yes or no.
-Which keys does the rule concern?
-Yes. The rule concerns CA keys. Moving to P-384 at the next renewal is still recommended.
-yes
+Only the leaf uses P-256. Does this CA-key restriction alone require Chrome to reject the path? Answer yes or no.
+Which certificate holds the key?
+No. Check the intermediate and root keys separately. All ordinary validation checks still apply.
+no
 
 :::exercise
-A headline says "Elliptic curves broken, all passwords must be changed today". Judge it with the information above.
-Separate confirmed from claimed, and ask what passwords depend on.
-No official source confirms a break, and the authorities see no immediate threat. Password hashes do not use elliptic curves. Sensible steps are hybrid key exchange, checking certificate chains and preparing the migration. A hasty change of all passwords would do nothing about this problem.
+Your provider reissues the leaf with a P-384 key but retains a P-256 intermediate. Is the change sufficient?
+Compare the old and new issuer paths.
+No. The affected CA key remains. Ask for a different chain and confirm the path in the intended clients. Keep separate records for the browser policy deadline and the renewal schedule.
 
 ## Post-quantum certificates | pqcerts | Chứng chỉ hậu lượng tử | Current
 
-Key exchange has largely been converted. Certificates have not. The reason is size, and the answer may change what a certificate looks like.
+A client can negotiate hybrid key exchange while using a classical certificate. Track these capabilities separately. Certificate size is one reason the timelines differ.
 
 ### The problem
 
@@ -94,13 +69,13 @@ flowchart TD
 ```
 
 :::claim Status in December 2026
-Chrome chose Merkle Tree Certificates for the public web and does not plan to admit ML-DSA X.509 certificates to its new quantum-resistant root store. First public issuance is planned for the first quarter of 2027 and the root store for the third quarter. Let's Encrypt aims for 2027 as well. For private PKI, Chrome has supported ML-DSA certificates since version 150. **You cannot yet buy an ordinary post-quantum certificate that public browsers accept.**
+[RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html) specifies ML-DSA in X.509. A published format alone gives no assurance of trust in a browser. Test issuance, client support, trust policy and handshake size separately. Treat Merkle Tree Certificates as a design to evaluate against the specific client’s rollout plan.
 
 ### What you can do today
 
 - **Automate renewal.** Whoever uses ACME will probably get the new certificates through a software update.
 - **Experiment in private.** Set up a test CA with ML-DSA using OpenSSL 3.5 and measure what breaks: old devices, hardware modules, fields with a fixed length.
-- **Plan roots.** A private root created today for 20 years will outlive RSA and elliptic curves. Consider a hash-based or ML-DSA root, or keep its lifetime short.
+- **Plan root replacement.** Test delivery of a new trust anchor before retiring an old one. Include devices that rarely connect.
 
 :::check
 A Merkle proof for $2^{20}$ certificates with 32-byte hashes has how many bytes?
@@ -132,16 +107,16 @@ flowchart TD
 
 **2. Update.** OpenSSL 3.5 and later include ML-KEM, ML-DSA and SLH-DSA. OpenSSH 10 uses hybrid key exchange by default.
 
-**3. Hybrid key exchange.** This stops "harvest now, decrypt later" and usually needs only a setting:
+**3. Hybrid key exchange.** Pilot this example only with a compatible nginx and TLS library. Confirm the negotiated group at both ends. A classical fallback keeps older clients connected but offers them no hybrid protection.
 
 ```nginx
 ssl_protocols TLSv1.3 TLSv1.2;
 ssl_ecdh_curve X25519MLKEM768:secp384r1:X25519;
 ```
 
-**4. Automate.** With lifetimes of 47 days this is necessary anyway.
+**4. Automate.** Rehearse [renewal](#renewal) well before the scheduled 47-day public TLS limit in March 2029.
 
-**5. Long-lived signatures.** Devices that will be in the field for 15 years need a verification key that lasts as long. LMS, XMSS and SLH-DSA are suitable.
+**5. Long-lived signatures.** Plan a way to update verification keys throughout the device lifetime. Stateful schemes such as LMS and XMSS require strict signing-state management across backups and failover.
 
 **6. The rest.** Ask suppliers for dates, in writing.
 
@@ -254,19 +229,19 @@ Certificate chain
 Verify return code: 21 (unable to verify the first certificate)
 ```
 
-Only number 0 is there, and it is not self-signed. The [chain](#chains) is incomplete. Chrome repaired it by fetching the missing certificate. The others could not.
+Only the leaf appears. Compare its issuer with the CA bundle and [chain](#chains) built on a working client. Here the issuer is an intermediate missing from the server response. The browser may have cached it or retrieved it. The error alone cannot distinguish these explanations.
 
 ### Step 3: understand and fix
 
-The colleague copied `server.crt` over `fullchain.pem`. The fix is [one line](#installing):
+The colleague replaced the bundle with the leaf alone. Prepare a candidate in a staging directory. Use the [installation checks](#installing) before deploying.
 
 ```bash
-cat server.crt inter.crt > /etc/ssl/fullchain.pem && nginx -t && systemctl reload nginx
+cat server.crt inter.crt > fullchain.candidate.pem
 ```
 
 ### Step 4: check
 
-Run the test again for each address behind the load balancer. Expect number 0, number 1 and return code 0, with `-verify_hostname`.
+Activate the verified bundle on one node, test the nginx configuration, then reload. Confirm the expected fingerprint, name and path on a new connection. Keep a known-good rollback set. Repeat for every node using the [renewal checklist](#renewal).
 
 ### Step 5: prevent it
 
@@ -275,7 +250,7 @@ flowchart LR
   A["ACME renews"] --> B["Script installs the full chain"] --> C["Reload"] --> D["Test from outside"] --> E["Alarm if anything fails"]
 ```
 
-With lifetimes of 47 days there will be almost 12 renewals a year. If each manual renewal goes wrong with probability $5\%$, the chance of at least one failure per year is $1-0.95^{12}\approx46\%$.
+Assume 12 independent monthly renewals and a $5\%$ chance of a mistake each time. Using the [complement rule](#probability), the chance of at least one mistake is $1-0.95^{12}\approx46\%$.
 
 ### Step 6: look further
 

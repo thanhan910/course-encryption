@@ -59,6 +59,23 @@ const algorithmSizes={
   'Signature: public key + signature (bytes)':[['Ed25519',96],['ECDSA P-384',193],['RSA-2048',512],['ML-DSA-44',3732],['ML-DSA-65',5261],['ML-DSA-87',7219],['SLH-DSA-128s',7888],['SLH-DSA-128f',17120]]
 }
 const labs = {
+  sampling:['Find a stale server',[['Requests',1,24,4],{select:'Routing',options:['Independent','Sticky'],value:'Independent'}],(n,mode)=>{
+    const miss=mode==='Sticky' ? 0.75 : .75**n
+    const pct=x=>(x*100).toFixed(1)+'%'
+    return [compare([['Fault seen',pct(1-miss)],['Fault missed',pct(miss)]]),
+      mode==='Sticky'?'One server handles every request.':'Each request independently chooses one of four servers.']
+  }],
+  proxy:['Trace two TLS connections',[
+    {select:'Edge certificate',options:['shop.example.test','old.example.test'],value:'shop.example.test'},
+    {select:'Origin certificate',options:['app.internal.test','shop.example.test'],value:'shop.example.test'},
+    {select:'Private root at edge',options:['Trusted','Missing'],value:'Trusted'}
+  ],(edge,origin,root)=>{
+    const first=edge==='shop.example.test', name=origin==='app.internal.test', trust=root==='Trusted'
+    return [table(['TLS','Expected name','Result'],[
+      ['A','shop.example.test',first?'OK':'Wrong name'],
+      ['B','app.internal.test',!first?'Skipped':!trust?'Unknown issuer':!name?'Wrong name':'OK']
+    ]),!first?'The browser stops before sending HTTP.':!trust?'The proxy needs the approved origin trust anchor.':!name?'The origin identity does not match.':'Both connections passed. The application can now handle the request.']
+  }],
   sieve:['Sieve of Eratosthenes',[['Primes used',0,4,2]],k=>{
     const used=[2,3,5,7].slice(0,k), by=n=>used.find(p=>n%p===0&&n!==p)
     const values=Array.from({length:100},(_,i)=>i+1), left=values.filter(n=>n>1&&!by(n))
