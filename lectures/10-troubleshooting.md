@@ -278,6 +278,39 @@ ca-certificates
 Find out who issued the certificate that Git sees at the office.
 Look at the issuer with `openssl s_client`. If it is the company proxy, get its root from the IT department and set `http.sslCAInfo`. Switching off verification would let anyone on any network slip you manipulated source code.
 
+## Certificate clinic: four failed connections | clinic | Phòng thực hành chứng chỉ với bốn ca lỗi | Established
+
+The support ticket says “the certificate is invalid”. Before changing anything, write down the failing client, hostname, port and time. Collect the chain from that exact connection using the [diagnostic commands](#commands). A successful browser on your laptop may have a different trust store or a cached intermediate.
+
+### Four tickets, one service
+
+The client expects `api.example.test` on 15 June 2026 UTC. Each ticket has exactly one fault. All signatures, key usages, start dates and CA dates are valid. The leaf **L** is issued by intermediate **I**, which is issued by root **R**. **Z** is unrelated. The client has no cached intermediates, no issuer downloads and no alternate path. The server sends only the certificates listed. Select a diagnosis before moving to the next ticket.
+
+```lab
+clinic
+```
+
+### What distinguishes the two issuer failures?
+
+In case 1 the client trusts R but lacks I. In case 3 the client receives I but has no approved path to R. Both can produce an issuer error. Sending an extra copy of R cannot confer trust. Compare the presented chain and the client's configured anchors independently.
+
+For a name error, compare the requested hostname with the DNS names in the subject alternative name (SAN) extension. Check the [service identity rules](https://www.rfc-editor.org/rfc/rfc9525). A valid signature alone cannot settle that question.
+
+### Close the ticket
+
+Retest with normal verification from the affected client. Record the name, leaf serial, verified issuer path and expiry. If three listeners each serve two names, verify $3\cdot2=6$ combinations with the correct server name on each.
+
+:::check
+Which case has the correct intermediate but lacks the intended trust anchor?
+Find the client that trusts Z.
+Case 3 receives L and I but trusts only Z.
+3
+
+:::exercise
+The same URL works in a browser but fails in a Java service. Should you import the website leaf into the Java trust store?
+Compare the two paths before changing policy.
+First compare the actual destination, proxy, sent intermediates and configured roots. Correct the missing chain or deploy an approved trust anchor through policy as appropriate. Retest from Java with verification enabled.
+
 ## Practice: run your own CA | ownca | Thực hành: tự lập một CA | Standard
 
 Use Bash with OpenSSL 3 and curl in a new directory. These disposable keys are unencrypted. Keep them private, use only loopback and never install the lab root. Run each step only after the previous one succeeds.

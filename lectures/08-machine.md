@@ -1,5 +1,44 @@
 # 8. Inside the machine | How processors run cryptography, how it leaks and where keys live
 
+## How 300 fits into two bytes | registers | Cách lưu 300 trong hai byte | Established
+
+A **register** is a small storage location inside a processor. Its arithmetic logic unit (ALU) reads operands and writes a result. Imagine a machine with eight-bit unsigned registers. Its largest stored value is $2^8-1=255$. What happens to 200 + 100?
+
+### One carry, two places
+
+Start with the rightmost column. Adding two binary ones gives zero in that column and carries one to the next. A carry beyond the left edge of the byte has weight 256. On our machine, the ALU writes the low byte and sets a carry flag. A later instruction can use that flag when adding the next pair of bytes.
+
+```lab
+carry
+```
+
+Try 255 + 0 and then 255 + 1. For any two bytes the sum is $256h+l$, with $h$ either 0 or 1 and $0\le l<256$. This is exactly the quotient and remainder from [clock arithmetic](#modular).
+
+### Memory has an order
+
+For 300 the high byte is 1 and the low byte is 44. In hex they are `01` and `2c`. **Big-endian** places the high byte at the first address. **Little-endian** puts the low byte there. The processor and a file format can use different conventions.
+
+```python
+n = 200 + 100
+print(divmod(n, 256))  # (1, 44)
+data = n.to_bytes(2, "big")
+print(data.hex())  # 012c
+print(int.from_bytes(data, "little"))  # 11265
+```
+
+The bytes survived unchanged. The decoder assigned the weight 256 to the wrong byte. Read the [integer conversion documentation](https://docs.python.org/3/library/stdtypes.html#int.to_bytes) before choosing an order.
+
+:::check
+What low byte in decimal remains after 250 + 20?
+Remove one unit of 256.
+270 minus 256 leaves 14.
+14
+
+:::exercise
+Decode the two bytes `02 01` as an unsigned integer in each order.
+Which byte has weight 256?
+Big-endian gives 513. Little-endian gives 258. Neither interpretation changes the stored bytes.
+
 ## Big numbers in small registers | bignumbers | Số lớn trong thanh ghi nhỏ | Established
 
 A processor multiplies 64-bit numbers. RSA needs numbers with 2048 bits. This lecture shows what happens in between.
@@ -111,6 +150,46 @@ A backup job encrypts with AES-256-CBC on a 32-core machine and uses only one co
 Look at how CBC links blocks.
 Each CBC block needs the previous ciphertext block, so one stream cannot be split. Switch to AES-GCM or split the file into independently encrypted chunks. Both use all cores, and GCM also detects changes.
 
+## From text to a TLS record | wire | Từ văn bản đến bản ghi TLS | Established
+
+Type `café` using the single character `é`. A program holds four Unicode code points. A network connection carries bytes. [UTF-8](https://www.rfc-editor.org/rfc/rfc3629) represents the final character with two bytes, so the program hands five bytes to the TLS library.
+
+```python
+message = "café"
+data = message.encode("utf-8")
+print(len(message), len(data))  # 4 5
+print(data.hex(" "))  # 63 61 66 c3 a9
+```
+
+### What the library adds
+
+Assume the handshake has finished. Use one TLS 1.3 application record with AES-128-GCM, a 16-byte authentication tag and no extra protocol around the message. A **record** is a unit that TLS protects together.
+
+1. Append a one-byte content type to the message. Add any chosen zero padding.
+2. Encrypt and authenticate this inner plaintext. The outer header is visible and authenticated as additional data.
+3. Send the five-byte outer header followed by the encrypted bytes and tag. The header's length field counts only what follows it.
+
+```lab
+recordsize
+```
+
+For $n$ content bytes and $p$ padding bytes, the total is $5+n+1+p+16$. With no padding our five bytes occupy 27 bytes. This count excludes TCP, IP and link headers. A TCP stream can carry multiple records in one segment or split one record across segments.
+
+### At the receiver
+
+The library buffers the record and verifies it before releasing application data. It removes padding and the inner type, then the application decodes the bytes. The TLS library need not know the language of the text. See [RFC 8446, section 5](https://www.rfc-editor.org/rfc/rfc8446#section-5).
+
+:::check
+How many total bytes does the example record use with eight bytes of padding?
+Add eight to the original total.
+The 27 bytes grow to 35.
+35
+
+:::exercise
+What changes if the sender splits the five bytes across two nonempty unpadded records?
+Count the fixed cost twice.
+The total becomes 49 bytes. The application may need to buffer a partial UTF-8 character across reads.
+
 ## Side channels | sidechannels | Kênh kề | Established
 
 The mathematics can be perfect while the machine whispers the key. A **side channel** is any physical effect that depends on secret data: time, power, radiation, sound, or the state of a cache.
@@ -218,3 +297,40 @@ $1-0.99^5\approx0.049$, so about 4.9%, or roughly 5%.
 A TPM guarantees that the key cannot be copied. The laptop is infected with malware. What can the malware do, and what changes once it is removed?
 Distinguish using from having.
 While it is active, it can ask the TPM to sign or decrypt on its behalf. After it is removed, the attacker has no copy of the key and can do nothing further. With a key in a file, the attacker could go on impersonating you.
+
+## One backup, two kinds of keys | envelope | Một bản sao lưu, hai loại khóa | Established
+
+A backup service must rotate a key for 1,000 large files. Will it need to download and encrypt every file again? The answer depends on **which key changed**.
+
+### Write a file
+
+1. Use a fresh, randomly generated **data encryption key** (DEK) for the file. A supported authenticated encryption library protects the contents. Follow its rules for nonces and large files.
+2. A key management service (KMS) protects the DEK under a **key encryption key** (KEK). This operation is called wrapping. The KEK stays inside the service.
+3. Store the wrapped DEK, the KEK reference, the encrypted file and the metadata needed for authenticated decryption. Bind the file identity to the protected data. Keep plaintext keys out of logs.
+
+```mermaid
+flowchart TD
+  A["File and DEK"] --> B["Encrypted file"]
+  C["DEK and KMS key"] --> D["Wrapped DEK"]
+  B --> E["Backup bundle"]
+  D --> E
+```
+
+To restore, an authorised service unwraps the DEK and verifies the file as it decrypts. A storage account with permission to read the bundle alone cannot perform this restore. Check who can also request unwrapping.
+
+### Routine rotation or incident?
+
+For routine KEK rotation, a provider may offer a rewrap operation. With one DEK per file, $1000$ files require $1000$ new wrappers if all must move to the new KEK. The file ciphertext can stay unchanged when its authenticated metadata permits this. Changing the default KEK version may only affect future writes.
+
+If a DEK was exposed, rewrapping that same DEK leaves the exposure in place. Follow the incident plan, generate a fresh DEK and re-encrypt affected data. Copies already obtained remain a separate risk. See [envelope encryption](https://cloud.google.com/kms/docs/envelope-encryption).
+
+:::check
+A restore process can download the bundle but cannot use the KEK. How many of its ten files can it recover without other keys?
+Which operation comes first?
+It cannot unwrap any DEK, so zero files.
+0|zero
+
+:::exercise
+What should happen before retiring the old KEK version?
+Think about older backup generations.
+Inventory every reference including retained snapshots. Test restores using the new version, and retain the old one securely for any backups that still require it.

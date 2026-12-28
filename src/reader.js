@@ -120,20 +120,20 @@ function levelNote(level){
 // Topic map: each node is a group of lectures (its first lecture is the link target); arrows mean "is used by".
 const topicMap={
   nodes:[
-    [1,'O1','start','Goals and vocabulary','Mục tiêu và từ vựng'],
-    [1,'F1','bits','Bits and encodings','Bit và cách biểu diễn'],
-    [1,'O3','trust','Keys and trust','Khóa và sự tin cậy'],
-    [1,'O2','families','Map of all encryption','Bản đồ các loại mã hóa'],
-    [2,'N1','primes','Primes and Euclid','Số nguyên tố và Euclid'],
-    [2,'N2','modular','Clock arithmetic, inverses','Số học đồng dư, nghịch đảo'],
-    [2,'N3','powers','Powers, Fermat, orders','Lũy thừa, Fermat, cấp'],
-    [2,'N4','crt','Chinese remainder theorem','Định lý thặng dư Trung Hoa'],
-    [2,'N5','primality','Prime testing and factoring','Kiểm tra nguyên tố, phân tích'],
+    [1,'N1','primes','Primes and Euclid','Số nguyên tố và Euclid'],
+    [1,'N2','modular','Clock arithmetic, inverses','Số học đồng dư, nghịch đảo'],
+    [2,'O1','start','Goals and vocabulary','Mục tiêu và từ vựng'],
+    [2,'C1','caesar','Caesar, substitution, Vigenère','Caesar, thay thế, Vigenère'],
+    [2,'C2','transposition','Transposition and Enigma','Hoán vị và Enigma'],
+    [2,'F1','bits','Bits and encodings','Bit và cách biểu diễn'],
+    [2,'C3','onetimepad','One-time pad','Sổ khóa dùng một lần'],
+    [3,'N3','powers','Powers, Fermat, orders','Lũy thừa, Fermat, cấp'],
+    [3,'N4','crt','Chinese remainder theorem','Định lý thặng dư Trung Hoa'],
+    [3,'N5','primality','Prime testing and factoring','Kiểm tra nguyên tố, phân tích'],
     [3,'G1','groups','Groups','Nhóm'],
     [3,'G2','fields','Finite fields','Trường hữu hạn'],
-    [4,'C1','caesar','Caesar, substitution, Vigenère','Caesar, thay thế, Vigenère'],
-    [4,'C2','transposition','Transposition and Enigma','Hoán vị và Enigma'],
-    [4,'C3','onetimepad','One-time pad','Sổ khóa dùng một lần'],
+    [4,'O3','trust','Keys and trust','Khóa và sự tin cậy'],
+    [4,'O2','families','Map of all encryption','Bản đồ các loại mã hóa'],
     [5,'F2','probability','Probability and randomness','Xác suất và tính ngẫu nhiên'],
     [6,'S1','blockciphers','Block ciphers and AES','Mã khối và AES'],
     [6,'S2','modes','Modes and stream ciphers','Chế độ và mã dòng'],
@@ -145,7 +145,8 @@ const topicMap={
     [7,'P3','signatures','Signatures','Chữ ký số'],
     [7,'P4','curves','Elliptic curves','Đường cong elliptic'],
     [7,'P5','hybrid','Hybrid encryption','Mã hóa lai'],
-    [8,'M1','bignumbers','Big numbers and AES hardware','Số lớn và phần cứng AES'],
+    [8,'M1','registers','Registers and hardware','Thanh ghi và phần cứng'],
+    [8,'M3','wire','TLS records','Bản ghi TLS'],
     [8,'M2','sidechannels','Side channels, key storage','Kênh kề, lưu trữ khóa'],
     [9,'X1','certificate','Certificates, X.509, DER','Chứng chỉ, X.509, DER'],
     [9,'X2','chains','Chains and trust stores','Chuỗi và kho tin cậy'],
@@ -157,6 +158,7 @@ const topicMap={
     [9,'X7','renewal','Renewal','Gia hạn'],
     [10,'T1','method','Method and error dictionary','Phương pháp và từ điển lỗi'],
     [10,'T3','commands','Commands and platforms','Lệnh và nền tảng'],
+    [10,'T4','clinic','Certificate clinic','Thực tập chẩn đoán'],
     [10,'T2','ownca','Run your own CA','Tự lập một CA'],
     [11,'W1','sharing','Secret sharing','Chia sẻ bí mật'],
     [11,'W2','homomorphic','Homomorphic encryption','Mã hóa đồng cấu'],
@@ -176,9 +178,8 @@ const topicMap={
     [14,'Z3','migration','Migration and choices','Chuyển đổi và lựa chọn'],
     [14,'Z4','capstone','Final diagnosis','Chẩn đoán tổng kết']
   ],
-  // Stage overview: symmetric cryptography (4-6) and number theory (2, 3) meet in stage 7, which leads to certificates and to quantum attacks.
-  stages:[[1,2],[1,4],[1,5],[2,3],[4,6],[5,6],[3,7],[6,7],[6,8],[7,8],[7,9],[9,10],[7,11],[7,12],[12,13],[5,12],[13,14],[10,14]],
-  edges:'O1-F1 F1-O3 O3-O2 O3-X1 O1-C1 O1-N1 N1-N2 N2-N3 N2-N4 N3-N5 N2-G1 N2-G2 N2-C1 C1-C2 C1-C3 F1-C3 F1-F2 C2-S1 C3-S2 G2-S1 S1-S2 F2-S3 S3-S4 S2-S4 S3-S5 F2-S5 N3-P1 G1-P1 N3-P2 N4-P2 N5-P2 P1-P4 G2-P4 S3-P3 P2-P3 P1-P5 S4-P5 N3-M1 S1-M1 M1-M2 P3-X1 F1-X1 X1-X2 X2-X3 X2-X4 X2-X5 P5-X5 X5-T1 X4-T1 X5-X6 X4-X7 X6-X8 X8-X7 X6-T1 T1-T3 T3-T2 T3-Z4 X7-Z4 C3-W1 P2-W2 P3-W3 F2-Q0 Q0-Q1 Q0-L1 Q1-Q2 N3-Q2 P2-Q2 Q1-Q3 F2-Q3 Q2-Q4 Q3-Q4 Q4-Z3 L1-L2 P5-L2 S3-L3 W3-L4 L1-L4 P4-Z1 X2-Z1 L3-Z2 L4-Z2 X4-Z2 L2-Z3 Z1-Z3 Z2-Z3'.split(' ').map(e=>e.split('-'))
+  stages:[[1,2],[1,3],[2,3],[2,4],[4,5],[2,6],[3,6],[5,6],[3,7],[6,7],[6,8],[7,8],[7,9],[8,9],[9,10],[7,11],[7,12],[12,13],[5,12],[13,14],[10,14]],
+  edges:'C2-F1 F1-O3 O3-O2 O3-X1 O1-C1 N1-N2 N2-N3 N2-N4 N3-N5 N2-G1 N2-G2 N2-C1 C1-C2 C1-C3 F1-C3 F1-F2 C2-S1 C3-S2 G2-S1 S1-S2 F2-S3 S3-S4 S2-S4 S3-S5 F2-S5 N3-P1 G1-P1 N3-P2 N4-P2 N5-P2 P1-P4 G2-P4 S3-P3 P2-P3 P1-P5 S4-P5 N2-M1 F1-M1 M1-M2 S4-M3 M3-X5 P3-X1 F1-X1 X1-X2 X2-X3 X2-X4 X2-X5 P5-X5 X5-T1 X4-T1 X5-X6 X4-X7 X6-X8 X8-X7 X6-T1 T1-T3 T3-T4 T4-T2 T3-Z4 X7-Z4 C3-W1 P2-W2 P3-W3 F2-Q0 Q0-Q1 Q0-L1 Q1-Q2 N3-Q2 P2-Q2 Q1-Q3 F2-Q3 Q2-Q4 Q3-Q4 Q4-Z3 L1-L2 P5-L2 S3-L3 W3-L4 L1-L4 P4-Z1 X2-Z1 L3-Z2 L4-Z2 X4-Z2 L2-Z3 Z1-Z3 Z2-Z3'.split(' ').map(e=>e.split('-'))
 }
 const topicLabel=n=>state.lang==='vi'?n[4]:n[3]
 const stageStarts=()=>[...new Set(course.map(l=>l.part))].map(part=>course.find(l=>l.part===part))
@@ -222,15 +223,12 @@ function drawMaps(){
 }
 function roadmap(){
   const parts=[...new Set(course.map(l=>l.part))]
-  const views=['Choose a route','Stages',...(window.mermaid?['Topic map']:[])]
-  return '<div class="mapviews">'+views.map((v,i)=>'<button data-action="view" data-view="'+i+'" aria-pressed="'+(i===0)+'">'+tr(v)+'</button>').join('')+'</div>'+
-    '<section class="mapview">'+routeSection()+'</section><section class="mapview" hidden><div class="table"><table class="roadmap"><thead><tr><th></th><th>'+tr('Stage')+'</th><th>'+tr('What it builds')+'</th><th>'+tr('Progress')+'</th></tr></thead><tbody>'+
+  return routeSection()+(window.mermaid?'<h3>'+tr('Topic map')+'</h3><p><small>'+tr('Arrows point from a topic to the topics that use it. Select a box to open its first lecture.')+'</small></p><div class="topicmap" id="stagemap"></div><details id="alltopics"><summary>'+tr('Show how individual topics depend on each other')+'</summary><div class="topicmap" id="topicmap"></div></details><h3>'+tr('Stages')+'</h3>':'')+'<div class="table"><table class="roadmap"><thead><tr><th></th><th>'+tr('Stage')+'</th><th>'+tr('What it builds')+'</th><th>'+tr('Progress')+'</th></tr></thead><tbody>'+
     parts.map(part=>{
       const ls=course.filter(l=>l.part===part), done=ls.filter(l=>state.done.includes(l.id)).length
       const first=L(ls[0]), [n,...name]=first.part.split('. ')
       return '<tr><td>'+esc(n)+'</td><td><a href="#'+ls[0].id+'">'+esc(name.join('. '))+'</a><small> · '+ls.length+' '+tr('lectures')+'</small></td><td>'+esc(first.goal)+'</td><td><progress max="'+ls.length+'" value="'+done+'"></progress> <small>'+done+'/'+ls.length+'</small></td></tr>'
-    }).join('')+'</tbody></table></div><p><small>'+tr('Labels')+': '+[['established','Established'],['proof','Proved here'],['model','Standard'],['claim','Current'],['research','Open question']].map(([k,t])=>'<span class="badge '+k+'">'+tr(t)+'</span>').join(' ')+'</small></p></section>'+
-    (window.mermaid?'<section class="mapview" hidden><p>'+tr('Arrows point from a topic to the topics that use it. Select a box to open its first lecture.')+'</p><details id="alltopics"><summary>'+tr('Show how individual topics depend on each other')+'</summary><div class="topicmap" id="topicmap"></div></details><div class="topicmap" id="stagemap"></div></section>':'')
+    }).join('')+'</tbody></table></div><p><small>'+tr('Labels')+': '+[['established','Established'],['proof','Proved here'],['model','Standard'],['claim','Current'],['research','Open question']].map(([k,t])=>'<span class="badge '+k+'">'+tr(t)+'</span>').join(' ')+'</small></p>'
 }
 function refresh(){
   sidebar()
@@ -312,6 +310,13 @@ function study(query){
 function jump(h) { h?.scrollIntoView({block:'start'}) }
 document.addEventListener('click',async e=>{
   const anchor=e.target.closest('a[href^="#"]')
+  if(anchor?.dataset.preview){
+    e.preventDefault()
+    const p=paths.find(p=>p.id===anchor.dataset.preview)
+    all('[data-preview]').forEach(a=>a.setAttribute('aria-current',a===anchor))
+    $('#routepreview').innerHTML=previewPath(p)
+    return
+  }
   if(anchor) {
     $('dialog').close()
     $('#response').hidden=true
@@ -350,13 +355,7 @@ document.addEventListener('click',async e=>{
     field.oninput=()=>search(field.value)
     field.focus();search('')
   }
-  if(action==='map') {modal('Course map',roadmap(),true);$('#modal').scrollTop=0}
-  if(action==='view'){
-    all('.mapviews button').forEach(b=>b.setAttribute('aria-pressed',b===btn))
-    all('.mapview').forEach((panel,i)=>panel.hidden=i!==Number(btn.dataset.view))
-    $('#modal').scrollTop=0
-    if(btn.dataset.view==='2')drawMaps()
-  }
+  if(action==='map') {modal('Course map',roadmap(),true);$('#modal').scrollTop=0;drawMaps()}
   if(action==='saved') modal('Saved lectures',list(course.filter(l=>state.saved.includes(l.id))))
   if(action==='note') {
     modal(tr('Notes')+' · '+plainTitle(L(current).title),'<textarea rows="10" aria-label="'+tr('Notes')+'" placeholder="'+tr('Write a question or your own proof…')+'"></textarea><small>'+tr('Saved automatically in this browser.')+'</small>')

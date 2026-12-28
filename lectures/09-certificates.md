@@ -368,7 +368,7 @@ Protection against eavesdropping comes from TLS and the key exchange and is the 
 
 ## Certificates that are not X.509 | beyondx | Chứng chỉ không theo X.509 | Standard
 
-Do all certificates have the X.509 format? No. Websites, S/MIME, code signing and most VPNs use X.509. Several other worlds have their own formats, and the idea is always the same: a name and a key, signed by someone you trust.
+**No, certificates come in several formats.** Browser HTTPS certificates use X.509. OpenSSH uses its own certificate format. An SSH user certificate can bind a key to several authorised names, called principals. Ask which program will verify the credential, what it must identify and which authority the program trusts.
 
 | Format | Who signs | Where it is used |
 |---|---|---|
@@ -380,6 +380,16 @@ Do all certificates have the X.509 format? No. Websites, S/MIME, code signing an
 | **IEEE 1609.2** | Special vehicle authorities | Messages between cars |
 | **C509** | A CA. X.509 in a compact encoding | Small devices, still being standardised |
 | **Merkle Tree Certificates** | A CA signs a whole batch at once | The planned [post-quantum web](#pqcerts) |
+
+### Identify a file before using it
+
+A certificate, a signing request and a private key can all arrive as text. A filename alone tells you very little. Here the samples are synthetic labels or parsed structures. Try all six. Never paste real keys into a web form.
+
+```lab
+credential
+```
+
+The [PEM label](https://www.rfc-editor.org/rfc/rfc7468) suggests what to parse. A [PKCS #12 container](https://www.rfc-editor.org/rfc/rfc7292) can hold several objects. Parsing checks structure. Deciding whether to trust a credential requires a separate verification step for its intended use.
 
 ### OpenPGP: a web instead of a tree
 

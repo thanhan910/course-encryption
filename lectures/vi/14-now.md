@@ -73,7 +73,7 @@ flowchart TD
 
 ### Bạn làm được gì hôm nay
 
-- **Tự động hóa việc gia hạn.** Ai dùng ACME có lẽ sẽ nhận chứng chỉ mới qua một bản cập nhật phần mềm.
+- **Tự động hóa việc gia hạn.** Kiểm tra xem CA, máy khách ACME, kho khóa và các máy khách xác minh có hỗ trợ cấu hình dự kiến không. Gia hạn thành công chưa cho biết thuật toán nào được dùng.
 - **Thử nghiệm nội bộ.** Lập một CA thử nghiệm với ML-DSA bằng OpenSSL 3.5 và đo xem cái gì hỏng: thiết bị cũ, mô-đun phần cứng, các trường có độ dài cố định.
 - **Lập kế hoạch thay CA gốc.** Thử phân phối mốc tin cậy mới trước khi loại mốc cũ. Tính cả các thiết bị hiếm khi kết nối.
 
@@ -138,11 +138,11 @@ Kết quả quan trọng nhất không phải là một thuật toán cụ thể
 ### Với thiết bị của chính bạn
 
 - Luôn cập nhật trình duyệt, điện thoại và ứng dụng nhắn tin. Phần lớn sự bảo vệ đến theo cách đó.
-- Trên máy chủ của bạn: TLS 1.3, `X25519MLKEM768`, ACME với khóa P-384, OpenSSH 10.
+- Kiểm tra phiên bản TLS và SSH được hỗ trợ ở hai đầu. Thử nhóm lai trong môi trường thử nghiệm và xác nhận từng kết nối thỏa thuận nhóm nào. Quản lý gia hạn riêng.
 - Đừng mua các sản phẩm “chống lượng tử” mà không nêu tên tiêu chuẩn nào.
 
 :::warning
-Đừng tắt các thuật toán cũ trước khi đo xem ai còn dùng chúng. Trước hết hãy ghi nhật ký giao thức và nhóm được thỏa thuận trong vài tuần. Những thay đổi vội vàng về chứng chỉ gây ra nhiều sự cố hơn cả kẻ tấn công.
+Khi chuyển đổi theo kế hoạch, đo mức sử dụng và thử tính tương thích trước khi bỏ một lựa chọn còn được hỗ trợ. Làm theo hướng dẫn khẩn cấp với khóa bị lộ hoặc thuật toán đã bị loại bỏ.
 
 :::check
 Theo quy tắc Mosca: $x=10$, $y=4$ và $z=9$. Bạn trễ bao nhiêu năm?
@@ -153,7 +153,41 @@ $10+4-9=5$.
 :::exercise
 Quản lý của bạn muốn bắt đầu với “chứng chỉ trên trang web”, vì chúng dễ thấy nhất. Bạn đề xuất gì thay vào đó?
 Cuộc tấn công nào đã khả thi ngay hôm nay?
-Bắt đầu với trao đổi khóa lai cho các kết nối mang bí mật lâu dài, vì bản ghi hôm nay có thể bị giải mã về sau. Đồng thời làm việc kiểm kê. Chứng chỉ trang web chỉ sống vài tháng. Lúc này chỉ cần kiểm tra không CA nào trong chuỗi dùng P-256, vì việc đó có ngày cố định.
+Kiểm kê cả hai chặng TLS và thử thiết lập khóa lai cho kết nối mang bí mật cần giữ lâu dài. Song song đó, xác định các đường dẫn CA bị ảnh hưởng theo chương trình tin cậy áp dụng và thử chứng chỉ thay thế trên máy khách thực tế.
+
+## Thử nghiệm chuyển đổi hậu lượng tử | rollout | Pilot a post-quantum migration | Established
+
+Nhóm vận hành bật trao đổi khóa lai tại proxy ngược rồi thông báo “trang web đã dùng mật mã hậu lượng tử”. Cần bằng chứng nào để mô tả chính xác hơn?
+
+### Tách từng nhiệm vụ
+
+Máy tính lượng tử tương lai đủ lớn để chạy [thuật toán Shor](#shor) sẽ ảnh hưởng đến các phương pháp khóa công khai phổ biến cho cả thiết lập khóa và chữ ký. Hai nhiệm vụ có cấu hình riêng. Cơ chế đóng gói khóa hậu lượng tử như [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) thiết lập bí mật. [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) ký dữ liệu. Bộ mã bản ghi vẫn bảo vệ các byte ứng dụng.
+
+### Đọc báo cáo thử nghiệm
+
+| Quan sát | Trình duyệt đến proxy | Proxy đến máy chủ gốc |
+|---|---|---|
+| Nhóm TLS đã thỏa thuận | X25519MLKEM768 | X25519 |
+| Chữ ký bắt tay máy chủ | ECDSA | ECDSA |
+| Chữ ký chuỗi chứng chỉ | Cổ điển | Cổ điển |
+| Bộ mã bản ghi | AES-128-GCM | AES-128-GCM |
+
+Chỉ kết nối đầu tiên thiết lập khóa lai. Chưa kết nối nào thể hiện xác thực hậu lượng tử. Cùng một yêu cầu đi qua cả hai. Ghi người phụ trách và kết quả kiểm thử riêng cho từng [kết nối TLS](#proxy).
+
+### Quyết định mở rộng
+
+Trong môi trường thử nghiệm, kiểm tra nhóm thực tế, việc xác minh chứng chỉ và độ trễ của từng loại máy khách được hỗ trợ. So sánh số lỗi với mức ban đầu. Trong 500 lần bắt tay thành công thuộc phạm vi thử nghiệm, 480 lần dùng nhóm lai. Tỷ lệ trong số lần thành công là $480/500=96\%$. Ngoài ra, 12 lần thất bại nên tỷ lệ lỗi là $12/512$. Điều tra lỗi trước khi mở rộng. Thống nhất tiêu chí dừng và thử trước phương án quay lại vẫn giữ xác minh chứng chỉ.
+
+:::check
+Có bao nhiêu lần bắt tay thành công dùng nhóm khác?
+Lấy tổng số thành công trừ số lần dùng nhóm lai.
+500 trừ 480 bằng 20.
+20
+
+:::exercise
+Bảng theo dõi cho thấy 100 phần trăm kết nối trình duyệt thành công dùng nhóm lai. Ta vẫn chưa biết điều gì?
+Xét những gì mẫu số bỏ qua.
+Chưa tính các lần thất bại và kết nối đến máy chủ gốc. Cũng chưa biết về chữ ký bắt tay, chữ ký chuỗi chứng chỉ hay cách bảo vệ bản sao lưu trữ.
 
 ## Tôi nên dùng mật mã nào? | choose | Which cryptography should I use? | Current
 

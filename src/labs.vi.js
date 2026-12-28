@@ -1,6 +1,11 @@
 // Vietnamese text for the experiments. draw() always writes English; these tables translate what it wrote.
 // labWords: whole labels. labPhrases: sentences, where {} is any text and {n} a number or value without spaces.
 const labWords={
+  'Arrange equal rows':'Xếp các hàng bằng nhau','Tiles':'Số ô','Columns':'Số cột',
+  'Who can read the report?':'Ai đọc được báo cáo?','Protection':'Bảo vệ','Disk only':'Chỉ ổ đĩa','TLS on both hops':'TLS trên cả hai chặng','End to end':'Đầu cuối',
+  'Follow the carry':'Theo dõi bit nhớ','Count TLS bytes':'Đếm byte TLS','Content length':'Độ dài nội dung','Padding':'Đệm',
+  'Identify the object':'Nhận diện đối tượng','Your answer':'Câu trả lời','Sample':'Mẫu','Choose':'Chọn','X.509':'X.509','OpenSSH':'OpenSSH','OpenPGP':'OpenPGP','PKCS #12':'PKCS #12','Private key':'Khóa riêng',
+  'Diagnose a connection':'Chẩn đoán kết nối','Case number':'Ca số','Diagnosis':'Chẩn đoán','Name mismatch':'Sai tên','Expired leaf':'Chứng chỉ đầu cuối hết hạn','Missing intermediate':'Thiếu chứng chỉ trung gian','Untrusted root':'Gốc chưa được tin cậy',
   'shop.example.test':'shop.example.test','old.example.test':'old.example.test','app.internal.test':'app.internal.test',
   'Find a stale server':'Tìm máy chủ dùng chứng chỉ cũ','Requests':'Số yêu cầu','Routing':'Phân phối','Independent':'Độc lập','Sticky':'Cố định theo phiên',
   'Fault seen':'Gặp lỗi','Fault missed':'Bỏ sót lỗi','One server handles every request.':'Một máy xử lý tất cả yêu cầu.',

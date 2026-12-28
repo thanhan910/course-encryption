@@ -278,6 +278,39 @@ ca-certificates
 Tìm xem ai cấp chứng chỉ mà Git thấy ở văn phòng.
 Xem bên phát hành bằng `openssl s_client`. Nếu đó là proxy công ty, hãy lấy chứng chỉ gốc của nó từ phòng IT và đặt `http.sslCAInfo`. Tắt kiểm tra sẽ cho phép bất kỳ ai trên bất kỳ mạng nào tuồn cho bạn mã nguồn đã bị sửa.
 
+## Phòng thực hành chứng chỉ với bốn ca lỗi | clinic | Certificate clinic: four failed connections | Established
+
+Phiếu hỗ trợ ghi “chứng chỉ không hợp lệ”. Trước khi sửa, hãy ghi máy khách gặp lỗi, tên máy chủ, cổng và thời điểm. Dùng [lệnh chẩn đoán](#commands) để thu chuỗi từ đúng kết nối đó. Trình duyệt trên máy bạn có thể dùng kho tin cậy khác hoặc đã lưu chứng chỉ trung gian.
+
+### Bốn phiếu, một dịch vụ
+
+Máy khách cần `api.example.test` ngày 15 tháng 6 năm 2026 UTC. Mỗi phiếu có đúng một lỗi. Chữ ký, mục đích dùng khóa, ngày bắt đầu và thời hạn CA đều hợp lệ. Chứng chỉ đầu cuối **L** do CA trung gian **I** cấp, còn I do gốc **R** cấp. **Z** không liên quan. Máy khách không lưu sẵn chứng chỉ trung gian, không tải thêm và không có đường dẫn khác. Máy chủ chỉ gửi các chứng chỉ được liệt kê. Chọn chẩn đoán trước khi sang phiếu tiếp.
+
+```lab
+clinic
+```
+
+### Phân biệt hai lỗi về bên cấp
+
+Ở ca 1, máy khách tin R nhưng thiếu I. Ở ca 3, máy khách nhận I nhưng không có đường tin cậy đến R. Cả hai đều có thể báo lỗi bên cấp. Gửi thêm bản sao R không làm máy khách tin nó. Hãy kiểm tra riêng chuỗi được gửi và các mốc tin cậy đã cấu hình.
+
+Với lỗi tên, đối chiếu tên yêu cầu với các tên DNS trong phần mở rộng SAN. Xem [quy tắc xác minh danh tính dịch vụ](https://www.rfc-editor.org/rfc/rfc9525). Chữ ký hợp lệ chưa đủ để xác nhận tên.
+
+### Đóng phiếu
+
+Thử lại từ máy gặp lỗi với chế độ xác minh bình thường. Ghi tên, số sê-ri chứng chỉ đầu cuối, chuỗi đã xác minh và hạn dùng. Nếu ba điểm cuối mỗi nơi phục vụ hai tên, hãy kiểm tra $3\cdot2=6$ tổ hợp với đúng tên máy chủ.
+
+:::check
+Ca nào có đúng chứng chỉ trung gian nhưng thiếu mốc tin cậy cần thiết?
+Tìm máy khách tin Z.
+Ca 3 nhận L và I nhưng chỉ tin Z.
+3
+
+:::exercise
+Cùng URL chạy trong trình duyệt nhưng dịch vụ Java báo lỗi. Có nên nhập chứng chỉ đầu cuối vào kho tin cậy Java?
+So sánh hai đường dẫn trước khi đổi chính sách.
+Trước hết đối chiếu đích thực tế, proxy, chứng chỉ trung gian đã gửi và các gốc đã cấu hình. Sửa chuỗi thiếu hoặc triển khai mốc được phê duyệt theo chính sách khi thích hợp. Kiểm tra lại từ Java với xác minh được bật.
+
 ## Thực hành: tự lập một CA | ownca | Practice: run your own CA | Standard
 
 Dùng Bash với OpenSSL 3 và curl trong thư mục mới. Các khóa thực hành dùng một lần này không được mã hóa. Giữ chúng riêng tư, chỉ dùng kết nối cục bộ và không cài CA gốc này. Chỉ tiếp tục nếu bước trước thành công.

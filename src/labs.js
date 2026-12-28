@@ -58,7 +58,64 @@ const algorithmSizes={
   'Key exchange: public key + reply (bytes)':[['X25519',64],['RSA-2048',512],['ML-KEM-512',1568],['ML-KEM-768',2272],['X25519 + ML-KEM-768',2336],['ML-KEM-1024',3136]],
   'Signature: public key + signature (bytes)':[['Ed25519',96],['ECDSA P-384',193],['RSA-2048',512],['ML-DSA-44',3732],['ML-DSA-65',5261],['ML-DSA-87',7219],['SLH-DSA-128s',7888],['SLH-DSA-128f',17120]]
 }
+const labCopy=(en,vi)=>uiLang==='vi'?vi:en
 const labs = {
+  tiles:['Arrange equal rows',[['Tiles',1,36,12],['Columns',1,10,3]],(n,c)=>{
+    const q=Math.floor(n/c),r=n%c,rows=Math.ceil(n/c)
+    const size=Math.min(26,180/rows)
+    const eq=n+' = '+q+' × '+c+' + '+r
+    const blocks=Array.from({length:c*rows},(_,i)=>{
+      const colour=i>=n?'faint':i>=n-r?'orange':'blue'
+      return '<rect x="'+(160-c*size/2+i%c*size)+'" y="'+(4+Math.floor(i/c)*size)+'" width="'+(size-1.5)+'" height="'+(size-1.5)+'" rx="1.5" fill="'+(i>=n?'none':'var(--'+colour+')')+'" stroke="var(--'+colour+')" stroke-width=".6"/>'
+    }).join('')
+    return [svg(320,rows*size+33,eq,blocks+text(160,rows*size+24,eq)),r?
+      labCopy('Orange tiles left over','Số ô màu cam còn dư')+' · '+r:
+      labCopy('Every row is full. The column count is a divisor.','Mỗi hàng đều đầy. Số cột là một ước số.')]
+  }],
+  readers:['Who can read the report?',[{select:'Protection',options:['Disk only','TLS on both hops','End to end'],value:'TLS on both hops'}],mode=>{
+    const v=labCopy,network=mode==='Disk only',middle=mode!=='End to end'
+    const names=[v('Sender','Bên gửi'),v('Network','Đường truyền'),v('Relay','Trạm chuyển'),v('Network','Đường truyền'),v('Recipient','Bên nhận')]
+    return [table([v('Location','Vị trí'),v('Report body','Nội dung')],names.map((n,i)=>[n,[true,network,middle,network,true][i]?v('Readable','Đọc được'):v('Encrypted','Đã mã hóa')])),
+      network?v('Disk encryption stops at the unlocked device.','Mã hóa ổ đĩa chỉ bảo vệ khi ổ còn khóa.'):middle?v('The relay ends one TLS connection and starts another.','Trạm chuyển kết thúc một kết nối TLS rồi mở kết nối khác.'):v('Only the two endpoints hold the content keys. Routing information is still visible.','Chỉ hai đầu giữ khóa nội dung. Thông tin định tuyến vẫn lộ.')]
+  }],
+  carry:['Follow the carry',[['A',0,255,200],['B',0,255,100]],(a,b)=>{
+    const n=a+b,lo=n%256,hi=Math.floor(n/256),v=labCopy
+    const bin=x=>x.toString(2).padStart(8,'0'),hex=x=>x.toString(16).padStart(2,'0')
+    return [table([v('Value','Giá trị'),v('Binary','Nhị phân'),v('Decimal','Thập phân')],
+      [['A',bin(a),a],['B',bin(b),b],[v('Carry','Nhớ'),hi,hi],[v('Low byte','Byte thấp'),bin(lo),lo]]),
+      n+' = '+hi+' × 256 + '+lo+' · Big-endian '+hex(hi)+' '+hex(lo)+' · Little-endian '+hex(lo)+' '+hex(hi)]
+  }],
+  recordsize:['Count TLS bytes',[['Content length',1,16384,5],['Padding',0,128,0]],(n,p)=>{
+    const v=labCopy,body=n+1+p+16
+    return [table([v('Part','Thành phần'),'B'],[[v('Outer header','Tiêu đề ngoài'),5],[v('Content','Nội dung'),n],[v('Inner type','Loại bên trong'),1],[v('Padding','Đệm'),p],[v('Tag','Thẻ xác thực'),16]]),
+      v('Outer length field','Trường độ dài bên ngoài')+' = '+body+' B · '+v('Total','Tổng')+' = '+(body+5)+' B']
+  }],
+  credential:['Identify the object',[{select:'Sample',options:['A','B','C','D','E','F'],value:'A'},
+    {select:'Your answer',options:['Choose','X.509','CSR','OpenSSH','OpenPGP','PKCS #12','Private key'],value:'Choose'}],(sample,guess)=>{
+    const v=labCopy
+    const [label,answer,note]={
+      A:['-----BEGIN CERTIFICATE-----','X.509',v('Inspect the subject, issuer and extensions.','Xem chủ thể, bên cấp và phần mở rộng.')],
+      B:['ssh-ed25519-cert-v01@openssh.com …','OpenSSH',v('Inspect principals and signing CA.','Kiểm tra danh tính được phép và CA ký.')],
+      C:['-----BEGIN CERTIFICATE REQUEST-----','CSR',v('This is an application for a certificate.','Đây là yêu cầu cấp chứng chỉ.')],
+      D:['-----BEGIN PGP PUBLIC KEY BLOCK-----','OpenPGP',v('Check the fingerprint through a trusted channel.','Đối chiếu dấu vân tay qua kênh đáng tin cậy.')],
+      E:['PFX → AuthenticatedSafe → pkcs8ShroudedKeyBag','PKCS #12',v('This container includes a protected private key. Keep it private.','Gói này chứa khóa riêng được bảo vệ. Hãy giữ bí mật.')],
+      F:['-----BEGIN PRIVATE KEY-----','Private key',v('Keep the file private. It is not a certificate.','Giữ bí mật tệp này. Đây là khóa riêng.')]
+    }[sample]
+    return [wrap(sample,label),guess==='Choose'?v('Read the label or parsed structure.','Đọc nhãn hoặc cấu trúc đã phân tích.'):guess===answer?v('Correct. ','Đúng. ')+note:v('Try again. Look at the entire label.','Thử lại. Đọc kỹ toàn bộ nhãn.')]
+  }],
+  clinic:['Diagnose a connection',[{select:'Case number',options:['1','2','3','4'],value:'1'},
+    {select:'Diagnosis',options:['Choose','Name mismatch','Expired leaf','Missing intermediate','Untrusted root'],value:'Choose'}],(id,guess)=>{
+    const v=labCopy
+    const [answer,fix]={
+      1:['Missing intermediate',v('Serve the issuing intermediate on this listener. Retest with an empty intermediate cache.','Cấu hình điểm cuối gửi chứng chỉ trung gian. Thử lại sau khi làm trống bộ nhớ đệm trung gian.')],
+      2:['Name mismatch',v('Check the virtual host binding and deploy a certificate covering the requested name.','Kiểm tra liên kết máy chủ ảo và dùng chứng chỉ có tên được yêu cầu.')],
+      3:['Untrusted root',v('Check the intended CA with the owner and the approved trust policy for this client.','Xác minh CA dự kiến với chủ dịch vụ và chính sách tin cậy cho máy khách này.')],
+      4:['Expired leaf',v('Renew and deploy the leaf. Recheck the serial and dates on every listener.','Gia hạn và cài lại chứng chỉ đầu cuối. Kiểm tra số sê-ri và thời hạn tại từng điểm cuối.')]
+    }[id]
+    const rows=[['DNS','api.example.test'],['SAN',id==='2'?'app.example.test':'api.example.test'],
+      ['notAfter',id==='4'?'2026-05-31':'2026-09-01'],[v('Sent','Đã gửi'),id==='1'?'L':'L, I'],[v('Trusted roots','Gốc tin cậy'),id==='3'?'Z':'R']]
+    return [table([v('Evidence','Dữ kiện'),v('Observed','Quan sát')],rows),guess==='Choose'?v('Client date 2026-06-15 UTC. Expected path L → I → R.','Ngày máy khách 2026-06-15 UTC. Chuỗi dự kiến L → I → R.'):guess===answer?v('Correct. ','Đúng. ')+fix:v('Try again. Compare the name, date, sent chain and local roots.','Thử lại. Đối chiếu tên, ngày, chuỗi được gửi và gốc tin cậy cục bộ.')]
+  }],
   sampling:['Find a stale server',[['Requests',1,24,4],{select:'Routing',options:['Independent','Sticky'],value:'Independent'}],(n,mode)=>{
     const miss=mode==='Sticky' ? 0.75 : .75**n
     const pct=x=>(x*100).toFixed(1)+'%'

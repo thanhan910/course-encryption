@@ -11,19 +11,23 @@ const paths=[
   pathOf('cert','Certificates and TLS','Chứng chỉ và TLS',
     'From a first public key to issuing, installing and renewing a certificate. No algebra needed.',
     'Từ khóa công khai đầu tiên đến cấp, cài đặt và gia hạn chứng chỉ. Không cần biết đại số.',
-    'start bits trust hashes keystorage certificate xfields formats chains certtypes issuing revocation tls proxy mutual installing renewal method commands ownca capstone'),
+    'start bits trust hashes keystorage certificate xfields formats chains certtypes beyondx issuing revocation tls proxy mutual installing renewal method errors commands clinic ownca capstone'),
   pathOf('fix','Fix a certificate error','Xử lý lỗi chứng chỉ',
     'Already know what a certificate is? Start with symptoms and finish with a diagnosis.',
     'Đã biết chứng chỉ là gì? Bắt đầu từ triệu chứng và tự chẩn đoán một ca thực tế.',
-    'method xfields chains errors commands proxy platforms installing renewal capstone'),
+    'method xfields chains errors commands proxy platforms installing renewal clinic capstone'),
   pathOf('modern','Modern encryption','Mã hóa hiện đại',
     'Follow a message from bytes to authenticated delivery. Decide what to store and what to verify.',
     'Theo dõi thông điệp từ byte đến khi xác thực. Quyết định cần lưu gì và kiểm tra gì.',
-    'start bits trust probability randomness blockciphers modes streams hashes macs aead replay passwords keystorage'),
+    'start bits trust families boundaries probability randomness blockciphers modes streams hashes macs aead replay passwords keystorage envelope'),
+  pathOf('machine','Inside the computer','Bên trong máy tính',
+    'Trace a number through registers, a message through TLS and a file through key storage.',
+    'Theo dõi một số qua thanh ghi, một thông điệp qua TLS và một tệp qua hệ thống lưu khóa.',
+    'bits modular registers bignumbers blockciphers hardware trust probability randomness hashes macs streams aead wire keystorage envelope'),
   pathOf('history','Classical ciphers','Mật mã cổ điển',
     'Learn clock arithmetic and follow the shift from letters to bits.',
     'Học số học đồng dư rồi theo dõi quá trình chuyển từ chữ cái sang bit.',
-    'start bits modular caesar frequency vigenere transposition enigma onetimepad'),
+    'modular start caesar frequency vigenere transposition enigma bits onetimepad'),
   pathOf('quantum','Quantum foundations','Cơ sở lượng tử',
     'Read amplitudes, predict measurements and distinguish quantum computing from post-quantum deployment.',
     'Đọc biên độ, dự đoán kết quả đo và phân biệt điện toán lượng tử với triển khai mật mã hậu lượng tử.',
@@ -31,7 +35,7 @@ const paths=[
   pathOf('migration','Post-quantum migration','Chuyển đổi hậu lượng tử',
     'For TLS operators. Separate key exchange from signing, then plan a staged rollout.',
     'Dành cho người vận hành TLS. Phân biệt trao đổi khóa với ký số rồi lập kế hoạch triển khai từng bước.',
-    'trust certificate chains tls proxy threat mlkem hashsignatures mldsa december pqcerts migration choose')
+    'trust certificate chains tls proxy threat mlkem hashsignatures mldsa december pqcerts migration rollout choose')
 ]
 const activePath=()=>paths.find(p=>p.id===state.path)||paths[0]
 const onRoute=l=>activePath().id!=='full'&&activePath().lessons.includes(l)
@@ -39,7 +43,7 @@ const unfinished=p=>p.lessons.find(l=>!state.done.includes(l.id))
 const pathResume=p=>p.lessons.find(l=>l.id===state.pathLast?.[p.id]&&!state.done.includes(l.id))||unfinished(p)
 function pathBadge(){
   const p=activePath(), at=p.lessons.indexOf(current)
-  if(p.id==='full') return current.id==='start'?'<button class="badge route" data-action="map">'+tr('Choose a route')+' →</button>':''
+  if(p.id==='full') return current===course[0]?'<button class="badge route" data-action="map">'+tr('Choose a route')+' →</button>':''
   return '<button class="badge route" data-action="map">'+p.title()+' · '+(at<0?tr('Extra reading'):(at+1)+'/'+p.lessons.length)+'</button>'
 }
 function pathNav(){
@@ -56,21 +60,25 @@ function pathNav(){
     (next?link(next,titleHTML(L(next).title)+' →'):end)+'</div>'
 }
 function routeSection(){
-  return '<p class="pathintro">'+bilingual('Choose a goal. The arrows under each lecture follow your route. Marks, notes and bookmarks stay with the lecture.',
-    'Chọn mục tiêu. Mũi tên cuối mỗi bài đi theo lộ trình đã chọn. Tiến độ, ghi chú và dấu trang được giữ theo từng bài.')+'</p>'+
-    '<div class="paths">'+paths.map(p=>{
-      const done=p.lessons.filter(l=>state.done.includes(l.id)).length
-      const next=pathResume(p), selected=p===activePath()
-      const jump=(l,label)=>'<a data-path="'+p.id+'" href="#'+l.id+'">'+label+'</a>'
-      return '<section class="path'+(selected?' selected':'')+'"><div class="pathhead"><strong>'+p.title()+'</strong>'+
-        '<small>'+(selected?tr('Active')+' · ':'')+done+'/'+p.lessons.length+'</small></div>'+
-        '<progress aria-label="'+p.title()+'" max="'+p.lessons.length+'" value="'+done+'"></progress><p>'+p.goal()+'</p>'+
-        '<div class="pathlinks">'+jump(next||p.lessons[0],(next?(done||p.lessons[0]!==next?tr('Continue'):tr('Start')):tr('Review'))+' →')+
-        '<details><summary>'+tr('Lectures')+' ('+p.lessons.length+')</summary><ol>'+p.lessons.map(l=>'<li>'+jump(l,titleHTML(L(l).title))+(state.done.includes(l.id)?' ✓':'')+'</li>').join('')+'</ol></details></div></section>'
-    }).join('')+'</div>'
+  return '<h3>'+tr('Choose a route')+'</h3><p>'+bilingual('Select a route to preview it. Start or open a lecture to follow that route. Your progress is shared.',
+    'Chọn lộ trình để xem trước. Bấm Bắt đầu hoặc mở một bài để theo lộ trình đó. Tiến độ được dùng chung.')+'</p>'+
+    '<div class="routes">'+paths.map(p=>'<a href="#'+p.lessons[0].id+'" data-preview="'+p.id+'" aria-controls="routepreview" aria-current="'+(p===activePath())+'">'+p.title()+'</a>').join('')+'</div>'+
+    '<section id="routepreview" aria-live="polite">'+previewPath(activePath())+'</section>'
+}
+function previewPath(p){
+  const done=p.lessons.filter(l=>state.done.includes(l.id)).length
+  const next=pathResume(p), start=next||p.lessons[0]
+  const jump=(l,label)=>'<a data-path="'+p.id+'" href="#'+l.id+'">'+label+'</a>'
+  const action=!next?tr('Review'):done||next!==p.lessons[0]?tr('Continue'):tr('Start')
+  return '<h3>'+p.title()+'</h3><p>'+p.goal()+'</p><div class="routes">'+jump(start,action+' → '+titleHTML(L(start).title))+
+    '<span><progress aria-label="'+p.title()+'" max="'+p.lessons.length+'" value="'+done+'"></progress>'+done+'/'+p.lessons.length+'</span></div>'+
+    '<details class="routelist"><summary>'+tr('Lectures')+' ('+p.lessons.length+')</summary>'+
+    p.lessons.map((l,i)=>jump(l,'<small>'+(i+1)+(state.done.includes(l.id)?' ✓':'')+'</small> '+titleHTML(L(l).title))).join('<br>')+'</details>'
 }
 // Recommended preparation, independent of the physical order in the book.
 const preparation={
+  boundaries:'trust families',registers:'bits modular',bignumbers:'registers',hardware:'blockciphers registers',
+  wire:'bits aead',envelope:'keystorage aead',beyondx:'certificate formats',clinic:'commands errors',rollout:'migration',
   trust:'start bits',families:'trust', euclid:'primes',factorization:'primes euclid',modular:'primes',
   inverses:'modular euclid',powers:'modular',fermat:'powers inverses',crt:'inverses',primality:'fermat',
   groups:'modular inverses',fields:'bits inverses',caesar:'modular',onetimepad:'bits',randomness:'probability',

@@ -1,4 +1,59 @@
-# 4. Mật mã cổ điển | Hai nghìn năm chữ viết bí mật và cách từng hệ mã sụp đổ
+# 2. Từ chữ cái đến bit | Vì sao cần mã hóa, cách mật mã cổ điển hoạt động và cách văn bản trở thành byte
+
+## Mật mã học dùng để làm gì | start | What cryptography is for | Established
+
+Bạn gửi một thông điệp qua một mạng thuộc về người khác. Họ có thể đọc nó, sửa nó, phát lại nó, hoặc giả làm bạn. Mật mã học là tập hợp các công cụ toán học giúp thông điệp vẫn dùng được bất chấp điều đó. Bài này gọi tên các mục tiêu. Mỗi bài về sau xây dựng một công cụ phục vụ chúng.
+
+### Bốn mục tiêu
+
+| Mục tiêu | Câu hỏi được trả lời | Công cụ chính | Ở đâu trong khóa học |
+|---|---|---|---|
+| **Bảo mật** | Ai đọc được nội dung này? | Mã hóa | [Mã khối](#blockciphers), [RSA](#rsa) |
+| **Toàn vẹn** | Nội dung có bị sửa không? | Giá trị băm đáng tin, MAC hoặc chữ ký | [Hàm băm](#hashes), [MAC](#macs) |
+| **Xác thực** | Tôi đang nói chuyện với ai? | Chữ ký và chứng chỉ | [Chữ ký](#signatures), [Chứng chỉ](#certificate) |
+| **Chống chối bỏ** | Có bằng chứng nào về người ký? | Chữ ký, quản lý khóa và nhật ký | [Chữ ký](#signatures) |
+
+Nếu chỉ mã hóa, ta có thể bỏ sót thay đổi. Hãy so sánh [sổ khóa dùng một lần](#onetimepad) với [mã hóa có xác thực](#aead), vốn bảo vệ cả tính bí mật lẫn tính toàn vẹn. Một thông điệp xác thực vẫn có thể đã cũ. [Chống phát lại](#replay) giải quyết vấn đề này.
+
+:::definition Từ vựng cơ bản
+**Bản rõ** $m$ là dữ liệu ban đầu. **Bản mã** $c$ là dạng đã mã hóa. **Khóa** xác định cách thuật toán hoạt động. Với khóa bí mật dùng chung $k$, giải mã một bản mã được tạo đúng cách sẽ khôi phục đầu vào, $D_k(E_k(m))=m$. Hãy đọc phép toán bên trong trước. Hệ mật mã khóa công khai dùng hai khóa khác nhau.
+
+### Khóa là bí mật duy nhất
+
+:::note Nguyên lý Kerckhoffs
+Một hệ thống phải an toàn ngay cả khi mọi thứ về nó đều công khai, trừ khóa.
+
+Đây là một quy tắc thiết kế từ năm 1883, không phải định lý toán học, và cả ngành đều tuân theo. Thuật toán rồi sẽ lộ: phần mềm bị dịch ngược, thiết bị bị đánh cắp, nhân viên nghỉ việc. Khóa có thể thay trong một giây. Thuật toán thì không. Thuật toán công khai còn được hàng nghìn người xem xét, và những thuật toán yếu bị phát hiện rồi loại bỏ. Vì thế khóa học này có thể cho bạn thấy chính xác AES hoạt động ra sao mà không làm nó yếu đi.
+
+### Khóa học được tổ chức thế nào
+
+```mermaid
+flowchart TD
+  A["Số nguyên tố và số học đồng dư"] --> B["Mật mã khóa công khai"]
+  C["Mật mã cổ điển"] --> D["Mã hóa đối xứng"]
+  D --> E["TLS và kênh an toàn"]
+  B --> E
+  B --> F["Chứng chỉ"]
+  F --> E
+  F --> G["Xử lý sự cố"]
+  B --> H["Thuật toán Shor"]
+  H --> I["Mật mã hậu lượng tử"]
+  I --> J["Việc cần làm ngay"]
+  F --> J
+```
+
+Chọn lộ trình trong **Lộ trình khóa học**. Khi mới bắt đầu, hãy đọc về [byte](#bits) và [khóa và sự tin cậy](#trust). Dùng [bảng phân loại](#families) để tra cứu. Nếu trang web đang gặp lỗi, hãy bắt đầu bằng [sáu câu hỏi chẩn đoán](#method).
+
+:::check
+Một tệp được gửi đến ở dạng mã hóa, nhưng trên đường đi kẻ tấn công đã đảo vài bit mà không ai nhận ra. Mục tiêu nào trong bốn mục tiêu đã thất bại?
+Mã hóa che giấu nội dung. Hãy hỏi mục tiêu nào nói về việc bị sửa.
+Tính toàn vẹn đã thất bại. Tính bảo mật có thể vẫn còn, vì kẻ tấn công chưa hề đọc được tệp.
+toàn vẹn|tính toàn vẹn|toan ven|integrity
+
+:::exercise
+Một nhà cung cấp nói sản phẩm của họ an toàn vì thuật toán mã hóa là bí mật kinh doanh. Bạn trả lời thế nào?
+Áp dụng nguyên lý Kerckhoffs, và nghĩ xem ai đã thẩm định thuật toán đó.
+Việc giấu thuật toán là một dấu hiệu đáng ngờ. Nó sẽ lộ, chẳng hạn qua dịch ngược, và cho đến lúc đó chưa có chuyên gia độc lập nào kiểm tra nó. Hãy hỏi sản phẩm dùng thuật toán, chế độ và độ dài khóa nào đã được công bố.
 
 ## Mật mã Caesar | caesar | The Caesar cipher | Established
 
@@ -229,6 +284,59 @@ $26^3=17576$.
 Một crib WETTER được đặt dưới đoạn bản mã QWETZR. Vị trí này có thể đúng không?
 So từng chữ: W–Q, E–W, T–E, T–T.
 Không. Chữ thứ tư sẽ mã hóa T thành T, điều Enigma không làm được. Vị trí này bị loại mà không cần tính toán gì.
+
+## Bit, byte, hệ 16 và Base64 | bits | Bits, bytes, hex and Base64 | Established
+
+Các hệ mã hiện đại không nhìn thấy chữ cái. Chúng nhìn thấy bit. Chứng chỉ, khóa và giá trị băm sẽ đến tay bạn dưới dạng những chuỗi dài hệ 16 hoặc Base64, nên rất đáng để tập đọc chúng cho quen.
+
+### Từ văn bản đến bit
+
+Một **bit** là 0 hoặc 1. Một **byte** là 8 bit, tức một số từ 0 đến 255. Văn bản trở thành byte nhờ một bảng quy ước, ngày nay gần như luôn là **UTF-8**. Chữ A là 65, hay $01000001_2$.
+
+```lab
+bits
+```
+
+### Hai cách in byte
+
+| Cách viết | Số bit mỗi ký tự | Trông như | Gặp ở đâu |
+|---|---|---|---|
+| Hệ 16 | 4 | `48 c3 a9 21` | Vân tay (fingerprint), số sê-ri |
+| Base64 | 6 | `SMOpIQ==` | Tệp PEM, tệp đính kèm email |
+
+**Hệ 16** dùng các chữ số 0–9 và a–f, hai ký tự cho mỗi byte. **Base64** gom 3 byte thành 24 bit và viết thành 4 ký tự trong A–Z, a–z, 0–9, + và /. Một hoặc hai dấu `=` lấp đầy nhóm cuối. Vì vậy Base64 làm dữ liệu dài thêm một phần ba.
+
+```python
+import base64
+data = "Hé!".encode("utf-8")
+print(data.hex())  # 48c3a921
+print(base64.b64encode(data).decode())  # SMOpIQ==
+print(int("ff", 16), bin(202))  # 255 0b11001010
+```
+
+Phần Base64 của nhiều chứng chỉ bắt đầu bằng `MII`. Hai byte đầu `30 82` chỉ một dãy có hai byte ghi độ dài. [Bài DER](#der) hướng dẫn cách đọc.
+
+### XOR, phép toán chủ lực
+
+| $a$ | $b$ | $a\oplus b$ |
+|---|---|---|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+XOR cho 1 khi hai bit khác nhau. Tính theo từng cột, không nhớ sang cột bên cạnh. Ví dụ, $1010\oplus0110=1100$. XOR thêm một lần với 0110 thì thu lại 1010. Mỗi cột cộng rồi lấy phần dư khi chia cho hai.
+
+:::check
+Byte 2f là số thập phân nào?
+Hai chữ số hệ 16: chữ số đầu đếm số lần mười sáu.
+$2\cdot16+15=47$.
+47
+
+:::exercise
+Một khóa 32 byte được viết ở hệ 16 và ở Base64. Mỗi chuỗi dài bao nhiêu?
+Hệ 16 dùng 2 ký tự cho mỗi byte. Base64 dùng 4 ký tự cho mỗi nhóm 3 byte, kể cả nhóm chưa đủ.
+Hệ 16 cho 64 ký tự. Với Base64, 32 byte tạo thành 11 nhóm, nên có 44 ký tự, ký tự cuối là một dấu `=`.
 
 ## Sổ khóa dùng một lần | onetimepad | The one-time pad | Proved here
 
