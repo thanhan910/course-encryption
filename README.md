@@ -1,6 +1,6 @@
 # Cryptography and certificates
 
-An interactive course that starts with primes, remainders and classical ciphers and ends at post-quantum certificates. It has 95 lectures in English and Vietnamese in 14 stages, with diagrams, 53 interactive experiments, runnable code, checks and exercises.
+An interactive course that starts with primes, remainders and classical ciphers and ends at post-quantum certificates. It has 95 lectures in English and Vietnamese in 14 stages, with diagrams, 58 interactive experiments across the reader, runnable code, checks and exercises.
 
 Read it at <https://thanhan910.github.io/course-encryption/>.
 
@@ -17,6 +17,12 @@ Read it at <https://thanhan910.github.io/course-encryption/>.
 Choose one of eight routes in the course map. The full course, certificates and TLS, troubleshooting, modern encryption, inside the computer, classical ciphers, quantum foundations and post-quantum migration each have their own sequence. Progress is shared and saved locally. Preview a route before opening it. Scroll down for the topic graph and stage table. Route definitions and recommended prior reading live in `src/paths.js`.
 
 The code in the lectures is for learning. Do not protect real data with it.
+
+## Reference and practical work
+
+The [reference library](https://thanhan910.github.io/course-encryption/#library) has 100 English and Vietnamese entries in ten categories. Search by standard, name or alias. The [practical labs](https://thanhan910.github.io/course-encryption/#labs) include eight guided cases and a selection of interactive experiments. These pages have stable fragment URLs, bookmarks, reading positions and notes. Their completion never changes the denominator of the 95-lecture course.
+
+Each line of `reference/catalog.txt` has eight pipe-separated fields. They are the title (optionally followed by a Vietnamese title), searchable aliases, source identifier, related lecture ID, English and Vietnamese explanations, and English and Vietnamese examples. `reference/build.js` expands source identifiers to links. Longer entries and lab walkthroughs live in `reference/guides.md`. Each pairs two editions separated by a line containing three hyphens. `src/catalog.js` handles navigation, filtering and lab controls. The existing build embeds these resources for offline reading.
 
 ## Run it
 

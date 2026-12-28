@@ -152,7 +152,7 @@ test('course map, review links and topic graph refer to the correct lessons',()=
     const map=vm.runInContext("state.lang='"+lang+"';appearance();roadmap()",context)
     assert.equal(map.match(/<progress /g).length,14+1)
     assert.equal(map.match(/data-preview=/g).length,8)
-    for(const [,id] of map.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id),id)
+    for(const [,id] of map.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(id)||['library','labs'].includes(id),id)
   }
 })
 test('large counts must be exact and decimal commas work in Vietnamese',async()=>{
@@ -173,4 +173,91 @@ test('preview is temporary until a route lecture is selected',async()=>{
   await follow({path:'machine'})
   assert.equal(vm.runInContext('activePath().id',context),'machine')
   assert.equal(node('dialog').open,false)
+})
+
+test('the bilingual library is linked, complete and separate from course progress',async()=>{
+  const {node,context,events,click}=start()
+  const evaluate=s=>vm.runInContext(s,context)
+  const docs=evaluate('resources'), ids=evaluate('pages')
+  assert.equal(evaluate('referenceItems.length'),100)
+  assert.equal(evaluate('labItems.length'),8)
+  assert.equal(ids.size,lessons().length+docs.length+2)
+  assert.equal(evaluate('paths[0].lessons.length'),95)
+  for(const l of docs){
+    assert.ok(evaluate('byId').has(l.lesson),l.id)
+    assert.ok(l.title&&l.tr.vi.title&&l.part&&l.tr.vi.part,l.id)
+    assert.match(l.id,/^[a-z0-9-]+$/)
+    assert.notEqual(l.body,l.tr.vi.body)
+    const getLinks=s=>[...s.matchAll(/\]\(([^)]+)\)/g)].map(m=>m[1]).sort()
+    assert.deepEqual(getLinks(l.body),getLinks(l.tr.vi.body),l.id)
+    const getFences=s=>s.match(/```[^\n]+\n[\s\S]+?```/g)||[]
+    assert.deepEqual(getFences(l.body),getFences(l.tr.vi.body),l.id)
+    if(l.kind==='library')assert.ok(getLinks(l.body).some(u=>u.startsWith('https://')),l.id)
+    for(const loc of [l,l.tr.vi]){
+      assert.ok(loc.body.length>150,l.id)
+      for(const link of getLinks(loc.body))if(link.startsWith('#'))assert.ok(ids.has(link.slice(1)),l.id+' '+link)
+      for(const [,id] of loc.body.matchAll(/```lab\n(\w+)/g))assert.ok(evaluate('labs')[id],id)
+    }
+    context.location.hash='#'+l.id
+    events.hashchange()
+    assert.match(node('main').innerHTML,new RegExp('href="#'+l.lesson+'"'))
+    assert.doesNotMatch(node('main').innerHTML,/undefined|unsupported|```|:::/,l.id)
+  }
+  await click('bookmark')
+  await click('done')
+  assert.equal(node('#bar').value,0)
+  await click('saved')
+  assert.ok(node('#modal').innerHTML.includes(docs.at(-1).id))
+})
+test('aliases, direct links, lab index and language changes work',async()=>{
+  const {node,context,events,click}=start()
+  context.location.hash='#library';events.hashchange()
+  for(const [name,target] of [['prime256v1','p-256'],['secp256r1','p-256'],['SHA256','sha-256'],['TLS 1.1','tls-1-1'],['p 256','p-256'],['PFX','pkcs-12'],['chung chi tu ky','self-signed-certificate']]){
+    node('#lookup').value=name
+    node('#lookup').oninput()
+    assert.equal(node('#directory').innerHTML.match(/href="([^"]+)"/)?.[1],'#ref-'+target,name)
+  }
+  await click('lang')
+  assert.match(node('#directory').innerHTML,/Chứng chỉ tự ký/)
+  context.location.hash='#labs';events.hashchange()
+  assert.match(node('#directory').innerHTML,/lab-handshake/)
+  assert.match(node('#directory').innerHTML,/data-experiment="pointbytes"/)
+  assert.match(node('#directory').innerHTML,/So sánh bắt tay đầy đủ/)
+  context.location.hash='#ref-p-256';events.hashchange()
+  assert.match(node('main').innerHTML,/Tên|đường cong/)
+  assert.match(node('#pathnav').innerHTML,/#primes/)
+})
+test('comparison controls and public point encoding match the worked examples',()=>{
+  const {context}=start()
+  const draw=key=>vm.runInContext('labs',context)[key][2]
+  assert.match(draw('tlsflights')('TLS 1.1',80)[1],/160 ms/)
+  assert.match(draw('tlsflights')('TLS 1.3',80)[1],/80 ms/)
+  assert.match(draw('digestwidth')('SHA-1')[1],/40 hex/)
+  assert.match(draw('digestwidth')('SHA-256')[1],/64 hex/)
+  assert.match(draw('aeswidth')('256')[1],/240 B/)
+  for(const [label,n] of [['Uncompressed',65],['Compressed',33]]){
+    const [html]=draw('pointbytes')(label)
+    const encoded=html.match(new RegExp('>([a-f0-9]{'+2*n+'})<'))[1]
+    assert.equal(encoded.length,2*n)
+  }
+  assert.match(draw('localtrust')('Local CA','CA root','api.example.test')[1],/Both checks pass/)
+})
+test('every new control renders at both extremes in each edition',()=>{
+  const {context}=start()
+  for(const lang of ['en','vi']){
+    vm.runInContext("state.lang='"+lang+"';appearance()",context)
+    const {labs,labText,labHtml,control}=vm.runInContext('({labs,labText,labHtml,control})',context)
+    for(const key of ['pointbytes','tlsflights','digestwidth','aeswidth','localtrust']){
+      const [title,params,draw]=labs[key]
+      if(lang==='vi')assert.notEqual(labText(title),title)
+      for(const p of params)assert.match(control(p),/<label>/)
+      const values=params.reduce((sets,p)=>sets.flatMap(x=>(p.options||[p[1],p[2],p[3]]).map(v=>x.concat(v))),[[]])
+      for(const args of values){
+        const [html,report]=draw(...args)
+        const display=labHtml(html)+' '+labText(report)
+        assert.doesNotMatch(display,/NaN|undefined|Infinity|<script/,key+' '+args.join())
+        if(lang==='vi')assert.doesNotMatch(display,/The y coordinate|historical only|until request|One initial key|No approved path|Both checks pass|hex digits/)
+      }
+    }
+  }
 })

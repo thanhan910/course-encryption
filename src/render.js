@@ -2,6 +2,7 @@
 // Interface language. Lecture text comes from lectures/ (English) and lectures/vi/ (Vietnamese).
 let uiLang = 'en'
 const uiText = {vi:{
+  'Reference library':'Thư viện tra cứu','Practical labs':'Thực hành',
   'Search lectures':'Tìm bài giảng', 'Course map':'Lộ trình khóa học', 'Saved lectures':'Bài đã lưu', 'Lectures':'Bài giảng',
   'Cryptography and certificates':'Mật mã học và chứng chỉ', 'completed':'đã hoàn thành', 'of':'trên', 'Lecture':'Bài',
   'Toggle sidebar':'Ẩn/hiện thanh bên', 'Save lecture':'Lưu bài', 'Lecture notes':'Ghi chú', 'Reading settings':'Cài đặt đọc',

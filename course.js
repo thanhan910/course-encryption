@@ -1,3 +1,4 @@
+import { library } from './reference/build.js'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -70,13 +71,13 @@ export function licences(all = false) {
 }
 
 export function page(test = false, full = enhanced) {
-  const data = JSON.stringify(lessons()).replaceAll('<', '\\u003c')
-  const code = ['render', 'crypto', 'labs.vi', 'labs', 'paths', 'reader'].map(name => read('src/' + name + '.js')).join('\n')
+  const data = JSON.stringify([lessons(),library()]).replaceAll('<', '\\u003c')
+  const code = ['render', 'crypto', 'labs.vi', 'labs', 'paths', 'catalog', 'reader'].map(name => read('src/' + name + '.js')).join('\n')
   const libs = full ? comment('Bundled libraries and fonts\n\n' + licences()) + '<style>' + katexCss() + '</style>' +
     [vendor.katex, vendor.markdownit, vendor.mermaid].map(p => inlineScript(lib(p))).join('') : comment('Bundled fonts\n\n' + fontLicences().join(separator) + '\n')
   return read('index.html')
     .replace('<!-- styles -->', () => '<style>' + fontCss() + read('src/style.css') + '</style>')
     .replace('<!-- vendor -->', () => libs)
-    .replace('<!-- reader -->', () => inlineScript('const course = ' + data + '\nconst smokeMode = ' + test + '\n' + code +
+    .replace('<!-- reader -->', () => inlineScript('const [course,resources] = ' + data + '\nconst smokeMode = ' + test + '\n' + code +
       (test ? '\n' + read('tests/browser.js') : '')))
 }

@@ -48,6 +48,10 @@ function pathBadge(){
 }
 function pathNav(){
   const p=activePath(), at=p.lessons.indexOf(current)
+  if(current.kind){
+    const back=byId.get(state.lastLecture)||pathResume(p)||course[0]
+    return '<div class="resume"><a href="#'+back.id+'">← '+tr('Return to')+' '+titleHTML(L(back).title)+'</a></div>'
+  }
   const link=(l,label)=>'<a href="#'+l.id+'">'+label+'</a>'
   if(at<0){
     const back=pathResume(p)||p.lessons.at(-1)

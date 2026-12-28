@@ -299,3 +299,21 @@ footer .resume{justify-content:center}
 .line .good{color:var(--green)}.line .bad{color:var(--red)}
 .stage .table{margin:0;max-width:100%}
 .controls label input[type=text],.controls label select{grid-column:2/4;padding:5px 9px;width:100%}
+
+/* The catalogue shares the reading column, type scale and colour tokens. */
+#top button[hidden]{display:none}
+a.mapbtn{display:flex;align-items:center;gap:8px;border-radius:8px;text-decoration:none}
+a.mapbtn:hover,.catalog-row:hover{background:var(--hover)}
+a.mapbtn[aria-current]{background:var(--active)}
+.directory-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,44%);gap:8px;margin-bottom:6px}
+.catalog-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;overflow-wrap:anywhere}
+.catalog-row small{text-align:right}
+.related{margin:18px 0}
+.related summary{font-size:13px;color:var(--muted)}
+main .lab{scroll-margin-top:55px}
+main p,.routes a{overflow-wrap:anywhere}
+@media(max-width:560px){
+ .directory-tools{grid-template-columns:minmax(0,1fr)}
+ .catalog-row{display:block}
+ .catalog-row small{text-align:left}
+}
