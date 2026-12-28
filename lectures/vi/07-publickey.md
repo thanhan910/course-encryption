@@ -373,7 +373,7 @@ Thay các lũy thừa $g^a$ bằng các bội $aG$, Diffie–Hellman trở thàn
 
 | Đường cong | Kích thước trường | Dùng cho | Ghi chú |
 |---|---|---|---|
-| P-256 (secp256r1, prime256v1) | 256 | TLS, chứng chỉ, passkey | Một đường cong với ba tên. Đang bị loại khỏi các nhà cung cấp chứng chỉ |
+| P-256 (secp256r1, prime256v1) | 256 | TLS, chứng chỉ, passkey | Một đường cong với ba tên. Kiểm tra riêng chính sách CA |
 | P-384 (secp384r1) | 384 | Chứng chỉ, hệ thống chính phủ | Có trong danh sách CNSA 1.0 của NSA |
 | P-521 | 521 | Hiếm | Đúng là 521, không phải 512 |
 | X25519 / Ed25519 | 255 | TLS, SSH, Signal, WireGuard | X để trao đổi khóa, Ed để ký |
@@ -391,7 +391,7 @@ $$\text{RSA-3072}\ \approx\ \text{đường cong 256 bit}\ \approx\ \text{AES-12
 - **Bộ sinh bị cài cắm.** Bộ sinh ngẫu nhiên Dual_EC_DRBG dùng hai điểm trên đường cong mà quan hệ giữa chúng là bí mật. Ai biết quan hệ đó đoán được mọi đầu ra. Nó là tiêu chuẩn NIST từ 2006 đến 2014.
 
 :::claim Tình trạng của các đường cong 256 bit
-Sách giáo khoa đến năm 2026 xếp đường cong 256 bit ở mức 128 bit an toàn. Tháng 12 năm 2026, Chrome, Edge, Firefox và Apple thông báo rằng từ ngày 15 tháng 3 năm 2027 họ sẽ từ chối các chuỗi chứng chỉ công khai có khóa P-256 ở **nhà cung cấp chứng chỉ**. Khóa máy chủ của bạn vẫn được phép là P-256, nhưng tất cả đều khuyên nên chuyển đi. Với khóa ký mới dùng lâu dài, hãy chọn P-384 hoặc RSA-3072, và ưu tiên [các hệ hậu lượng tử](#choose) ở nơi phần mềm của bạn hỗ trợ. Để trao đổi khóa, dùng hệ lai X25519MLKEM768. Chi tiết và nguồn nằm trong bài [Tháng 12/2026](#december).
+Trong thông báo tháng 12 năm 2026, Google dự kiến từ ngày 15 tháng 3 năm 2027 Chrome sẽ ngừng tin khóa CA ECDSA P-256 trên đường dẫn đến gốc thuộc Chrome Root Store. Phân biệt khóa CA với khóa đầu cuối và nhóm trao đổi khóa. Xem phạm vi, nguồn và cách kiểm tra trong [Tháng 12 năm 2026](#december). Đánh giá riêng [phương án hậu lượng tử](#choose) cho từng nhiệm vụ.
 
 ```bash
 openssl ecparam -name secp384r1 -genkey -noout -out key.pem

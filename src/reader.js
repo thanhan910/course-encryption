@@ -1,6 +1,8 @@
 const $ = s=>document.querySelector(s)
 const all = s=>[...document.querySelectorAll(s)]
 const icons={
+  book:'M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21',
+  flask:'M9 3H15 M10 3V10L4 19Q3 21 6 21H18Q21 21 20 19L14 10V3 M8 14H16',
   panel:'M4 3H20Q22 3 22 5V19Q22 21 20 21H4Q2 21 2 19V5Q2 3 4 3ZM9 3V21',
   search:'M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10M16 16L22 22',
   bookmark:'M5 21V5Q5 3 7 3H17Q19 3 19 5V21L12 16Z',
@@ -64,15 +66,20 @@ function sidebar() {
   const parts=[...new Set(course.map(l=>l.part))]
   $('nav').innerHTML=parts.map((part,i)=>'<details data-part="'+i+'" '+(current.part===part||opened.includes(String(i))?'open':'')+'><summary title="'+esc(L(course.find(l=>l.part===part)).goal)+'">'+esc(L(course.find(l=>l.part===part)).part)+'</summary>'+
     course.map((l,n)=>l.part===part?'<a href="#'+l.id+'" '+(onRoute(l)?'class="short" ':'')+(l===current?'aria-current="page"':'')+'><span>'+number(n)+'</span><i>'+titleHTML(L(l).title)+'</i>'+(state.done.includes(l.id)?'<b>✓</b>':'')+'</a>':'').join('')+'</details>').join('')
-  $('#progress').textContent=state.done.length+' '+tr('of')+' '+course.length+' '+tr('completed')
+  const completed=course.filter(l=>state.done.includes(l.id)).length
+  for(const link of all('#rail a.mapbtn')) {
+    if(link.hash==='#'+current.kind)link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+  $('#progress').textContent=completed+' '+tr('of')+' '+course.length+' '+tr('completed')
   $('#bar').max=course.length
-  $('#bar').value=state.done.length
+  $('#bar').value=completed
   $('#count').textContent=state.saved.length
   $('[data-action="bookmark"]').setAttribute('aria-pressed',state.saved.includes(current.id))
   $('[data-action="note"]').setAttribute('aria-pressed',!!state.notes[current.id])
   const link=$('nav [aria-current]')
   const nav=$('nav')
-  if(link.offsetTop<nav.scrollTop || link.offsetTop+link.offsetHeight>nav.scrollTop+nav.clientHeight)
+  if(link&&(link.offsetTop<nav.scrollTop || link.offsetTop+link.offsetHeight>nav.scrollTop+nav.clientHeight))
     nav.scrollTop=link.offsetTop-nav.clientHeight/2
 }
 function updatePosition() {
@@ -85,26 +92,32 @@ function openLecture() {
   $('dialog').close()
   $('#response').hidden=true
   document.body.classList.remove('menu')
-  current=course.find(l=>l.id===(location.hash.slice(1)||state.last))||course[0]
+  current=pages.get(location.hash.slice(1)||state.last)||course[0]
   idx=course.indexOf(current)
   state.last=current.id
+  if(!current.kind)state.lastLecture=current.id
   const c=L(current)
-  document.title=plainTitle(c.title)+' · '+tr('Lectures')
-  $('#crumb').innerHTML='<span>'+esc(c.part)+'</span> <i> / </i> '+tr('Lecture')+' '+number(idx)
+  document.title=plainTitle(c.title)+' · '+(current.kind?entryLabel(current):tr('Lectures'))
+  for(const action of ['note','bookmark']) $('[data-action="'+action+'"]').hidden=!!current.dir
+  $('#crumb').innerHTML='<span>'+esc(c.part)+'</span> <i> / </i> '+(current.kind?entryLabel(current):tr('Lecture')+' '+number(idx))
   if(activePath().lessons.includes(current)){
     state.pathLast={...state.pathLast,[activePath().id]:current.id}
   }
   save()
   $('main').lang=c.shown
-  $('main').innerHTML='<div class="stagebar"><span>'+esc(c.part)+'</span><span class="badge '+levelClass(current.level)+'" title="'+esc(tr(levelNote(current.level)))+'">'+esc(tr(current.level))+'</span>'+
+  if(current.dir)directoryPage(current)
+  else $('main').innerHTML='<div class="stagebar"><span>'+esc(c.part)+'</span>'+(current.kind?'':'<span class="badge '+levelClass(current.level)+'" title="'+esc(tr(levelNote(current.level)))+'">'+esc(tr(current.level))+'</span>')+
     pathBadge()+'</div><h1>'+titleHTML(c.title)+'</h1>'+preparationLinks()+
     (c.shown!==state.lang?'<p class="fallback">'+tr('This lecture is not translated yet. Showing the English version.')+'</p>':'')+
-    render(c.body)+'<footer><button data-action="done"></button><section id="pathnav"></section></footer>'
+    render(c.body)+relatedLinks(current)+'<footer><button data-action="done"></button><section id="pathnav"></section></footer>'
   all('.lab').forEach(mountLab)
   if(window.mermaid) drawDiagrams()
-  $('#margin').innerHTML='<strong>'+tr('On this page')+'</strong>'+all('main h2').map((h,i)=>'<button data-heading="'+i+'">'+h.innerHTML+'</button>').join('')
+  if(!current.dir)marginLinks()
   refresh()
-  scrollTo(0,state.positions[current.id]||0)
+  const experiment=focusExperiment&&all('main .lab').find(el=>el.dataset.lab===focusExperiment)
+  focusExperiment=''
+  if(experiment)experiment.scrollIntoView({block:'start'})
+  else scrollTo(0,state.positions[current.id]||0)
   updatePosition()
 }
 // Status labels keep proofs, published standards and fast-changing facts apart.
@@ -223,7 +236,7 @@ function drawMaps(){
 }
 function roadmap(){
   const parts=[...new Set(course.map(l=>l.part))]
-  return routeSection()+(window.mermaid?'<h3>'+tr('Topic map')+'</h3><p><small>'+tr('Arrows point from a topic to the topics that use it. Select a box to open its first lecture.')+'</small></p><div class="topicmap" id="stagemap"></div><details id="alltopics"><summary>'+tr('Show how individual topics depend on each other')+'</summary><div class="topicmap" id="topicmap"></div></details><h3>'+tr('Stages')+'</h3>':'')+'<div class="table"><table class="roadmap"><thead><tr><th></th><th>'+tr('Stage')+'</th><th>'+tr('What it builds')+'</th><th>'+tr('Progress')+'</th></tr></thead><tbody>'+
+  return routeSection()+'<h3>'+bilingual('Explore by topic','Khám phá theo chủ đề')+'</h3><div class="routes">'+directories.map(toPage).join('')+'</div>'+(window.mermaid?'<h3>'+tr('Topic map')+'</h3><p><small>'+tr('Arrows point from a topic to the topics that use it. Select a box to open its first lecture.')+'</small></p><div class="topicmap" id="stagemap"></div><details id="alltopics"><summary>'+tr('Show how individual topics depend on each other')+'</summary><div class="topicmap" id="topicmap"></div></details><h3>'+tr('Stages')+'</h3>':'')+'<div class="table"><table class="roadmap"><thead><tr><th></th><th>'+tr('Stage')+'</th><th>'+tr('What it builds')+'</th><th>'+tr('Progress')+'</th></tr></thead><tbody>'+
     parts.map(part=>{
       const ls=course.filter(l=>l.part===part), done=ls.filter(l=>state.done.includes(l.id)).length
       const first=L(ls[0]), [n,...name]=first.part.split('. ')
@@ -233,7 +246,7 @@ function roadmap(){
 function refresh(){
   sidebar()
   $('#pathnav').innerHTML=pathNav()
-  $('[data-action="done"]').textContent=tr(state.done.includes(current.id)?'✓ Completed · Undo':'Mark as complete')
+  if(!current.dir)$('[data-action="done"]').textContent=tr(state.done.includes(current.id)?'✓ Completed · Undo':'Mark as complete')
 }
 window.addEventListener('scroll',()=>{
   updatePosition()
@@ -251,7 +264,7 @@ function modal(title,html,wide=false) {
   $('dialog').showModal()
 }
 function list(items){
-  return items.map(l=>'<a class="match" href="#'+l.id+'"><small>'+esc(L(l).part)+' · '+number(course.indexOf(l))+'</small>'+titleHTML(L(l).title)+'</a>').join('')||'<p>'+tr('No lectures found.')+'</p>'
+  return items.map(l=>'<a class="match" href="#'+l.id+'"><small>'+esc(L(l).part)+' · '+entryLabel(l)+'</small>'+titleHTML(L(l).title)+'</a>').join('')||'<p>'+tr('No lectures found.')+'</p>'
 }
 function normal(s) {
   return s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d').replace(/[^a-z0-9]+/g,' ').trim()
@@ -262,10 +275,10 @@ function terms(query) {
 }
 function search(q) {
   const words=terms(q)
-  const result=course.map(l=>{
+  const result=readings.map(l=>{
     const title=normal((l.title+' '+(l.tr?.vi.title||l.vi)).replace(/\\mathbb\{(\w)\}/g,'$1'))
     const body=normal(l.body+' '+(l.tr?.vi.body||''))
-    const score=words.reduce((n,w)=>n+(title.includes(w)?4:body.includes(w)?1:0),0)
+    const score=matchEntry(l,q)+words.reduce((n,w)=>n+(title.includes(w)?4:body.includes(w)?1:0),0)
     return {l,score}
   }).filter(x=>!words.length||x.score).sort((a,b)=>b.score-a.score).map(x=>x.l)
   $('#matches').innerHTML=list(result)
@@ -282,17 +295,20 @@ function study(query){
   if(!words.length || tool==='help') return respond('<strong>'+tr('Study this lecture')+'</strong><p>'+tr('Find a passage by topic, such as “nonce” or “intermediate certificate”. This guide uses local text matching.')+'</p><button data-action="hint">'+tr('Show a hint')+'</button><button data-action="review">'+tr('What should I review?')+'</button>')
   if(tool==='hint') {
     const checks=all('.practice')
+    if(!checks.length)return respond('<strong>'+tr('Study this lecture')+'</strong>'+list(current.dir?readings.filter(l=>l.kind===current.kind).slice(0,4):[byId.get(current.lesson)||current]))
     const check=checks.find(s=>s.getBoundingClientRect().bottom>80)||checks.at(-1)
     return respond('<strong>'+check.querySelector('p').innerHTML+'</strong><p>'+check.querySelector('details p').innerHTML+'</p>')
   }
   if(tool==='review') {
-    const prep=preparationFor(current)
+    const prep=current.lesson?[byId.get(current.lesson)]:preparationFor(current)
     const earlier=activePath().lessons.slice(0,Math.max(0,activePath().lessons.indexOf(current))).filter(l=>!state.done.includes(l.id))
     const items=prep.length?prep:earlier.slice(-2)
     return respond('<strong>'+tr(items.length?'Review first':'Review this lesson')+'</strong>'+list(items.length?items:[current]))
   }
+  const direct=resources.find(l=>matchEntry(l,query)===100)||resources.find(l=>matchEntry(l,query)===45&&compactName(query).length>=4)
+  if(direct)return respond('<strong>'+entryLabel(direct)+'</strong>'+list([direct,byId.get(direct.lesson)])+prose(L(direct).body.split('\n\n')[0]))
   const candidates=[]
-  for(const l of course) {
+  for(const l of readings) {
     let heading=''
     for(const s of L(l).body.split('\n\n')) {
       if(s.startsWith('### ')) {heading=s.slice(4).trim(); continue}
@@ -305,7 +321,7 @@ function study(query){
   }
   candidates.sort((a,b)=>b.score-a.score)
   const hits=candidates.filter((x,i)=>candidates.findIndex(y=>y.l===x.l)===i).slice(0,3)
-  respond(hits.map(({s,l,heading})=>'<a class="citation" href="#'+l.id+'" data-section="'+esc(heading)+'">'+number(course.indexOf(l))+' · '+titleHTML(L(l).title)+'</a>'+prose(s)).join('')||'<p>'+tr('No matching passage. Try “prime”, “certificate” or “lattice”.')+'</p>')
+  respond(hits.map(({s,l,heading})=>'<a class="citation" href="#'+l.id+'" data-section="'+esc(heading)+'">'+entryLabel(l)+' · '+titleHTML(L(l).title)+'</a>'+prose(s)).join('')||'<p>'+tr('No matching passage. Try “prime”, “certificate” or “lattice”.')+'</p>')
 }
 function jump(h) { h?.scrollIntoView({block:'start'}) }
 document.addEventListener('click',async e=>{
@@ -321,6 +337,7 @@ document.addEventListener('click',async e=>{
     $('dialog').close()
     $('#response').hidden=true
     document.body.classList.remove('menu')
+    focusExperiment=anchor.dataset.experiment||''
     if(anchor.dataset.path){
       state.path=anchor.dataset.path
       save()
@@ -356,7 +373,7 @@ document.addEventListener('click',async e=>{
     field.focus();search('')
   }
   if(action==='map') {modal('Course map',roadmap(),true);$('#modal').scrollTop=0;drawMaps()}
-  if(action==='saved') modal('Saved lectures',list(course.filter(l=>state.saved.includes(l.id))))
+  if(action==='saved') modal('Saved lectures',list(readings.filter(l=>state.saved.includes(l.id))))
   if(action==='note') {
     modal(tr('Notes')+' · '+plainTitle(L(current).title),'<textarea rows="10" aria-label="'+tr('Notes')+'" placeholder="'+tr('Write a question or your own proof…')+'"></textarea><small>'+tr('Saved automatically in this browser.')+'</small>')
     const field=$('textarea')

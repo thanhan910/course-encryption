@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import crypto from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { library } from '../reference/build.js'
 import { lessons, page, read, root, enhanced } from '../course.js'
 
 const course = lessons()
@@ -186,6 +187,20 @@ test('worked examples agree with the interactive results',()=>{
     for(const [i,key] of [...keys].entries()){
       const correct=api.labs[id][1][1].options.filter(answer=>draw(id)(key,answer)[1].startsWith('Correct.'))
       same(correct,[answers[i]])
+    }
+  }
+})
+
+test('reference pages render in both languages in the enhanced and portable readers',()=>{
+  const docs=library()
+  for(const r of docs){
+    for(const edition of [r,r.tr.vi]){
+      for(const renderer of [api,portable]){
+        const html=renderer.render(edition.body)
+        assert.doesNotMatch(html,/class="unsupported"|katex-error|```|:::|undefined/,r.id)
+        assert.equal((html.match(/class="practice"/g)||[]).length,(html.match(/Worked solution/g)||[]).length,r.id)
+        assert.equal((html.match(/data-lab=/g)||[]).length,(edition.body.match(/```lab/g)||[]).length,r.id)
+      }
     }
   }
 })

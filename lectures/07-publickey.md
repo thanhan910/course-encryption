@@ -373,7 +373,7 @@ Replace the powers $g^a$ by multiples $aG$ and Diffie–Hellman becomes **ECDH**
 
 | Curve | Field size | Used for | Notes |
 |---|---|---|---|
-| P-256 (secp256r1, prime256v1) | 256 | TLS, certificates, passkeys | One curve with three names. Being withdrawn from certificate authorities |
+| P-256 (secp256r1, prime256v1) | 256 | TLS, certificates, passkeys | One curve with three names. Check CA policy separately |
 | P-384 (secp384r1) | 384 | Certificates, government systems | On the NSA's CNSA 1.0 list |
 | P-521 | 521 | Rare | Yes, 521, not 512 |
 | X25519 / Ed25519 | 255 | TLS, SSH, Signal, WireGuard | X for key exchange, Ed for signatures |
@@ -391,7 +391,7 @@ $$\text{RSA-3072}\ \approx\ \text{256-bit curve}\ \approx\ \text{AES-128}\qquad\
 - **Broken generators.** The random generator Dual_EC_DRBG used two curve points whose relation was secret. Whoever knew it could predict all output. It was a NIST standard from 2006 to 2014.
 
 :::claim State of 256-bit curves
-Textbooks up to 2026 put 256-bit curves at 128 bits of security. In December 2026 Chrome, Edge, Firefox and Apple announced that from 15 March 2027 they will reject public certificate chains with a P-256 key in a **certificate authority**. Your own server key may still be P-256, but all of them recommend moving on. For new long-lived signature keys choose P-384 or RSA-3072, and prefer [post-quantum schemes](#choose) where your software supports them. For key exchange use the hybrid X25519MLKEM768. Details and sources are in [December 2026](#december).
+In December 2026, Google announced that Chrome intends to stop trusting ECDSA P-256 CA keys from 15 March 2027 on paths leading to Chrome Root Store roots. Distinguish the CA key, leaf key and key exchange group. Check scope, sources and inspection steps in [December 2026](#december). Evaluate [post-quantum choices](#choose) separately for each role.
 
 ```bash
 openssl ecparam -name secp384r1 -genkey -noout -out key.pem

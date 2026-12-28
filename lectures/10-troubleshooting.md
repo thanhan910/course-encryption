@@ -101,7 +101,7 @@ A server that forgets its intermediate produces:
 | .NET | `The remote certificate is invalid … PartialChain` |
 | Git | `SSL certificate problem: unable to get local issuer certificate` |
 
-The same messages appear when the **root** is unknown. To tell the two apart, count what the server sends. If only certificate number 0 appears and it is not self-signed, the intermediate is missing.
+An issuer error can also mean that the client does not trust the **root**. A server sending only a leaf is a clue. Identify its expected issuer and compare the presented intermediates with the local trust anchors. A leaf issued directly by a root may need no intermediate at all.
 
 ### Date arithmetic
 

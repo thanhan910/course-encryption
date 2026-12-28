@@ -101,7 +101,7 @@ Một máy chủ quên gửi chứng chỉ trung gian sẽ gây ra:
 | .NET | `The remote certificate is invalid … PartialChain` |
 | Git | `SSL certificate problem: unable to get local issuer certificate` |
 
-Các thông báo này cũng xuất hiện khi chứng chỉ **gốc** không được biết. Để phân biệt, hãy đếm những gì máy chủ gửi. Nếu chỉ thấy chứng chỉ số 0 và nó không tự ký, thì thiếu chứng chỉ trung gian.
+Lỗi bên cấp cũng có thể do máy khách không tin **gốc**. Chỉ nhận một chứng chỉ đầu cuối chưa đủ để kết luận thiếu trung gian. Xác định bên cấp dự kiến và đối chiếu với các CA máy chủ gửi và mốc tin cậy cục bộ. Nếu gốc ký trực tiếp chứng chỉ đầu cuối thì có thể không cần trung gian.
 
 ### Tính ngày tháng
 
