@@ -1,32 +1,49 @@
-# 13. Mật mã hậu lượng tử | Những bài toán khó mới chống được máy tính lượng tử, và các hệ xây trên chúng
+# 13. Mật mã hậu lượng tử | Những câu đố mà chưa có phương pháp lượng tử nào được biết giải nhanh được, và những ổ khóa làm từ chúng
 
 ## Lưới | lattices | Lattices | Established
 
-Thuật toán Shor tìm chu kỳ. Để thoát khỏi nó, ta cần những bài toán khó không có chu kỳ mà máy tính lượng tử dùng được. Những bài toán thành công nhất đến từ các lưới điểm trong nhiều chiều.
+[Thuật toán Shor](#shor) lắng nghe một nhịp. Nếu muốn có những ổ khóa đứng vững trước máy tính lượng tử, ta cần một câu đố không có nhịp. Câu đố thành công nhất đến nay trông khá vô hại: một mẫu hình gồm các chấm.
+
+### Một thị trấn chỉ cho phép hai kiểu bước
+
+Hãy tưởng tượng một thị trấn có đèn đường xếp theo ô lưới. Bạn đang ở cột đèn $(0,0)$. Có một quy định lạ: bạn chỉ được đi theo hai bước cố định, bao nhiêu lần cũng được, tới hoặc lui.
+
+Giả sử hai bước là $(2,0)$, sang phải hai cột, và $(1,1)$, đi chéo. Bạn đến được những cột đèn nào? Ví dụ $(3,1)$: mỗi bước một lần. Nhưng không bao giờ đến được $(1,0)$, dù cố thế nào.
 
 :::definition Lưới
-Cho các vectơ độc lập tuyến tính $b_1,\dots,b_n$, **lưới** mà chúng sinh ra là tập mọi tổ hợp $z_1b_1+\dots+z_nb_n$ với các $z_i$ **nguyên**. Các vectơ đó là một **cơ sở**.
+Mọi điểm mà bạn đến được từ gốc tọa độ bằng những số nguyên lần các bước đã cho. Các bước đó gọi là một **cơ sở**. Viết bằng ký hiệu: mọi $z_1b_1+z_2b_2$ với các số nguyên $z_1$ và $z_2$.
 
-Một lưới có vô hạn cơ sở. Một số gồm các vectơ ngắn, gần như vuông góc. Số khác gồm các vectơ dài chỉ gần như cùng một hướng. Tất cả đều mô tả cùng những điểm đó.
+### Cùng những chấm đó, bước tốt và bước tồi
 
-### Các bài toán khó
+Một lưới có thể được mô tả theo nhiều cách. Lấy các bước $(1,0)$ và $(0,1)$: một sang phải, một lên trên. Với chúng, bạn đến được mọi cột đèn.
 
-| Bài toán | Nhiệm vụ |
-|---|---|
-| **Vectơ ngắn nhất** (SVP) | Tìm vectơ lưới khác không ngắn nhất |
-| **Vectơ gần nhất** (CVP) | Cho một điểm, tìm điểm lưới gần nhất |
+Giờ lấy $(3,2)$ và $(4,3)$. Với hai bước này bạn cũng đến được mọi cột đèn! Ví dụ $3\cdot(3,2)-2\cdot(4,3)=(1,0)$. Các chấm vẫn vậy. Nhưng hãy thử dùng các bước này đi đến cột đèn ngay bên cạnh. Bạn đi ba bước dài về một hướng, rồi hai bước quay lại gần như theo hướng ngược hẳn.
 
-Trong mặt phẳng, cả hai đều dễ. Trong 500 chiều trở lên, các phương pháp tốt nhất đã biết cần thời gian hàm mũ, trên máy tính lượng tử cũng vậy.
+Bước tốt thì ngắn và vuông góc với nhau. Bước tồi thì dài và chỉ gần như cùng một hướng.
+
+### Câu đố
+
+Tôi thả một đồng xu ở đâu đó giữa các cột đèn. **Cột đèn nào gần nhất?**
+
+Với các bước tốt thì dễ: sang phải chừng này, lên trên chừng kia, rồi làm tròn. Với các bước tồi, làm tròn sẽ cho kết quả sai. Một sai lệch nhỏ bị nhân lên bởi một bước dài.
 
 ```lab
 lattice
 ```
 
-Với một cơ sở tốt, làm tròn các tọa độ sẽ tìm được điểm gần nhất. Với một cơ sở lệch, cùng phương pháp đó đi lạc. Điều này gợi ra một cửa sập: **cơ sở tốt là khóa riêng**, và một cơ sở tồi của cùng lưới đó là khóa công khai.
+Dấu nhân đỏ là đồng xu. Vòng xanh lá là đáp án khi dùng bước tốt, vòng cam là đáp án khi dùng bước tồi. Hãy đặt độ lệch là 0 rồi tăng lên. Sau đó di chuyển đích.
 
-### Cải thiện một cơ sở tồi
+Trong hình này, bạn nhìn bằng mắt là thấy lời giải, vì nó phẳng. Giờ hãy tưởng tượng không phải 2 hướng mà là 500. Không ai vẽ được nữa, và mọi phương pháp đã biết đều mất thời gian lâu không tưởng nổi. Ở đây máy tính lượng tử cũng không biết mẹo nào.
 
-Trong hai chiều, Gauss đã biết một phương pháp giống thuật toán Euclid: cứ trừ vectơ ngắn hơn khỏi vectơ dài hơn.
+### Từ đó làm ra ổ khóa
+
+Bob giữ các bước **tốt** cho riêng mình. Đó là khóa riêng của Bob. Bob công bố các bước **tồi** của cùng lưới đó. Đó là khóa công khai. Ai cũng đặt được các chấm, nhưng chỉ Bob tìm nhanh được chấm gần nhất.
+
+Ý tưởng là như vậy. Các phương pháp ngày nay thực hiện nó hơi khác một chút, như [bài sau](#lwe) sẽ cho thấy.
+
+### Dọn dẹp các bước tồi
+
+Trong hai chiều, bạn có thể làm ra bước tốt từ bước tồi: lấy bước dài trừ bước ngắn bao nhiêu lần tùy vừa, rồi lặp lại. Đó là [thuật toán Euclid](#euclid) với những mũi tên.
 
 ```python
 def reduce(u, v):
@@ -42,41 +59,59 @@ def reduce(u, v):
 print(reduce((101, 100), (203, 201)))  # ((1, 0), (0, 1))
 ```
 
-Với nhiều chiều có LLL, nhanh nhưng chỉ tìm được vectơ ngắn vừa phải, và BKZ, chạy càng lâu thì tìm được vectơ càng ngắn. Độ mạnh của một hệ mã dựa trên lưới được ước tính bằng thời gian BKZ cần. Các phương pháp này cũng đã phá nhiều hệ cẩu thả, gồm cả RSA với số nguyên tố lộ một phần và ECDSA với nonce bị lệch.
+Cũng có những phiên bản cho nhiều chiều, tên là LLL và BKZ. Với 500 chiều, hoặc chúng chỉ tìm được những bước tốt *vừa phải*, hoặc chúng chạy gần như vô tận. BKZ cần bao lâu chính là thước đo độ an toàn của các phương pháp này.
 
 :::check
-Các vectơ $(2,0)$ và $(1,1)$ sinh ra một lưới. Nó có chứa điểm $(1,0)$ không? Trả lời có hoặc không.
-Lập tổ hợp: $(2a+b,\,b)$.
-Với $(1,0)$ ta cần $b=0$ và $2a=1$, không có nghiệm nguyên.
+Hai bước là $(2,0)$ và $(1,1)$. Bạn có đến được cột đèn $(1,0)$ không? Trả lời có hoặc không.
+Để ở độ cao 0, tính đến cuối cùng bạn không được dùng bước chéo lần nào.
+Không. Khi đó chỉ còn những bước sang phải hai cột, và chúng không bao giờ dẫn đến 1.
 không|khong|no
 
 :::exercise
-Chứng tỏ rằng $(3,2)$ và $(4,3)$ sinh ra mọi điểm nguyên của mặt phẳng.
-Viết $(1,0)$ và $(0,1)$ thành các tổ hợp.
-$3(3,2)-2(4,3)=(1,0)$ và $3(4,3)-4(3,2)=(0,1)$. Định thức là $3\cdot3-2\cdot4=1$. Một ma trận nguyên có định thức $\pm1$ có nghịch đảo nguyên, nên cả hai cơ sở sinh ra cùng một lưới.
+Hãy chỉ ra rằng với các bước $(3,2)$ và $(4,3)$ bạn cũng đến được $(0,1)$.
+Thử 3 lần bước này và 4 lần bước kia, một trong hai đi lùi.
+$3\cdot(4,3)-4\cdot(3,2)=(12-12,\ 9-8)=(0,1)$. Vậy bạn đi được một cột lên trên và, như đã chỉ ra ở trên, một cột sang phải. Với hai điều đó, bạn đến được khắp nơi. Cả hai cặp bước mô tả cùng một lưới.
 
 ## Học với sai số | lwe | Learning with errors | Established
 
-Hệ phương trình tuyến tính rất dễ giải. Thêm một sai số nhỏ vào mỗi phương trình, và theo những gì người ta biết, chúng trở nên khó, ngay cả với máy tính lượng tử. Ý tưởng duy nhất này gánh phần lớn mật mã hậu lượng tử.
+Ở trường, bạn đã giải những phương trình như $3x+2y=16$ và $x+4y=22$. Hai phương trình, hai ẩn, hai phút là xong. Máy tính làm việc đó với một nghìn ẩn trong một giây.
+
+Giờ thêm một phiền toái nhỏ: có người đã cộng một sai số tí hon vào mỗi kết quả, lúc thì $+1$, lúc thì $-1$, lúc thì không gì cả. Bạn không biết ở đâu. Bỗng nhiên bài toán gần như không thể giải. Khi giải, bạn cộng trừ các phương trình hết lần này đến lần khác, và các sai số dồn lại cho đến khi tất cả chỉ còn là nhiễu.
+
+Phiền toái nhỏ này gánh phần lớn mật mã hậu lượng tử.
 
 :::definition Học với sai số (LWE)
-Cho $s$ là một vectơ bí mật modulo $q$. Biết một ma trận ngẫu nhiên $A$ và $b=As+e\bmod q$ với các sai số ngẫu nhiên nhỏ $e$. Hãy tìm $s$.
+Có một danh sách số bí mật $s$. Bạn thấy nhiều danh sách ngẫu nhiên $a$, và với mỗi danh sách là giá trị $b=a\cdot s+e$ trên đồng hồ $q$, trong đó $e$ là một sai số ngẫu nhiên nhỏ. Hãy tìm $s$.
 
-Không có $e$, phép khử Gauss giải bài toán ngay lập tức. Có $e$, phép khử cộng dồn sai số của nhiều phương trình cho đến khi chúng che lấp mọi thứ.
+### Mã hóa một bit, bằng tay
 
-### Mã hóa một bit
+Năm 2005, Oded Regev biến điều này thành cách mã hóa. Ta lấy đồng hồ 97. Cho gọn, bí mật của Bob chỉ là một con số, $s=5$. (Trong thực tế nó là danh sách hàng trăm số. Một con số thì đoán ra được.)
 
-Đây là hệ của Oded Regev năm 2005. Khóa công khai là $(A,b)$ và khóa riêng là $s$. Để mã hóa bit $m$, cộng một tập ngẫu nhiên các phương trình rồi cộng $m\cdot\lfloor q/2\rfloor$ vào vế phải:
+**Khóa công khai của Bob.** Bob chọn các số ngẫu nhiên $a$, nhân với 5 rồi cộng một sai số nhỏ:
 
-$$u=\sum_{i\in S}A_i,\qquad v=\sum_{i\in S}b_i+m\left\lfloor\tfrac q2\right\rfloor.$$
+| $a$ | $5a$ trên đồng hồ 97 | Sai số | $b$ (công khai) |
+|---|---|---|---|
+| 20 | 3 | +1 | 4 |
+| 33 | 68 | −1 | 67 |
+| 50 | 56 | +1 | 57 |
 
-Người nhận tính $v-u\cdot s=\sum_{i\in S}e_i+m\lfloor q/2\rfloor$. Nếu kết quả gần 0, bit là 0. Nếu nó gần $q/2$, bit là 1.
+Bob công bố các cặp $(20,4)$, $(33,67)$, $(50,57)$.
+
+**Alice mã hóa số 1.** Alice chọn ngẫu nhiên vài cặp, giả sử cặp thứ nhất và thứ ba, rồi cộng chúng lại: $20+50=70$ và $4+57=61$. Để gửi số 1, Alice cộng thêm nửa chiếc đồng hồ, tức 48, vào số thứ hai: $61+48=109$, còn dư 12. Alice gửi $(70,\,12)$. Nếu là số 0 thì Alice đã gửi $(70,\,61)$.
+
+**Bob giải mã.** Bob lấy số thứ hai trừ 5 lần số thứ nhất: $12-350=-338$. Trên đồng hồ 97, đó là **50**. Nghĩa là gì? Nếu không có sai số, với số 1 sẽ còn lại đúng 48, và với số 0 còn lại đúng 0. 50 gần 48. Vậy đó là số 1.
+
+Với $(70,61)$, Bob sẽ được $61-350=-289$, tức là 2 trên đồng hồ. Gần 0, vậy là số 0.
+
+Các sai số chỉ làm phiền Bob một chút, vì Bob biết $s$. Với Eve, chúng là bức tường.
 
 ```lab
 lwe
 ```
 
-Hãy tăng nhiễu cho đến khi giải mã thất bại. Sai số phải đủ lớn để chặn phép khử và đủ nhỏ để tổng ở dưới $q/4$. Sự cân bằng đó quyết định mọi tham số.
+Nửa trên của vòng tròn được đọc là 0, nửa dưới là 1. Hãy tăng nhiễu và xem mũi tên lệch đi. Đến một lúc nó đổ sang nửa sai. Vậy các sai số phải đủ lớn để chặn Eve và đủ nhỏ để Bob còn đọc được. Giới hạn nằm ở một phần tư chiếc đồng hồ, $q/4$.
+
+Cũng việc đó với bí mật gồm 16 con số và cả một thông điệp:
 
 ```python
 import random
@@ -98,73 +133,83 @@ message = [1, 0, 1, 1, 0, 0, 1, 0]
 print([decrypt(*encrypt(m)) for m in message] == message)  # True
 ```
 
-### Vì sao ta tin vào nó
+### Chuyện này liên quan gì đến lưới?
 
-Regev đã chứng minh một [phép quy dẫn](#models): ai giải được các bài LWE ngẫu nhiên thì giải được các bài toán lưới trong **trường hợp xấu nhất**, với một máy tính lượng tử. Đó là nền tảng vững hơn nền tảng của RSA.
+Mọi giá trị $a\cdot s$ không có sai số tạo thành một [lưới](#lattices). Các sai số đẩy điểm lệch khỏi đó một chút. Tìm $s$ nghĩa là tìm chấm gần nhất. Đó là đồng xu giữa các cột đèn, trong hàng trăm chiều. Regev còn chứng minh được: ai giải được những bài toán ngẫu nhiên như vậy thì cũng giải được những trường hợp khó nhất của một câu đố về lưới. RSA không có gì sánh được với điều đó.
 
-### Làm cho nó nhỏ lại
+### Làm cho nhỏ lại
 
-Một ma trận ngẫu nhiên với $n\approx600$ cần hàng trăm kilobyte. **Ring-LWE** và **Module-LWE** thay các số bằng đa thức modulo $x^{256}+1$, để một đa thức xác định cả một khối của ma trận. Khóa co lại còn khoảng một kilobyte, và phép nhân trở nên nhanh. Cái giá là có thêm **cấu trúc** mà kẻ tấn công có thể khai thác.
+Một bảng có hàng trăm dòng và cột thì lớn, đến hàng trăm kilobyte. Vì vậy trong thực tế, bảng được dựng từ vài dòng theo một quy luật đều đặn. Nhờ đó khóa chỉ còn khoảng một kilobyte. Cái giá: quy luật đó là thứ mà một ngày nào đó kẻ tấn công có thể lợi dụng được.
 
 :::claim Kết quả mới, tháng 11 năm 2026
-Anthropic công bố một thuật toán lượng tử cho một số bài toán lưới mô-đun với thời gian chạy tựa đa thức. Một nhóm thẩm định gồm 21 nhà mật mã gọi chi phí của nó với các kích thước chuẩn hóa là “cỡ thiên hà”, cao hơn hẳn các cuộc tấn công tốt nhất đã biết trước đó. NIST và NCSC của Anh tiếp tục khuyên dùng ML-KEM và ML-DSA. Kết quả này quan trọng về lâu dài: nó liên quan đến các biến thể có cấu trúc chứ không phải LWE thuần.
+Anthropic công bố một thuật toán lượng tử cho một số bài toán có loại quy luật này. Một nhóm thẩm định gồm 21 chuyên gia gọi công sức cần cho các kích thước đang dùng là "cỡ thiên hà", lớn hơn nhiều so với các cách tấn công đã biết trước đó. NIST và NCSC của Anh vẫn tiếp tục khuyên dùng ML-KEM và ML-DSA. Kết quả này không liên quan đến LWE không có quy luật.
 
 :::check
-Trong thí nghiệm, $q=97$. Tổng sai số nguyên lớn nhất vẫn nhỏ hơn $q/4$ là bao nhiêu?
+Trên đồng hồ $q=97$, tổng các sai số được phép lớn nhất là bao nhiêu, tính theo số nguyên, để vẫn dưới $q/4$?
 $97/4=24.25$.
-24
+Nhiều nhất là 24.
 24
 
 :::exercise
-Vì sao kẻ tấn công không thể đơn giản là đoán vectơ sai số $e$?
-Đếm số khả năng cho 512 phương trình với sai số từ −2 đến 2.
-Có $5^{512}\approx2^{1189}$ vectơ sai số. Có những phương pháp khôn khéo hơn, như tìm một vectơ ngắn trong một lưới thích hợp, và chúng quyết định độ an toàn thực tế, nhưng đoán mò thì hoàn toàn không khả thi.
+Bob nhận được $(83,\,27)$. Bí mật vẫn là 5. Alice đã gửi bit nào?
+$5\cdot83=415$.
+$27-415=-388$, và $-388+4\cdot97=0$. Số này gần 0, nên bit là 0. (Alice đã chọn cặp thứ hai và thứ ba: $33+50=83$ và $67+57=124$, còn dư 27. Các sai số $-1$ và $+1$ đã triệt tiêu nhau.)
 
 ## ML-KEM: trao đổi khóa mới | mlkem | ML-KEM: the new key exchange | Standard
 
-ML-KEM là hệ hậu lượng tử đầu tiên mà bạn đang dùng rồi, có lẽ không hề nhận ra. Trong cuộc thi nó tên là Kyber, và từ tháng 8 năm 2024 nó là tiêu chuẩn FIPS 203 của NIST.
+Rất có thể bạn đang dùng mật mã hậu lượng tử rồi mà không nhận ra. Nếu trình duyệt của bạn mới và trang web lớn thì nhiều khả năng kết nối bắt đầu bằng **ML-KEM**. Đó là phương pháp mới để thống nhất một khóa. Trong cuộc thi, nó mang tên Kyber. Từ tháng 8 năm 2024, nó là tiêu chuẩn Mỹ, FIPS 203.
 
-### Ý tưởng
+### Bạn đã biết phần bên trong
 
-ML-KEM là [mã hóa LWE](#lwe) với các đa thức modulo $x^{256}+1$ và $q=3329$. Gọi $\mathbf A$ là một ma trận đa thức $k\times k$ và các chữ in đậm là vectơ có hệ số nhỏ.
+Nó là [mã hóa bằng sai số](#lwe) trong bài trước, chỉ là lớn hơn. Khóa công khai của Bob gồm những con số có sai số nhỏ. Alice không dùng nó để mã hóa một thông điệp mà để mã hóa 256 bit ngẫu nhiên. Từ đó cả hai tạo ra khóa AES. Nói theo ngôn ngữ của [bài mã hóa lai](#hybrid): Alice *đóng gói* một khóa, Bob *mở gói* nó.
 
-| Bước | Phép tính |
-|---|---|
-| Sinh khóa | $\mathbf t=\mathbf A\mathbf s+\mathbf e$. Công khai: $\mathbf A,\mathbf t$. Riêng: $\mathbf s$ |
-| Đóng gói | $\mathbf u=\mathbf A^{T}\mathbf r+\mathbf e_1$ và $v=\mathbf t^{T}\mathbf r+e_2+\lceil q/2\rfloor m$ |
-| Mở gói | $v-\mathbf s^{T}\mathbf u=\lceil q/2\rfloor m+(\text{nhỏ})$ |
+```mermaid
+sequenceDiagram
+  participant A as Alice
+  participant B as Bob
+  B->>A: khóa công khai
+  A->>A: chọn 256 bit ngẫu nhiên, mã hóa chúng
+  A->>B: gói
+  B->>B: giải mã 256 bit đó
+  Note over A,B: giờ cả hai có cùng khóa
+```
 
-Dòng cuối đúng vì $\mathbf t^T\mathbf r-\mathbf s^T\mathbf A^T\mathbf r=\mathbf e^T\mathbf r$, và chỉ còn lại tích của các số nhỏ. Mỗi hệ số của $m$ mang một bit, nên một bản mã chở 256 bit. Khóa chung được suy ra từ chúng bằng hàm băm.
+Cách tính có một điểm khác. Đồng hồ là $q=3329$. Thay cho từng con số riêng lẻ, nó dùng những gói 256 số được nhân với nhau trong một lượt. Nhờ vậy nó nhanh ngang X25519.
 
-Để chống [tấn công bản mã chọn trước](#models), người nhận mã hóa lại $m$ vừa khôi phục rồi so sánh. Nếu kết quả khác, họ trả về một khóa trông như ngẫu nhiên và không báo lỗi. Đó là **phép biến đổi Fujisaki–Okamoto**.
+### Một cái bẫy đã được bịt
 
-### Kích thước
+Eve có thể gửi cho Bob những gói bị sửa đi một chút rồi xem máy của Bob có kêu lỗi không. Từ nhiều câu trả lời như vậy, Eve có thể tính ra bí mật. Đó cũng là ý tưởng của [padding oracle](#modes). Vì vậy Bob mã hóa kết quả *một lần nữa* rồi so với thứ mình nhận được. Nếu có gì khác, Bob không báo lỗi. Bob cứ tiếp tục với một khóa ngẫu nhiên. Eve không biết thêm được gì.
 
-| | Khóa công khai | Bản mã | An toàn tương đương |
-|---|---|---|---|
-| ML-KEM-512 | 800 | 768 | AES-128 |
-| ML-KEM-768 | 1.184 | 1.088 | AES-192 |
-| ML-KEM-1024 | 1.568 | 1.568 | AES-256 |
-| X25519 để so sánh | 32 | 32 | Bị Shor phá |
+### Cái giá: các gói lớn hơn
+
+| Byte | Khóa công khai | Gói |
+|---|---|---|
+| X25519, để so sánh | 32 | 32 |
+| ML-KEM-512 | 800 | 768 |
+| ML-KEM-768 | 1.184 | 1.088 |
+| ML-KEM-1024 | 1.568 | 1.568 |
+
+Con số trong tên cho biết kích cỡ. 768 là lựa chọn thông thường.
 
 ```lab
 sizes
 ```
 
-### Trong thực tế: hệ lai
+Hãy chuyển thí nghiệm từ trao đổi khóa sang chữ ký. Bạn sẽ thấy vấn đề thật sự nằm ở đó.
 
-```mermaid
-flowchart LR
-  X["Bí mật X25519"] --> K["Dẫn xuất khóa"]
-  M["Bí mật ML-KEM-768"] --> K
-  K --> S["Khóa phiên"]
-```
+### Vừa đeo thắt lưng vừa đeo dây đai
 
-**X25519MLKEM768** kết hợp thỏa thuận khóa cổ điển và hậu lượng tử. [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) quy định các nhóm TLS. Chứng chỉ vẫn có thể dùng chữ ký cổ điển.
+ML-KEM còn trẻ. Nếu năm sau có người tìm ra điểm yếu thì sao? Vì vậy người ta không chỉ dựa vào nó. Họ làm **cả hai** cùng lúc, X25519 và ML-KEM, rồi trộn hai bí mật:
 
-### Kiểm tra thương lượng cục bộ
+$$\text{khóa}=\text{HKDF}(\text{bí mật ML-KEM}\ \|\ \text{bí mật X25519})$$
 
-Với OpenSSL 3.5 trở lên, chạy lại máy chủ cục bộ ở bước 4 của [bài thực hành CA](#ownca). Từ cửa sổ khác trong cùng thư mục, yêu cầu dùng nhóm lai.
+Eve sẽ phải phá cả hai. Trong trình duyệt, hỗn hợp này mang tên **X25519MLKEM768**. [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) mô tả nó cho TLS.
+
+Bạn tự xem được trong Chrome: mở công cụ dành cho nhà phát triển bằng F12, rồi vào Privacy and security (trước đây là Security). Ở đó có ghi phép trao đổi khóa đang dùng.
+
+### Thử trên máy chủ của chính bạn
+
+Nếu bạn còn giữ thư mục từ [bài về CA](#ownca) và có OpenSSL 3.5 trở lên, hãy chạy lại máy chủ ở bước 4. Trong cửa sổ thứ hai:
 
 ```bash
 openssl s_client -connect 127.0.0.1:8443 -servername localhost -tls1_3 \
@@ -172,121 +217,131 @@ openssl s_client -connect 127.0.0.1:8443 -servername localhost -tls1_3 \
   -groups X25519MLKEM768 -brief </dev/null
 ```
 
-Kiểm tra nhóm đã thương lượng và dòng `Verification: OK`. Trong ví dụ này, chứng chỉ máy chủ vẫn được ký bằng ECDSA. Trao đổi khóa lai thành công chưa cho biết máy khách có chấp nhận chứng chỉ ML-DSA hay không. Dừng máy chủ và dọn dẹp tệp thực hành.
-
-Với OpenSSH, `ssh -Q kex` liệt kê khả năng của chương trình cục bộ. Lệnh này không cho biết nhóm đã được thương lượng trong một kết nối cụ thể.
+`-groups` đòi đúng hỗn hợp mới này. Nếu kết nối được thiết lập với `Verification: OK`, bạn vừa thực hiện một lần trao đổi khóa hậu lượng tử. Chứng chỉ vẫn được ký bằng đường cong elliptic như trước. Hai việc này độc lập với nhau, và có lý do chính đáng: [trao đổi khóa là việc gấp hơn](#threat).
 
 :::check
-X25519MLKEM768 gửi bao nhiêu byte từ máy khách đến máy chủ, chỉ tính hai khóa công khai?
-Cộng 32 vào khóa công khai của ML-KEM-768.
-$1184+32=1216$.
-1216|1.216
+Với X25519MLKEM768, trình duyệt của Alice gửi bao nhiêu byte, chỉ tính hai khóa công khai?
+Xem trong bảng rồi cộng lại.
+$1184+32=1216$ byte.
+1216
 
 :::exercise
-Vì sao nên kết hợp ML-KEM với X25519, dù X25519 đằng nào cũng sẽ bị máy tính lượng tử phá?
-Nghĩ đến rủi ro ngược lại.
-ML-KEM còn trẻ. Nếu xuất hiện một điểm yếu cổ điển hoặc một lỗi cài đặt, X25519 vẫn bảo vệ trước kẻ tấn công ngày nay. Nếu máy tính lượng tử xuất hiện, ML-KEM bảo vệ. Chi phí thêm 64 byte và vài micro giây là nhỏ.
+"Đằng nào máy tính lượng tử cũng phá X25519. Vậy bỏ nó đi cũng được." Bạn trả lời thế nào?
+Có hai mối nguy khác nhau nào?
+Hôm nay chưa có máy tính lượng tử, nhưng có khả năng ai đó tìm ra lỗi trong ML-KEM còn trẻ hoặc trong một chương trình thực hiện nó. X25519 bảo vệ khỏi điều đó. Sau này, khi có máy tính lượng tử, ML-KEM bảo vệ. Cùng nhau, chúng che được cả hai, mà tổng cộng chỉ tốn thêm 64 byte.
 
 ## Chữ ký từ hàm băm | hashsignatures | Signatures from hashes | Proved here
 
-Nếu tin SHA-256, bạn có thể dựng chữ ký từ nó mà không cần giả thiết nào khác. Đây là loại mật mã hậu lượng tử thận trọng nhất, và ý tưởng của nó gói gọn trong mười dòng.
+Lưới là một ý tưởng mới. Có loại chữ ký nào hoàn toàn không cần thứ gì mới, chỉ cần thứ mà mọi người đã tin suốt nhiều thập kỷ không? Có. Một [hàm băm](#hashes) là đủ. Ý tưởng đơn giản đến mức bạn làm được bằng phong bì.
 
-### Chữ ký một lần của Lamport
+### Hai phong bì dán kín
 
-Để ký **một bit**, chọn hai số ngẫu nhiên $x_0,x_1$ và công bố $y_0=H(x_0)$ và $y_1=H(x_1)$. Để ký bit $b$, hãy tiết lộ $x_b$. Ai cũng kiểm tra được $H(x_b)=y_b$. Không ai ký được bit kia, vì việc đó đòi hỏi đảo ngược $H$.
+Ngày mai Bob muốn báo cho Alice biết cuộc họp có diễn ra không: có hay không. Alice phải chắc chắn rằng câu trả lời đến từ Bob.
 
-Với giá trị băm 256 bit của một thông điệp, dùng 256 cặp.
+Hôm nay Bob nghĩ ra hai số ngẫu nhiên bí mật, một cho "có" và một cho "không". Bob công bố *dấu vân tay* của cả hai. Ngày mai, nếu là "có", Bob tiết lộ con số "có". Alice tính dấu vân tay của nó rồi so. Nó khớp, vậy tin đến từ Bob. Không ai khác biết được con số này, vì [không ai tính ngược từ dấu vân tay được](#hashes).
+
+Đó là chữ ký cho một bit. Với cả một thông điệp, Bob lấy dấu vân tay của nó, 256 bit, và chuẩn bị cho mỗi bit một cặp số. Leslie Lamport mô tả cách này năm 1979.
 
 ```python
 import hashlib, secrets
 H = lambda x: hashlib.sha256(x).digest()
 bits = lambda m: [H(m)[i // 8] >> (i % 8) & 1 for i in range(256)]
 
-sk = [[secrets.token_bytes(32), secrets.token_bytes(32)] for _ in range(256)]
-pk = [[H(a), H(b)] for a, b in sk]
+private = [[secrets.token_bytes(32), secrets.token_bytes(32)] for _ in range(256)]
+public = [[H(a), H(b)] for a, b in private]
 
-def sign(m): return [pair[b] for pair, b in zip(sk, bits(m))]
-def verify(m, sig): return all(H(x) == pair[b] for x, pair, b in zip(sig, pk, bits(m)))
+def sign(m): return [pair[b] for pair, b in zip(private, bits(m))]
+def verify(m, sig): return all(H(x) == pair[b] for x, pair, b in zip(sig, public, bits(m)))
 
 sig = sign(b"hello")
 print(verify(b"hello", sig), verify(b"hullo", sig), len(sig) * 32)  # True False 8192
 ```
 
-:::warning Một lần nghĩa là một lần
-Hai chữ ký làm lộ cả hai số ở mọi chỗ mà các giá trị băm khác nhau, tức khoảng một nửa số vị trí. Khi đó kẻ tấn công có thể ghép chúng thành chữ ký cho các thông điệp khác.
+:::warning Chỉ một lần!
+Nếu Bob ký thông điệp thứ hai bằng cùng khóa đó, Bob tiết lộ *cả hai* con số ở mọi chỗ mà các bit khác nhau. Khi đó Eve kết hợp chúng tùy ý và ký được những thông điệp của mình.
 
-### Cây Merkle
+### Nhiều chữ ký, một khóa: cây băm
 
-Làm sao đi từ một chữ ký đến nhiều chữ ký? Tạo $2^h$ khóa dùng một lần rồi băm chúng theo từng cặp lên đến một gốc duy nhất. Gốc là khóa công khai.
+Một khóa chỉ dùng cho một chữ ký thì bất tiện. Ralph Merkle có lời giải. Bob chuẩn bị, giả sử, 8 khóa dùng một lần. Bob lấy dấu vân tay của chúng rồi băm chung từng cặp: 8 thành 4, 4 thành 2, 2 thành 1. Cái ở trên cùng gọi là **gốc**. Bob chỉ công bố nó, vỏn vẹn 32 byte.
 
 ```lab
 merkle
 ```
 
+Làm sao Alice biết khóa số 5 thuộc về cây đó? Bob đưa cho Alice ba nút láng giềng màu xanh. Alice băm khóa 5 cùng với láng giềng thứ nhất, băm kết quả với láng giềng thứ hai, rồi với láng giềng thứ ba. Nếu ở trên cùng ra đúng gốc thì mọi thứ đúng. Giờ hãy chuyển dữ liệu sang trạng thái đã bị sửa và xem mọi thứ phía trên thay đổi ra sao.
+
+Với 8 lá, 3 láng giềng là đủ. Với một triệu lá, 20 là đủ, vì $2^{20}\approx10^6$.
+
 :::theorem
-Chứng minh một lá thuộc về một cây có $2^h$ lá cần $h$ giá trị băm. Ai chứng minh được một lá sai thì đã tìm ra một va chạm của $H$.
+Với $2^h$ lá, một bằng chứng chỉ cần $h$ giá trị băm. Ai làm cho một chiếc lá sai được chấp nhận thì đã tìm ra hai đầu vào có cùng giá trị băm.
 
 :::proof
-Từ lá, tính ngược lên với $h$ nút anh em. Nếu một lá khác dẫn đến cùng một gốc, hãy so hai phép tính từ trên xuống. Ở gốc, các đầu ra bằng nhau. Ở một tầng nào đó, các đầu ra vẫn bằng nhau còn các đầu vào lần đầu khác nhau. Đó là một va chạm.
+Hãy so phép tính cho chiếc lá đúng với phép tính cho chiếc lá sai. Ở trên cùng, cả hai cho cùng một gốc. Ở dưới cùng, chúng bắt đầu khác nhau. Vậy ở đâu đó trên đường đi lên, những đầu vào khác nhau đã cho cùng một đầu ra. Đó đúng là một va chạm của hàm băm, mà không ai tìm được va chạm.
 
-Với một triệu lá, 20 giá trị băm là đủ. Git, [Certificate Transparency](#revocation) và blockchain dùng cùng loại cây này.
+Bạn gặp những cây như vậy trong [nhật ký chứng chỉ](#revocation), trong Git và trong tiền kỹ thuật số.
 
-### Các tiêu chuẩn
+### Các phương pháp hoàn chỉnh
 
-| Hệ | Trạng thái | Chữ ký | Công dụng |
-|---|---|---|---|
-| **LMS, XMSS** (SP 800-208) | Phải nhớ khóa nào đã dùng | 1 đến 5 KB | Firmware, HSM |
-| **SLH-DSA** (FIPS 205, trước là SPHINCS+) | Không có. Chọn trong số khóa nhiều đến mức lặp lại cũng vô hại | 7.856 đến 49.856 byte | Dùng chung, khi kích thước không quan trọng |
+| Tên | Điểm vướng | Chữ ký |
+|---|---|---|
+| LMS, XMSS | Phải nhớ những khóa nào đã dùng | 1 đến 5 kilobyte |
+| **SLH-DSA** | Không phải nhớ gì, nhưng lớn và chậm | 7.856 đến 49.856 byte |
 
-Với LMS, khôi phục một bản sao lưu là nguy hiểm: bộ đếm nhảy lùi và một khóa dùng một lần bị dùng hai lần.
+Với LMS, khôi phục một bản sao lưu là việc nguy hiểm. Bộ đếm nhảy lùi, và một khóa dùng một lần bị dùng hai lần. SLH-DSA (trước đây là SPHINCS+) tránh điều đó bằng một số lượng khóa khổng lồ mà nó chọn ngẫu nhiên từ đó.
+
+Vì chỉ dựa vào hàm băm, SLH-DSA được coi là lựa chọn thận trọng nhất. Nó hợp với những nơi hiếm khi ký và chữ ký phải đứng vững lâu dài, chẳng hạn phần mềm của một vệ tinh.
 
 :::check
-Một cây Merkle có 1.024 lá. Một chứng minh thành viên chứa bao nhiêu giá trị băm?
+Một cây băm có 1.024 lá. Một bằng chứng cần bao nhiêu láng giềng?
 $1024=2^{10}$.
-10
+Mười, mỗi tầng một cái.
 10
 
 :::exercise
-Khóa công khai Lamport cho 256 bit có 512 giá trị băm dài 32 byte. Làm sao giảm nó còn 32 byte?
-Công bố một thứ cam kết cho tất cả chúng.
-Chỉ công bố giá trị băm của cả 512 giá trị. Khi đó chữ ký phải chứa, cho mỗi vị trí, số được tiết lộ **và** giá trị băm của số không tiết lộ, để người kiểm tra tính lại được giá trị băm tổng. Khóa công khai co lại còn chữ ký tăng gấp đôi lên 16 KB.
+Khóa công khai của Lamport gồm $2\cdot256=512$ dấu vân tay, mỗi cái 32 byte, tức 16 kilobyte. Bob chỉ muốn công bố 32 byte. Làm thế nào?
+Bạn làm gì với một thứ dài mà muốn nó ngắn lại?
+Bob băm cả 512 cái và chỉ công bố một giá trị băm đó. Đổi lại, với mỗi bit, chữ ký phải chứa con số được tiết lộ *và* dấu vân tay của con số không được tiết lộ. Khi đó Alice lại có đủ 512 cái và tính lại được giá trị băm. Khóa công khai thì ngắn, còn chữ ký dài gấp đôi.
 
 ## ML-DSA: chữ ký mới | mldsa | ML-DSA: the new signature | Standard
 
-ML-DSA là chữ ký hậu lượng tử đa dụng, FIPS 204, trước đây gọi là Dilithium. Nó là một [chứng minh Schnorr](#zeroknowledge) với lưới.
+Cho việc dùng hằng ngày, chữ ký từ hàm băm quá lớn. **ML-DSA** được định sẵn để thay thế chung cho ECDSA và RSA. Trước đây nó mang tên Dilithium và là tiêu chuẩn từ tháng 8 năm 2024 (FIPS 204). Nó kết hợp hai ý tưởng bạn đã biết: [cách chứng minh của Peggy](#zeroknowledge) và [các phương trình có sai số](#lwe).
 
-### Ý tưởng
+### Lại gặp Peggy
 
-Khóa riêng gồm các vectơ $\mathbf s_1,\mathbf s_2$ có phần tử nhỏ. Khóa công khai là $\mathbf A$ và $\mathbf t=\mathbf A\mathbf s_1+\mathbf s_2$. Để ký:
+Hãy nhớ lại: Peggy biết một bí mật $x$. Peggy chọn số ngẫu nhiên $r$, nhận thử thách $c$ và trả lời bằng $s=r+c\cdot x$. Số ngẫu nhiên che phủ bí mật. Nếu thử thách đến từ [giá trị băm của thông điệp](#zeroknowledge) thì đó là một chữ ký.
 
-1. Chọn một $\mathbf y$ ngẫu nhiên, nhỏ vừa phải, và tính $\mathbf w=\mathbf A\mathbf y$, đã làm tròn.
-2. Thử thách là $c=H(\mathbf w,\text{thông điệp})$, như trong phép biến đổi Fiat–Shamir.
-3. Câu trả lời là $\mathbf z=\mathbf y+c\,\mathbf s_1$.
-4. Nếu $\mathbf z$ quá lớn ở bất kỳ vị trí nào, **bỏ hết và làm lại từ đầu**.
+ML-DSA làm y như vậy, chỉ là với những danh sách số *nhỏ* thay cho lũy thừa trên đồng hồ:
 
-Người kiểm tra xác nhận rằng $\mathbf z$ nhỏ và $\mathbf A\mathbf z-c\,\mathbf t$ cho cùng $\mathbf w$ đã làm tròn. Điều đó đúng vì
+$$z=y+c\cdot s$$
 
-$$\mathbf A\mathbf z-c\,\mathbf t=\mathbf A\mathbf y-c\,\mathbf s_2\approx\mathbf A\mathbf y.$$
+Ở đây $s$ là bí mật, $y$ là một lớp che ngẫu nhiên mới, $c$ là thử thách và $z$ là câu trả lời. Ai cũng dùng được khóa công khai để kiểm tra $z$ có khớp không. Và $z$ phải *nhỏ*. Không có bí mật thì không ai tìm được một câu trả lời nhỏ mà khớp. Đó là một câu đố về lưới.
 
-### Vì sao phải làm lại?
+### Chỗ rò rỉ trong lớp che
 
-Không có bước 4, $\mathbf z$ sẽ hơi lệch về phía $c\,\mathbf s_1$, và hàng nghìn chữ ký sẽ dần làm lộ khóa. **Lấy mẫu loại bỏ** chỉ giữ lại những câu trả lời có phân phối không phụ thuộc vào khóa. Một chữ ký trung bình cần khoảng 4 đến 5 lần thử và vẫn xong trong một phần nhỏ của mili giây.
+Ở đây có một vấn đề mới, vì những con số nhỏ không quay vòng trên đồng hồ. Một ví dụ cho thấy điều đó.
 
-### Kích thước
+Bí mật là một số từ 0 đến 3. Lớp che là một số ngẫu nhiên từ 1 đến 10. Ta công bố tổng. Nếu tổng là 13 thì ai cũng biết: bí mật là 3, vì $10+3$ là cách duy nhất. Nếu tổng là 1 thì bí mật là 0.
 
-| | Khóa công khai | Chữ ký | An toàn tương đương |
-|---|---|---|---|
-| ML-DSA-44 | 1.312 | 2.420 | Va chạm SHA-256 |
-| ML-DSA-65 | 1.952 | 3.309 | AES-192 |
-| ML-DSA-87 | 2.592 | 4.627 | AES-256 |
-| Ed25519 để so sánh | 32 | 64 | Bị Shor phá |
+Nhưng trong khoảng từ 4 đến 10, bí mật *nào* cũng có thể, và có khả năng như nhau. Ví dụ với 7: $7+0$, $6+1$, $5+2$, $4+3$.
 
-Một kết nối TLS thường chở nhiều chữ ký: mỗi chứng chỉ một chữ ký, hai từ các nhật ký và một cho cuộc bắt tay. Với ML-DSA-44, chúng nhanh chóng thêm hơn 10 kilobyte. Đây là lý do chính khiến [chứng chỉ hậu lượng tử](#pqcerts) mất nhiều thời gian hơn trao đổi khóa.
+Vậy quy tắc là: **nếu tổng nằm ngoài khoảng này, hãy vứt đi và làm lại từ đầu.** Chỉ công bố những tổng không tiết lộ gì. ML-DSA làm đúng như vậy. Trung bình nó cần 4 đến 5 lần thử cho mỗi chữ ký. Bạn không nhận ra, vì tất cả chỉ mất chưa đến một phần nghìn giây.
 
-Trong thư mục riêng trống, tạo chứng chỉ tự ký dùng một lần. Lệnh cuối chỉ định tin cậy tệp này và kiểm tra chữ ký tự ký. Kết quả chỉ xác nhận khả năng tương thích cục bộ. Xóa tệp thử nghiệm sau khi xong.
+### Giờ thì nó lớn
+
+| Byte | Khóa công khai | Chữ ký |
+|---|---|---|
+| Ed25519, để so sánh | 32 | 64 |
+| ML-DSA-44 | 1.312 | 2.420 |
+| ML-DSA-65 | 1.952 | 3.309 |
+| ML-DSA-87 | 2.592 | 4.627 |
+
+Một chữ ký 2.420 byte thì chẳng hại gì. Nhưng một [kết nối TLS](#tls) mang nhiều chữ ký: một trên mỗi chứng chỉ, hai biên nhận từ [các nhật ký](#revocation), và chữ ký trên cuộc trò chuyện. Cộng lại dễ dàng vượt quá 10 kilobyte trước khi chữ đầu tiên của trang web đến nơi. Vì vậy việc chuyển đổi chứng chỉ [mất nhiều thời gian hơn](#pqcerts) so với trao đổi khóa.
+
+### Tự làm một cái
+
+Với OpenSSL 3.5 trở lên, trong một thư mục trống:
 
 ```bash
-# OpenSSL 3.5 trở lên
 umask 077
 openssl genpkey -algorithm ML-DSA-65 -out pq.key
 openssl req -x509 -new -key pq.key -days 90 -subj "/CN=pq.example.test" -out pq.crt
@@ -294,62 +349,77 @@ openssl x509 -in pq.crt -noout -text | head -20
 openssl verify -check_ss_sig -CAfile pq.crt pq.crt
 ```
 
-### Thành viên thứ ba: FN-DSA
+Đây là một chứng chỉ thật với chữ ký hậu lượng tử. Hãy xem kết quả của dòng thứ tư: chủ thể, bên cấp, ngày tháng, tất cả đều như [bạn đã biết](#xfields). Chỉ thuật toán là mới. Trình duyệt chưa chấp nhận những chứng chỉ như vậy. Sau đó hãy xóa các tệp đi.
 
-FN-DSA (Falcon) có chữ ký chỉ khoảng 666 byte. Khi ký, nó cần phép tính dấu phẩy động chính xác, vốn khó thực hiện mà không có [kênh kề](#sidechannels). Tiêu chuẩn của nó, FIPS 206, chưa được công bố dưới dạng bản thảo công khai tính đến tháng 12 năm 2026.
+### Cô em nhỏ
+
+**FN-DSA**, còn gọi là Falcon, có chữ ký chỉ khoảng 666 byte. Đổi lại, rất khó lập trình việc ký mà không [làm lộ điều gì](#sidechannels). Tính đến tháng 12 năm 2026, tiêu chuẩn của nó vẫn chưa được công bố.
 
 :::check
-Một khóa công khai ML-DSA-44 và một chữ ký gộp lại chiếm bao nhiêu byte?
-Cộng hai số trong bảng.
-$1312+2420=3732$.
-3732|3.732
+Với ML-DSA-44, một khóa công khai và một chữ ký dài tổng cộng bao nhiêu byte?
+Xem trong bảng.
+$1312+2420=3732$ byte.
+3732
 
 :::exercise
-Một kết nối chở 5 chữ ký và 2 khóa công khai. So sánh Ed25519 và ML-DSA-44.
-Nhân rồi cộng.
-Ed25519: $5\cdot64+2\cdot32=384$ byte. ML-DSA-44: $5\cdot2420+2\cdot1312=14724$ byte. Nhiều gấp khoảng 38 lần và không còn vừa trong đợt gửi đầu tiên của TCP, nên một số kết nối tốn thêm một lượt đi về.
+Trong ví dụ có lớp che từ 1 đến 10 và bí mật từ 0 đến 3, tổng là 2. Vì sao không được công bố nó?
+Với 2 thì những bí mật nào còn có thể?
+$2+0$, $1+1$, và chỉ thế thôi. Vậy bí mật là 0 hoặc 1, chứ không phải 2 hay 3. Thế là đã lộ một nửa. Sau nhiều chữ ký, Eve sẽ biết tất cả.
 
 ## Mã sửa lỗi, đồng nguồn và phần còn lại | otherpqc | Codes, isogenies and the rest | Current
 
-Đặt cược mọi thứ vào lưới là thiếu khôn ngoan. Bài này cho thấy các phương án khác, và cả cách những hệ đầy hứa hẹn thất bại.
+ML-KEM và ML-DSA đều dựa trên lưới. Nếu có người tìm ra điểm yếu của lưới, cả hai cùng đổ. Vì vậy người ta giữ những ý tưởng khác để dự phòng. Bài này cho thấy những ý tưởng quan trọng nhất, và cả việc một ý tưởng nhiều hứa hẹn có thể kết thúc nhanh đến mức nào.
 
-### Năm họ
+### Cố ý mắc lỗi
 
-| Họ | Bài toán khó | Ví dụ | Đặc điểm |
-|---|---|---|---|
-| Lưới | [LWE](#lwe), vectơ ngắn | ML-KEM, ML-DSA, FN-DSA, FrodoKEM | Nhanh, kích thước vừa phải |
-| Mã sửa lỗi | Giải mã một mã tuyến tính ngẫu nhiên | Classic McEliece, HQC | Lâu đời và đáng tin. Khóa lớn |
-| Hàm băm | Đảo ngược hàm băm | SLH-DSA, LMS, XMSS | Chỉ có chữ ký. Thận trọng nhất |
-| Đa biến | Hệ phương trình bậc hai | UOV, MAYO | Chữ ký tí hon, khóa lớn, đã vài lần bị phá |
-| Đồng nguồn | Đường đi giữa các đường cong elliptic | SQIsign | Rất nhỏ, chậm. SIKE đã bị phá |
+Khi đường điện thoại kém, bạn nói "B như trong Bravo". Bạn truyền nhiều hơn mức cần thiết để người kia sửa được lỗi. Máy tính cũng làm vậy với **mã sửa lỗi**. Cách đơn giản nhất: gửi mỗi bit ba lần. Nếu nhận được 101 thì có lẽ ý người gửi là 1.
 
-### Mã sửa lỗi
+Những mã tốt sửa được nhiều lỗi, nhưng chỉ khi bạn biết chúng được xây như thế nào. Năm 1978, Robert McEliece làm ra một ổ khóa từ điều đó:
 
-Mã sửa lỗi thêm phần dư thừa để người nhận sửa được lỗi truyền. Với một mã tuyến tính ngẫu nhiên, việc sửa rất khó. Năm 1978, Robert McEliece giấu một mã sửa được sau một mã trông như ngẫu nhiên. Người gửi cố ý thêm lỗi:
+- Bob lấy một mã dễ sửa lỗi rồi ngụy trang để nó trông ngẫu nhiên. Bản ngụy trang được công khai.
+- Alice dùng nó để mã thông điệp rồi *cố ý* thêm lỗi vào.
 
-$$c=mG+e.$$
+$$\text{bản mã}=\text{thông điệp đã được mã}+\text{các lỗi}$$
 
-Chỉ chủ khóa biết cấu trúc ẩn và gỡ được $e$. Sau hơn 45 năm, chưa ai tìm được cuộc tấn công tốt hơn về căn bản. Bản mã dài khoảng 100 đến 200 byte, nhưng khóa công khai từ 260 KB đến 1,3 MB. **HQC** có khóa vài kilobyte. NIST chọn nó vào tháng 3 năm 2025 làm KEM thứ hai bên cạnh ML-KEM, và tiêu chuẩn của nó vẫn đang được soạn.
+Bob biết cấu trúc và sửa được. Eve thấy một mã ngẫu nhiên có lỗi, và không ai sửa nổi thứ đó một cách hiệu quả.
 
-### Bài học từ những thất bại
+Sau hơn 45 năm, chưa ai tìm ra cách tấn công nào tốt hơn về căn bản. Nhược điểm: một khóa công khai dài từ 260 kilobyte đến hơn một megabyte. Với trang web thì quá nhiều, với một kho lưu trữ thì không sao. Một họ hàng gọn hơn, **HQC**, được NIST chọn năm 2025 làm dự phòng cho ML-KEM. Tiêu chuẩn của nó còn đang được soạn.
 
-- **SIKE** đã vào đến vòng thứ tư của cuộc thi NIST. Năm 2022, Wouter Castryck và Thomas Decru phá nó bằng một định lý toán học từ năm 1997, trong khoảng một giờ trên một nhân xử lý.
-- **Rainbow**, một hệ vào chung kết, sụp đổ cùng năm đó trong một ngày cuối tuần trên máy tính xách tay.
-- **HAWK**, một chữ ký dựa trên lưới ở vòng thứ ba của cuộc thi chữ ký bổ sung, đã được rút lại vào tháng 7 năm 2026 sau một cuộc tấn công mà một mô hình ngôn ngữ đã góp phần tìm ra.
+### Năm họ trong một cái nhìn
 
-Không cuộc tấn công nào trong số này dùng máy tính lượng tử. Các hệ mới phải trải qua nhiều năm thẩm định, và vì thế khi chuyển đổi người ta kết hợp cũ với mới, và phần mềm phải đổi được thuật toán thật nhanh.
+| Họ | Câu đố | Ví dụ |
+|---|---|---|
+| [Lưới](#lattices) | Tìm chấm gần nhất | ML-KEM, ML-DSA, FN-DSA |
+| Mã sửa lỗi | Sửa lỗi của một mã lạ | McEliece, HQC |
+| [Hàm băm](#hashsignatures) | Tính ngược một giá trị băm | SLH-DSA, LMS (chỉ chữ ký) |
+| Phương trình bậc hai | Giải nhiều phương trình cùng lúc | UOV, MAYO |
+| Đồng nguồn | Tìm đường giữa hai đường cong | SQIsign |
 
-### FrodoKEM
+### Một ý tưởng chết như thế nào
 
-FrodoKEM dùng LWE thuần, không có cấu trúc đa thức. Khóa công khai và bản mã mỗi thứ khoảng 10 đến 20 KB. BSI của Đức khuyên dùng nó như một lựa chọn thận trọng. Các [kết quả năm 2026](#lwe) về lưới có cấu trúc làm nó đáng quan tâm hơn.
+**SIKE** dùng những con đường giữa các đường cong elliptic. Khóa của nó tí hon, các chuyên gia đã nghiên cứu nó mười năm, và nó đã vào đến vòng thứ tư của cuộc thi. Mùa hè năm 2022, Wouter Castryck và Thomas Decru phát hiện rằng chỉ cần một định lý từ năm 1997 là đủ. Một nhân bộ xử lý bình thường mở được khóa trong khoảng một giờ.
+
+**Rainbow**, vào đến chung kết trong nhóm chữ ký, đổ cùng năm đó: một cuối tuần trên máy tính xách tay.
+
+**HAWK**, một chữ ký dựa trên lưới, bị rút lại vào tháng 7 năm 2026 sau một cách tấn công được tìm ra với sự trợ giúp của một mô hình ngôn ngữ.
+
+Không vụ nào trong số này có máy tính lượng tử tham gia. Từ đó bạn học được ba điều:
+
+1. **Cái mới cần thời gian.** Lòng tin đến từ nhiều năm tấn công thất bại.
+2. **Dùng cũ và mới cùng nhau.** Vì vậy mới có [X25519MLKEM768](#mlkem) chứ không chỉ ML-KEM.
+3. **Phải thay được.** Một chương trình mà phương pháp bị gắn chết bên trong là một cái bẫy. Bài về [chuyển đổi](#migration) nói thêm về điều này.
+
+### Nếu muốn cẩn thận hơn nữa
+
+**FrodoKEM** dùng [LWE](#lwe) không có quy luật đều đặn vốn giúp ML-KEM nhỏ gọn. Vậy nó vẫn sống sót nếu có người tìm ra cách lợi dụng quy luật đó. Nó tốn 10 đến 20 kilobyte cho mỗi khóa và mỗi gói. Cơ quan an ninh Đức BSI khuyên dùng nó như một lựa chọn thận trọng.
 
 :::check
-Họ nào có chữ ký nhưng không có trao đổi khóa?
-Xem bảng.
-Họ dựa trên hàm băm.
-hàm băm|băm|ham bam|hash|hashes
+Bob gửi mỗi bit ba lần. Nhận được `110`, với nhiều nhất một lỗi. Ý Bob là bit nào?
+Bit nào xuất hiện nhiều hơn?
+Bit 1. Đúng ra là `111`, và bit cuối bị sai.
+1
 
 :::exercise
-Hệ thống sao lưu của bạn mã hóa các kho lưu trữ để giữ 30 năm. Kích thước khóa công khai không quan trọng, vì khóa chỉ lưu một lần. Bạn sẽ cân nhắc KEM nào, và kết hợp với gì?
-Tìm các hệ lâu đời, được nghiên cứu kỹ, và phòng hờ.
-Classic McEliece rất hợp: khóa lớn, bản mã nhỏ, lịch sử dài. Kết hợp nó với ML-KEM-1024 hoặc X25519, để muốn phá phải phá cả hai. Mã hóa chính dữ liệu bằng AES-256.
+Bạn mã hóa một kho lưu trữ phải giữ bí mật 30 năm. Khóa công khai chỉ được lưu một lần, nên kích thước của nó không quan trọng. Bạn kết hợp những phương pháp nào?
+Hãy tìm thứ gì cũ và đã được thử thách nhiều, và đừng chỉ dựa vào một họ.
+McEliece rất hợp: khóa lớn, nhưng bản mã ngắn và có 45 năm kinh nghiệm. Kết hợp với ML-KEM-1024 thì hai câu đố hoàn toàn khác nhau phải cùng đổ. Bản thân kho lưu trữ được mã hóa bằng AES-256.

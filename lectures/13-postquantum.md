@@ -1,32 +1,49 @@
-# 13. Post-quantum cryptography | New hard problems that resist quantum computers, and the schemes built on them
+# 13. Post-quantum cryptography | New puzzles that no known quantum method solves quickly, and the locks built from them
 
 ## Lattices | lattices | Lưới | Established
 
-Shor's algorithm finds periods. To escape it, we need hard problems without a period that a quantum computer can use. The most successful ones come from grids of points in many dimensions.
+[Shor's algorithm](#shor) listens for a beat. If we want locks that withstand a quantum computer, we need a puzzle without a beat. The most successful one so far looks quite harmless: a pattern of dots.
+
+### A town with two allowed steps
+
+Imagine a town with a grid of street lamps. You are at lamp $(0,0)$. A strange rule applies: you may only walk in two fixed steps, as often as you like, forwards or backwards.
+
+Say the steps are $(2,0)$, two to the right, and $(1,1)$, diagonally. Which lamps can you reach? $(3,1)$ for example: one step of each. But never $(1,0)$, however you try.
 
 :::definition Lattice
-Given linearly independent vectors $b_1,\dots,b_n$, the **lattice** they generate is the set of all combinations $z_1b_1+\dots+z_nb_n$ with **integers** $z_i$. The vectors are a **basis**.
+All the points that you reach from the origin with whole numbers of the given steps. The steps are called a **basis**. In symbols, all $z_1b_1+z_2b_2$ with whole numbers $z_1$ and $z_2$.
 
-One lattice has infinitely many bases. Some consist of short, nearly perpendicular vectors. Others consist of long vectors that point in almost the same direction. All of them describe the same points.
+### The same dots, good and bad steps
 
-### The hard problems
+A lattice can be described in many ways. Take the steps $(1,0)$ and $(0,1)$: one to the right, one up. With them, you reach all lamps.
 
-| Problem | Task |
-|---|---|
-| **Shortest vector** (SVP) | Find the shortest nonzero lattice vector |
-| **Closest vector** (CVP) | Given a point, find the nearest lattice point |
+Now take $(3,2)$ and $(4,3)$. You reach all lamps with these as well! For example $3\cdot(3,2)-2\cdot(4,3)=(1,0)$. The dots are the same. But just try to walk to the lamp next door with these steps. You take three long steps in one direction and two back in almost the opposite one.
 
-In the plane both are easy. In 500 or more dimensions the best known methods need exponential time, on quantum computers as well.
+Good steps are short and stand at right angles. Bad ones are long and point nearly the same way.
+
+### The puzzle
+
+I drop a coin somewhere between the lamps. **Which lamp is closest?**
+
+With good steps that is easy: so and so many to the right, so and so many up, rounded. With bad steps, rounding goes wrong. A small error is multiplied by a long step.
 
 ```lab
 lattice
 ```
 
-With a good basis, rounding the coordinates finds the nearest point. With a skewed basis, the same method goes astray. This suggests a trapdoor: the **good basis is the private key**, and a bad basis for the same lattice is the public key.
+The red cross is the coin. The green ring shows the answer with good steps, the orange one the answer with bad steps. Set the skew to 0 and then increase it. Then move the target.
 
-### Making a bad basis better
+In this picture you can see the solution with your own eyes, because it is flat. Now imagine not 2 directions, but 500. Nobody can draw that any more, and all known methods take an unimaginably long time. Quantum computers know no trick here either.
 
-In two dimensions Gauss knew a method that resembles Euclid's algorithm: keep subtracting the shorter vector from the longer one.
+### That makes a lock
+
+Bob keeps the **good** steps to himself. That is his private key. He publishes the **bad** steps for the same lattice. That is his public key. Everybody can place dots, but only he can find the nearest one quickly.
+
+This is the idea. Today's methods implement it a little differently, as the [next lesson](#lwe) shows.
+
+### Tidying up bad steps
+
+In two dimensions, you can make good steps out of bad ones: subtract the shorter from the longer as often as it fits, and repeat. That is [Euclid's algorithm](#euclid) with arrows.
 
 ```python
 def reduce(u, v):
@@ -42,41 +59,59 @@ def reduce(u, v):
 print(reduce((101, 100), (203, 201)))  # ((1, 0), (0, 1))
 ```
 
-For many dimensions there is LLL, which is fast but finds only moderately short vectors, and BKZ, which finds shorter ones the longer it runs. The strength of a lattice scheme is estimated by how long BKZ would need. These methods have also broken many careless schemes, including RSA with partly known primes and ECDSA with biased nonces.
+There are versions for many dimensions, too, called LLL and BKZ. With 500 dimensions, they only find *moderately* good steps, or they run practically for ever. How long BKZ would need is the measure of the security of these methods.
 
 :::check
-The vectors $(2,0)$ and $(1,1)$ generate a lattice. Does it contain the point $(1,0)$? Answer yes or no.
-Combine: $(2a+b,\,b)$.
-For $(1,0)$ we need $b=0$ and $2a=1$, which has no integer solution.
+The steps are $(2,0)$ and $(1,1)$. Can you reach the lamp $(1,0)$? Answer yes or no.
+To be at height 0, you must not use the diagonal step at all in the end.
+No. Then only steps of two to the right remain, and they never lead to 1.
 no
 
 :::exercise
-Show that $(3,2)$ and $(4,3)$ generate all integer points of the plane.
-Write $(1,0)$ and $(0,1)$ as combinations.
-$3(3,2)-2(4,3)=(1,0)$ and $3(4,3)-4(3,2)=(0,1)$. The determinant is $3\cdot3-2\cdot4=1$. An integer matrix with determinant $\pm1$ has an integer inverse, so both bases generate the same lattice.
+Show that you also get to $(0,1)$ with the steps $(3,2)$ and $(4,3)$.
+Try 3 of one kind and 4 of the other, one of them backwards.
+$3\cdot(4,3)-4\cdot(3,2)=(12-12,\ 9-8)=(0,1)$. So you can walk one up and, as shown above, one to the right. With these two you get everywhere. Both pairs of steps describe the same lattice.
 
 ## Learning with errors | lwe | Học với sai số | Established
 
-Systems of linear equations are easy to solve. Add a small error to each equation, and as far as anyone knows they become hard, even for quantum computers. This one idea carries most of post-quantum cryptography.
+At school, you solved equations such as $3x+2y=16$ and $x+4y=22$. Two equations, two unknowns, solved in two minutes. A computer does it with a thousand unknowns in a second.
+
+Now a small nuisance: someone has added a tiny error to every result, sometimes $+1$, sometimes $-1$, sometimes nothing. You do not know where. Suddenly the task is almost impossible. When solving, you add and subtract equations again and again, and the errors add up until everything is just noise.
+
+This little nuisance carries most of post-quantum cryptography.
 
 :::definition Learning with errors (LWE)
-Let $s$ be a secret vector modulo $q$. Given are a random matrix $A$ and $b=As+e\bmod q$ with small random errors $e$. Find $s$.
+There is a secret list of numbers $s$. You see many random lists $a$, and for each the value $b=a\cdot s+e$ on a clock $q$, where $e$ is a small random error. Find $s$.
 
-Without $e$, Gaussian elimination solves the problem at once. With $e$, elimination adds up the errors of many equations until they cover everything.
+### Encrypting a bit, by hand
 
-### Encrypting a bit
+Oded Regev turned this into encryption in 2005. We take the clock 97. To keep it short, Bob's secret is a single number, $s=5$. (In reality it is a list of hundreds. A single number could be guessed.)
 
-This is Oded Regev's scheme of 2005. The public key is $(A,b)$, and the private key is $s$. To encrypt a bit $m$, add up a random selection of the equations and add $m\cdot\lfloor q/2\rfloor$ to the right-hand side:
+**Bob's public key.** He picks random numbers $a$, multiplies by 5, and adds a small error:
 
-$$u=\sum_{i\in S}A_i,\qquad v=\sum_{i\in S}b_i+m\left\lfloor\tfrac q2\right\rfloor.$$
+| $a$ | $5a$ on the clock 97 | Error | $b$ (public) |
+|---|---|---|---|
+| 20 | 3 | +1 | 4 |
+| 33 | 68 | −1 | 67 |
+| 50 | 56 | +1 | 57 |
 
-The receiver computes $v-u\cdot s=\sum_{i\in S}e_i+m\lfloor q/2\rfloor$. If the result is near 0, the bit was 0. If it is near $q/2$, it was 1.
+He publishes the pairs $(20,4)$, $(33,67)$, $(50,57)$.
+
+**Alice encrypts a 1.** She randomly chooses some of the pairs, say the first and the third, and adds them up: $20+50=70$ and $4+57=61$. For a 1, she also adds half the clock, 48, to the second number: $61+48=109$, which leaves 12. She sends $(70,\,12)$. For a 0, she would have sent $(70,\,61)$.
+
+**Bob decrypts.** He computes the second number minus 5 times the first: $12-350=-338$. On the clock 97 that is **50**. What does it mean? If there were no errors, exactly 48 would remain for a 1, and exactly 0 for a 0. 50 is close to 48. So it was a 1.
+
+With $(70,61)$ he would have got $61-350=-289$, that is, 2 on the clock. Close to 0, so a 0.
+
+The errors have annoyed Bob only a little, because he knows $s$. For Eve they are the wall.
 
 ```lab
 lwe
 ```
 
-Increase the noise until decryption fails. The errors must be large enough to stop elimination and small enough for the sum to stay below $q/4$. That balance decides all parameters.
+The upper half of the circle is read as 0, the lower half as 1. Increase the noise, and watch the arrow move away. At some point it tips into the wrong half. So the errors must be large enough to stop Eve and small enough for Bob to read. The limit is at a quarter of the clock, $q/4$.
+
+The same with a secret of 16 numbers and a whole message:
 
 ```python
 import random
@@ -98,73 +133,83 @@ message = [1, 0, 1, 1, 0, 0, 1, 0]
 print([decrypt(*encrypt(m)) for m in message] == message)  # True
 ```
 
-### Why we believe in it
+### What does this have to do with lattices?
 
-Regev proved a [reduction](#models): whoever solves random instances of LWE can solve lattice problems in the **worst case**, with a quantum computer. That is a stronger foundation than RSA has.
+All values of $a\cdot s$ without errors form a [lattice](#lattices). The errors push the point a little away from it. Finding $s$ means finding the nearest dot. It is the coin between the lamps, in hundreds of dimensions. Regev even proved: whoever can solve such random tasks can also solve the hardest cases of a lattice puzzle. RSA has nothing comparable.
 
-### Making it small
+### Making it smaller
 
-A random matrix with $n\approx600$ needs hundreds of kilobytes. **Ring-LWE** and **Module-LWE** replace numbers by polynomials modulo $x^{256}+1$, so that one polynomial determines a whole block of the matrix. Keys shrink to about one kilobyte, and multiplication becomes fast. The price is additional **structure** that an attacker might exploit.
+A table with hundreds of rows and columns is large, hundreds of kilobytes. So in practice, the table is built from a few rows with a regular pattern. That makes keys of about one kilobyte. The price: the pattern is something that an attacker might be able to use some day.
 
 :::claim New results, November 2026
-Anthropic published a quantum algorithm for certain module-lattice problems with quasi-polynomial running time. A review group of 21 cryptographers calls its cost for the standardised sizes "galactic", far above that of the best attacks known before. NIST and the British NCSC continue to recommend ML-KEM and ML-DSA. The result matters for the long term: it concerns the structured variants and not plain LWE.
+Anthropic published a quantum algorithm for certain tasks with this kind of pattern. A review group of 21 experts calls the effort for the sizes in use "galactic", much greater than for the attacks known before. NIST and the British NCSC continue to recommend ML-KEM and ML-DSA. The result does not concern LWE without a pattern.
 
 :::check
-In the lab $q=97$. What is the largest whole-number total error that is still below $q/4$?
+On the clock $q=97$, how large may the sum of the errors be at most, as a whole number, so that it stays below $q/4$?
 $97/4=24.25$.
-24
+At most 24.
 24
 
 :::exercise
-Why can the attacker not simply guess the error vector $e$?
-Count the possibilities for 512 equations with errors between −2 and 2.
-There are $5^{512}\approx2^{1189}$ error vectors. More clever methods exist, such as searching for a short vector in a suitable lattice, and they determine the actual security, but simple guessing is out of the question.
+Bob receives $(83,\,27)$. His secret is still 5. Which bit did Alice send?
+$5\cdot83=415$.
+$27-415=-388$, and $-388+4\cdot97=0$. That is close to 0, so the bit is 0. (She chose the second and third pair: $33+50=83$ and $67+57=124$, which leaves 27. The errors $-1$ and $+1$ cancelled each other.)
 
 ## ML-KEM: the new key exchange | mlkem | ML-KEM: trao đổi khóa mới | Standard
 
-ML-KEM is the first post-quantum scheme that you already use, probably without noticing. It was called Kyber during the competition and has been the NIST standard FIPS 203 since August 2024.
+You very probably already use post-quantum cryptography, without having noticed. If your browser is up to date and the website large, there is a good chance that the connection starts with **ML-KEM**. It is the new method for agreeing on a key. During the competition it was called Kyber. Since August 2024 it has been an American standard, FIPS 203.
 
-### The idea
+### You know the inside already
 
-ML-KEM is [LWE encryption](#lwe) with polynomials modulo $x^{256}+1$ and $q=3329$. Let $\mathbf A$ be a $k\times k$ matrix of polynomials and let bold letters stand for vectors with small coefficients.
+It is [encryption with errors](#lwe) from the last lesson, just larger. Bob's public key consists of numbers with small errors. Alice does not encrypt a message with it but 256 random bits. Both make the AES key from these. In the language of the [hybrid lesson](#hybrid): Alice *encapsulates* a key, Bob *decapsulates* it.
 
-| Step | Calculation |
-|---|---|
-| Key generation | $\mathbf t=\mathbf A\mathbf s+\mathbf e$. Public: $\mathbf A,\mathbf t$. Private: $\mathbf s$ |
-| Encapsulate | $\mathbf u=\mathbf A^{T}\mathbf r+\mathbf e_1$ and $v=\mathbf t^{T}\mathbf r+e_2+\lceil q/2\rfloor m$ |
-| Decapsulate | $v-\mathbf s^{T}\mathbf u=\lceil q/2\rfloor m+(\text{small})$ |
+```mermaid
+sequenceDiagram
+  participant A as Alice
+  participant B as Bob
+  B->>A: public key
+  A->>A: picks 256 random bits, encrypts them
+  A->>B: capsule
+  B->>B: decrypts the 256 bits
+  Note over A,B: both now have the same key
+```
 
-The last line holds because $\mathbf t^T\mathbf r-\mathbf s^T\mathbf A^T\mathbf r=\mathbf e^T\mathbf r$, and only products of small numbers remain. Each coefficient of $m$ carries one bit, so one ciphertext transports 256 bits. The shared key is derived from them by hashing.
+There is one difference in how it is calculated. The clock is $q=3329$. Instead of single numbers, it uses packets of 256 numbers that are multiplied together in one go. That is why it is as fast as X25519.
 
-To resist [chosen-ciphertext attacks](#models), the receiver encrypts the recovered $m$ again and compares. If the result differs, they return a random-looking key and no error message. This is the **Fujisaki–Okamoto transform**.
+### A trap that is closed
 
-### Sizes
+Eve could send Bob slightly altered capsules and watch whether his computer complains. From many such answers, she could work out the secret. It is the same idea as the [padding oracle](#modes). So Bob encrypts the result *again* and compares it with what he received. If anything differs, he does not report an error. He simply continues with a random key. Eve learns nothing.
 
-| | Public key | Ciphertext | Security comparable to |
-|---|---|---|---|
-| ML-KEM-512 | 800 | 768 | AES-128 |
-| ML-KEM-768 | 1,184 | 1,088 | AES-192 |
-| ML-KEM-1024 | 1,568 | 1,568 | AES-256 |
-| X25519 for comparison | 32 | 32 | Broken by Shor |
+### The price: larger packets
+
+| Bytes | Public key | Capsule |
+|---|---|---|
+| X25519, for comparison | 32 | 32 |
+| ML-KEM-512 | 800 | 768 |
+| ML-KEM-768 | 1,184 | 1,088 |
+| ML-KEM-1024 | 1,568 | 1,568 |
+
+The number in the name indicates the size. 768 is the usual choice.
 
 ```lab
 sizes
 ```
 
-### In practice: hybrid
+Switch the lab from key exchange to signatures. You will see that the real problem lies there.
 
-```mermaid
-flowchart LR
-  X["X25519 secret"] --> K["Key derivation"]
-  M["ML-KEM-768 secret"] --> K
-  K --> S["Session key"]
-```
+### Belt and braces
 
-**X25519MLKEM768** combines classical and post-quantum key agreement. [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) specifies the TLS groups. The certificate can still use a classical signature.
+ML-KEM is young. What if someone finds a weakness next year? For this reason, people do not rely on it alone. They do **both** at once, X25519 and ML-KEM, and mix the two secrets:
 
-### Verify a local negotiation
+$$\text{key}=\text{HKDF}(\text{ML-KEM secret}\ \|\ \text{X25519 secret})$$
 
-With OpenSSL 3.5 or later, restart the loopback server in [the CA lab](#ownca) at step 4. From another terminal in the same directory, require the hybrid group.
+Eve would have to break both. In the browser, this mixture is called **X25519MLKEM768**. [RFC 10024](https://www.rfc-editor.org/rfc/rfc10024.html) describes it for TLS.
+
+You can see it for yourself in Chrome: open the developer tools with F12, then Privacy and security (formerly Security). It shows the key exchange used.
+
+### Try it on your own server
+
+If you still have the folder from the [CA lesson](#ownca) and OpenSSL 3.5 or newer, start the server from step 4 again. In the second window:
 
 ```bash
 openssl s_client -connect 127.0.0.1:8443 -servername localhost -tls1_3 \
@@ -172,121 +217,131 @@ openssl s_client -connect 127.0.0.1:8443 -servername localhost -tls1_3 \
   -groups X25519MLKEM768 -brief </dev/null
 ```
 
-Check the negotiated group and `Verification: OK`. In this example the peer certificate is still signed with ECDSA. A successful hybrid exchange says nothing about whether a client accepts an ML-DSA certificate. Stop the server and clean up the lab.
-
-For OpenSSH, `ssh -Q kex` lists capabilities of the local program. It cannot tell you which group a particular connection negotiated.
+`-groups` insists on the new mixture. If a connection is made with `Verification: OK`, you have just carried out a post-quantum key exchange. The certificate is still signed with an elliptic curve as before. The two are independent of each other, and for good reason: the [key exchange is more urgent](#threat).
 
 :::check
-How many bytes does X25519MLKEM768 send from client to server, counting only the two public keys?
-Add 32 to the ML-KEM-768 public key.
-$1184+32=1216$.
+How many bytes does Alice's browser send with X25519MLKEM768, counting only the two public keys?
+Look in the table and add.
+$1184+32=1216$ bytes.
 1216
 
 :::exercise
-Why is it sensible to combine ML-KEM with X25519 when X25519 will be broken by quantum computers anyway?
-Think of the opposite risk.
-ML-KEM is young. If a classical weakness or an implementation bug turns up, X25519 still protects against today's attackers. If the quantum computer arrives, ML-KEM protects. The additional cost of 64 bytes and a few microseconds is small.
+"A quantum computer breaks X25519 anyway. Then we can leave it out." What do you answer?
+Which two different dangers are there?
+Today there is no quantum computer, but there is the possibility that somebody finds an error in the young ML-KEM or in a program for it. X25519 protects against that. Later, when there is a quantum computer, ML-KEM protects. Together they cover both, and it costs only 64 bytes more in total.
 
 ## Signatures from hashes | hashsignatures | Chữ ký từ hàm băm | Proved here
 
-If you trust SHA-256, you can build signatures from it and need no other assumption. This is the most conservative kind of post-quantum cryptography, and its idea fits in ten lines.
+Lattices are a new idea. Is there a signature that needs nothing new at all, only something that everyone has trusted for decades? Yes. A [hash function](#hashes) is enough. The idea is so simple that you could carry it out with envelopes.
 
-### Lamport's one-time signature
+### Two sealed envelopes
 
-To sign **one bit**, choose two random numbers $x_0,x_1$ and publish $y_0=H(x_0)$ and $y_1=H(x_1)$. To sign the bit $b$, reveal $x_b$. Everybody can check $H(x_b)=y_b$. Nobody can sign the other bit, because that would require inverting $H$.
+Bob wants to tell Alice tomorrow whether a meeting takes place: yes or no. She should be certain that the answer comes from him.
 
-For a 256-bit hash of a message, use 256 pairs.
+Today he thinks up two secret random numbers, one for "yes" and one for "no". He publishes the *fingerprints* of both. Tomorrow, for "yes", he reveals the "yes" number. Alice calculates its fingerprint and compares. It fits, so the message is from Bob. Nobody else could have known this number, because [nobody can calculate backwards from a fingerprint](#hashes).
+
+That was a signature for one bit. For a whole message, Bob takes its fingerprint, 256 bits, and prepares a pair for each bit. Leslie Lamport described this in 1979.
 
 ```python
 import hashlib, secrets
 H = lambda x: hashlib.sha256(x).digest()
 bits = lambda m: [H(m)[i // 8] >> (i % 8) & 1 for i in range(256)]
 
-sk = [[secrets.token_bytes(32), secrets.token_bytes(32)] for _ in range(256)]
-pk = [[H(a), H(b)] for a, b in sk]
+private = [[secrets.token_bytes(32), secrets.token_bytes(32)] for _ in range(256)]
+public = [[H(a), H(b)] for a, b in private]
 
-def sign(m): return [pair[b] for pair, b in zip(sk, bits(m))]
-def verify(m, sig): return all(H(x) == pair[b] for x, pair, b in zip(sig, pk, bits(m)))
+def sign(m): return [pair[b] for pair, b in zip(private, bits(m))]
+def verify(m, sig): return all(H(x) == pair[b] for x, pair, b in zip(sig, public, bits(m)))
 
 sig = sign(b"hello")
 print(verify(b"hello", sig), verify(b"hullo", sig), len(sig) * 32)  # True False 8192
 ```
 
-:::warning One time means one time
-Two signatures reveal both numbers wherever the hashes differ, which is in about half of the positions. An attacker can then combine them into signatures for other messages.
+:::warning Only once!
+If Bob signs a second message with the same key, he reveals *both* numbers wherever the bits differ. Eve can then combine them as she likes and sign messages of her own.
 
-### Merkle trees
+### Many signatures, one key: the hash tree
 
-How do you get from one signature to many? Create $2^h$ one-time keys and hash them together in pairs up to a single root. The root is the public key.
+A key for a single signature is impractical. Ralph Merkle had the solution. Bob prepares, say, 8 one-time keys. He takes their fingerprints and hashes them together in pairs: 8 become 4, 4 become 2, 2 become 1. The one at the top is called the **root**. Only this he publishes, 32 bytes.
 
 ```lab
 merkle
 ```
 
+How does Alice know that key number 5 belongs to it? Bob gives her the three blue neighbours. She hashes key 5 together with the first neighbour, the result with the second, and that with the third. If the root comes out at the top, it is right. Now set the data to "altered" and see how everything above it changes.
+
+For 8 leaves, 3 neighbours are enough. For a million, 20 are, because $2^{20}\approx10^6$.
+
 :::theorem
-A proof that a leaf belongs to a tree with $2^h$ leaves needs $h$ hashes. Whoever proves a wrong leaf has found a collision of $H$.
+With $2^h$ leaves, a proof needs only $h$ hashes. Whoever gets a wrong leaf accepted has found two inputs with the same hash.
 
 :::proof
-From the leaf, compute upwards with the $h$ sibling nodes. If a different leaf leads to the same root, compare both computations from the top down. At the root the outputs agree. At some level the outputs still agree and the inputs differ for the first time. That is a collision.
+Compare the calculation for the right leaf with that for the wrong one. At the top, both give the same root. At the bottom, they start differently. Somewhere on the way up, different inputs must have become the same output. That is exactly a collision of the hash function, and nobody can find one.
 
-For a million leaves, 20 hashes are enough. Git, [Certificate Transparency](#revocation) and blockchains use the same trees.
+You meet the same trees in the [logs for certificates](#revocation), in Git and in digital currencies.
 
-### The standards
+### The finished methods
 
-| Scheme | State | Signature | Use |
-|---|---|---|---|
-| **LMS, XMSS** (SP 800-208) | Must remember which keys were used | 1 to 5 KB | Firmware, HSMs |
-| **SLH-DSA** (FIPS 205, was SPHINCS+) | None. Chooses among so many keys that repetition does no harm | 7,856 to 49,856 bytes | General, when size does not matter |
+| Name | Catch | Signature |
+|---|---|---|
+| LMS, XMSS | Must remember which keys have been used | 1 to 5 kilobytes |
+| **SLH-DSA** | Nothing to remember, but large and slow | 7,856 to 49,856 bytes |
 
-With LMS, restoring a backup is dangerous: the counter jumps back and a one-time key is used twice.
+With LMS, a restored backup is dangerous. The counter jumps back, and a one-time key is used twice. SLH-DSA (formerly SPHINCS+) avoids this with a gigantic number of keys from which it picks at random.
+
+Because it relies only on hashes, SLH-DSA is regarded as the most cautious choice. It is well suited when signing is rare and the signature must last for a long time, for example for the software of a satellite.
 
 :::check
-A Merkle tree has 1,024 leaves. How many hashes does a membership proof contain?
+A hash tree has 1,024 leaves. How many neighbours does a proof need?
 $1024=2^{10}$.
-10
+Ten, one for each level.
 10
 
 :::exercise
-Lamport's public key for 256 bits has 512 hashes of 32 bytes. How do you reduce it to 32 bytes?
-Publish something that commits to all of them.
-Publish only the hash of all 512 values. The signature must then contain, for each position, the revealed number **and** the hash of the unrevealed one, so that the verifier can recompute the total hash. The public key shrinks and the signature doubles to 16 KB.
+Lamport's public key consists of $2\cdot256=512$ fingerprints of 32 bytes, 16 kilobytes. Bob wants to publish only 32 bytes. How?
+What do you do with something long that should become short?
+He hashes all 512 and publishes only that one hash. In return, for each bit the signature must contain the revealed number *and* the fingerprint of the one not revealed. Then Alice has all 512 again and can recalculate the hash. The public key is short, and the signature becomes twice as long.
 
 ## ML-DSA: the new signature | mldsa | ML-DSA: chữ ký mới | Standard
 
-ML-DSA is the general-purpose post-quantum signature, FIPS 204, formerly called Dilithium. It is a [Schnorr proof](#zeroknowledge) with lattices.
+For everyday use, signatures from hashes are too large. **ML-DSA** is meant to be the general replacement for ECDSA and RSA. It used to be called Dilithium and has been a standard since August 2024 (FIPS 204). It combines two ideas you know: [Peggy's proof](#zeroknowledge) and the [equations with errors](#lwe).
 
-### The idea
+### Peggy again
 
-The private key consists of vectors $\mathbf s_1,\mathbf s_2$ with small entries. The public key is $\mathbf A$ and $\mathbf t=\mathbf A\mathbf s_1+\mathbf s_2$. To sign:
+Remember: Peggy knew a secret $x$. She picked a random $r$, received a challenge $c$, and answered with $s=r+c\cdot x$. The random number covered the secret. If the challenge comes from a [hash of the message](#zeroknowledge), it is a signature.
 
-1. Choose a random, moderately small $\mathbf y$ and compute $\mathbf w=\mathbf A\mathbf y$, rounded.
-2. The challenge is $c=H(\mathbf w,\text{message})$, as in the Fiat–Shamir transform.
-3. The answer is $\mathbf z=\mathbf y+c\,\mathbf s_1$.
-4. If $\mathbf z$ is too large in any position, **discard everything and start again**.
+ML-DSA does the same, only with lists of *small* numbers in place of powers on a clock:
 
-The verifier checks that $\mathbf z$ is small and that $\mathbf A\mathbf z-c\,\mathbf t$ gives the same rounded $\mathbf w$. That works because
+$$z=y+c\cdot s$$
 
-$$\mathbf A\mathbf z-c\,\mathbf t=\mathbf A\mathbf y-c\,\mathbf s_2\approx\mathbf A\mathbf y.$$
+Here $s$ is the secret, $y$ a fresh random mask, $c$ the challenge, and $z$ the answer. Anyone can check with the public key whether $z$ fits. And $z$ must be *small*. Without the secret, nobody finds a small answer that fits. That is a lattice puzzle.
 
-### Why start again?
+### The leak in the mask
 
-Without step 4, $\mathbf z$ would be slightly shifted towards $c\,\mathbf s_1$, and thousands of signatures would gradually reveal the key. **Rejection sampling** keeps only answers whose distribution does not depend on the key. A signature takes about 4 to 5 attempts on average and still finishes in a fraction of a millisecond.
+There is a new problem here, because small numbers do not wrap around on the clock. An example shows it.
 
-### Sizes
+The secret is a number from 0 to 3. The mask is a random number from 1 to 10. We publish the sum. If the sum is 13, everyone knows: the secret is 3, because $10+3$ is the only way. If it is 1, the secret is 0.
 
-| | Public key | Signature | Security comparable to |
-|---|---|---|---|
-| ML-DSA-44 | 1,312 | 2,420 | SHA-256 collision |
-| ML-DSA-65 | 1,952 | 3,309 | AES-192 |
-| ML-DSA-87 | 2,592 | 4,627 | AES-256 |
-| Ed25519 for comparison | 32 | 64 | Broken by Shor |
+But in the range from 4 to 10, *every* secret is possible, and each with the same probability. For 7, for example: $7+0$, $6+1$, $5+2$, $4+3$.
 
-A TLS connection usually transports several signatures: one in each certificate, two from the logs and one for the handshake. With ML-DSA-44 that quickly adds more than 10 kilobytes. This is the main reason why [post-quantum certificates](#pqcerts) take longer than the key exchange.
+So the rule is: **if the sum is outside this range, throw it away and start again.** Only sums that reveal nothing are published. ML-DSA does exactly that. On average, it needs 4 to 5 attempts for each signature. You do not notice this, as it all takes less than a thousandth of a second.
 
-In an empty private directory, create a disposable self-signed certificate. The last command explicitly trusts this file and checks the self-signature. This proves local compatibility only. Remove the test files afterwards.
+### Now it gets big
+
+| Bytes | Public key | Signature |
+|---|---|---|
+| Ed25519, for comparison | 32 | 64 |
+| ML-DSA-44 | 1,312 | 2,420 |
+| ML-DSA-65 | 1,952 | 3,309 |
+| ML-DSA-87 | 2,592 | 4,627 |
+
+One signature of 2,420 bytes does no harm. But a [TLS connection](#tls) carries several: one on each certificate, two receipts from the [logs](#revocation), and the signature of the conversation. Together, that is easily more than 10 kilobytes before the first word of the page arrives. That is why the changeover for certificates [takes longer](#pqcerts) than for the key exchange.
+
+### Make one yourself
+
+With OpenSSL 3.5 or newer, in an empty folder:
 
 ```bash
-# OpenSSL 3.5 or later
 umask 077
 openssl genpkey -algorithm ML-DSA-65 -out pq.key
 openssl req -x509 -new -key pq.key -days 90 -subj "/CN=pq.example.test" -out pq.crt
@@ -294,62 +349,77 @@ openssl x509 -in pq.crt -noout -text | head -20
 openssl verify -check_ss_sig -CAfile pq.crt pq.crt
 ```
 
-### The third in the group: FN-DSA
+This is a real certificate with a post-quantum signature. Look at the output of the fourth line: subject, issuer, dates, everything is as [you know it](#xfields). Only the algorithm is new. Browsers do not accept such certificates yet. Delete the files afterwards.
 
-FN-DSA (Falcon) has signatures of only about 666 bytes. It needs precise floating-point arithmetic when signing, which is hard to do without [side channels](#sidechannels). Its standard, FIPS 206, had not been published as a public draft in December 2026.
+### The little sister
+
+**FN-DSA**, also known as Falcon, has signatures of only about 666 bytes. In return, signing is tricky to program without [giving something away](#sidechannels). As of December 2026, its standard has not been published yet.
 
 :::check
-How many bytes do an ML-DSA-44 public key and one signature take together?
-Add the two numbers from the table.
-$1312+2420=3732$.
+How many bytes do a public key and a signature with ML-DSA-44 have together?
+Look in the table.
+$1312+2420=3732$ bytes.
 3732
 
 :::exercise
-A connection carries 5 signatures and 2 public keys. Compare Ed25519 and ML-DSA-44.
-Multiply and add.
-Ed25519: $5\cdot64+2\cdot32=384$ bytes. ML-DSA-44: $5\cdot2420+2\cdot1312=14724$ bytes. That is about 38 times as much and no longer fits into the first burst that TCP sends, which costs an additional round trip on some connections.
+In the example with the mask from 1 to 10 and the secret from 0 to 3, the sum is 2. Why must it not be published?
+Which secrets are possible with 2?
+$2+0$, $1+1$, and that is all. So the secret is 0 or 1, and not 2 or 3. That is half of it given away. After many signatures, Eve would know everything.
 
 ## Codes, isogenies and the rest | otherpqc | Mã sửa lỗi, đồng nguồn và phần còn lại | Current
 
-It would be unwise to bet everything on lattices. This lecture shows the alternatives, and also how promising schemes fail.
+ML-KEM and ML-DSA are both based on lattices. If someone finds a weakness in lattices, both fall. So people keep other ideas in reserve. This lesson shows the most important ones, and also how quickly a promising idea can come to an end.
 
-### Five families
+### Mistakes on purpose
 
-| Family | Hard problem | Examples | Character |
-|---|---|---|---|
-| Lattices | [LWE](#lwe), short vectors | ML-KEM, ML-DSA, FN-DSA, FrodoKEM | Fast, moderate sizes |
-| Codes | Decoding a random linear code | Classic McEliece, HQC | Old and trusted. Large keys |
-| Hashes | Inverting a hash | SLH-DSA, LMS, XMSS | Only signatures. Most conservative |
-| Multivariate | Systems of quadratic equations | UOV, MAYO | Tiny signatures, large keys, several breaks |
-| Isogenies | Paths between elliptic curves | SQIsign | Very small, slow. SIKE is broken |
+On a bad telephone line, you say "B for Bravo". You transmit more than necessary, so that the other person can repair errors. Computers do the same with **error-correcting codes**. The simplest: send every bit three times. If 101 arrives, a 1 was probably meant.
 
-### Codes
+Good codes can repair many errors, but only if you know how they are built. In 1978, Robert McEliece made a lock out of this:
 
-An error-correcting code adds redundancy so that a receiver can repair transmission errors. In a random linear code, repairing is hard. Robert McEliece hid a repairable code behind a random-looking one in 1978. The sender adds errors on purpose:
+- Bob takes a code that can be repaired easily, and disguises it so that it looks random. The disguised version is public.
+- Alice encodes her message with it and adds *errors on purpose*.
 
-$$c=mG+e.$$
+$$\text{ciphertext}=\text{encoded message}+\text{errors}$$
 
-Only the owner knows the hidden structure and can remove $e$. After more than 45 years nobody has found a fundamentally better attack. The ciphertext has about 100 to 200 bytes, but a public key has between 260 KB and 1.3 MB. **HQC** has keys of a few kilobytes. NIST selected it in March 2025 as a second KEM next to ML-KEM, and its standard is still being written.
+Bob knows the structure and repairs. Eve sees a random code with errors, and nobody can repair that efficiently.
 
-### Lessons from failures
+After more than 45 years, nobody has found a fundamentally better attack. The disadvantage: a public key has 260 kilobytes to over one megabyte. For websites that is too much, for an archive it does not matter. A more compact relative, **HQC**, was chosen by NIST in 2025 as a reserve for ML-KEM. Its standard is still being written.
 
-- **SIKE** reached the fourth round of the NIST competition. In 2022 Wouter Castryck and Thomas Decru broke it with a mathematical theorem from 1997, in about an hour on a single processor core.
-- **Rainbow**, a finalist, fell in the same year in a weekend on a laptop.
-- **HAWK**, a lattice signature in the third round for additional signatures, was withdrawn in July 2026 after an attack that a language model had helped to find.
+### Five families at a glance
 
-None of these attacks used a quantum computer. New schemes must survive years of examination, and that is why migrations combine old and new, and why software must be able to change its algorithms quickly.
+| Family | The puzzle | Examples |
+|---|---|---|
+| [Lattices](#lattices) | Find the nearest dot | ML-KEM, ML-DSA, FN-DSA |
+| Codes | Repair an unknown code | McEliece, HQC |
+| [Hashes](#hashsignatures) | Calculate a hash backwards | SLH-DSA, LMS (signatures only) |
+| Quadratic equations | Solve many at once | UOV, MAYO |
+| Isogenies | Find a path between two curves | SQIsign |
 
-### FrodoKEM
+### How an idea dies
 
-FrodoKEM uses plain LWE without polynomial structure. Public key and ciphertext have about 10 to 20 KB each. The German BSI recommends it as a conservative choice. The [2026 results](#lwe) on structured lattices make it more interesting.
+**SIKE** used paths between elliptic curves. Its keys were tiny, experts had studied it for ten years, and it had reached the fourth round of the competition. In the summer of 2022, Wouter Castryck and Thomas Decru found that a theorem from 1997 was all it took. A single, ordinary processor core opened a key in about an hour.
+
+**Rainbow**, a finalist among the signatures, fell in the same year: one weekend on a laptop.
+
+**HAWK**, a lattice signature, was withdrawn in July 2026 after an attack that a language model had helped to find.
+
+No quantum computer was involved in any of these cases. From this you can learn three things:
+
+1. **New needs time.** Trust comes from years of failed attacks.
+2. **Use old and new together.** That is why there is [X25519MLKEM768](#mlkem) and not just ML-KEM.
+3. **Be able to change.** A program in which the method is firmly built in is a trap. More on this under [migration](#migration).
+
+### If you want to be extra careful
+
+**FrodoKEM** uses [LWE](#lwe) without the regular pattern that makes ML-KEM small. So it would survive if somebody found a way to exploit the pattern. It costs 10 to 20 kilobytes for each key and capsule. The German security agency BSI recommends it as a cautious choice.
 
 :::check
-Which family offers signatures but no key exchange?
-Look at the table.
-The hash-based family.
-hashes|hash|hash-based
+Bob sends every bit three times. `110` arrives, with at most one error. Which bit did he mean?
+Which one appears more often?
+The 1. The right one was `111`, and the last bit was wrong.
+1
 
 :::exercise
-Your backup system encrypts archives for 30 years. Public key size does not matter, since the key is stored once. Which KEM would you consider, and with what combination?
-Look for old, well-studied schemes, and hedge.
-Classic McEliece is a good fit: large key, small ciphertext, long history. Combine it with ML-KEM-1024 or X25519, so that both must fall. Encrypt the data itself with AES-256.
+You encrypt an archive that must stay secret for 30 years. The public key is stored only once, so its size does not matter. Which methods would you combine?
+Look for something old and well-tested, and do not rely on one family.
+McEliece fits well: a large key, but a short ciphertext and 45 years of experience. Combined with ML-KEM-1024, two completely different puzzles would have to fall. The archive itself is encrypted with AES-256.
