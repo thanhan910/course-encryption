@@ -1,79 +1,105 @@
-# 2. From letters to bits | Why we encrypt, how early ciphers worked and how text becomes bytes
+# 2. From letters to bits | What encryption must achieve, how early ciphers worked and failed, and how text becomes bytes
 
 ## What cryptography is for | start | Mật mã học dùng để làm gì | Established
 
-You send a message across a network that belongs to other people. They can read it, change it, replay it, or pretend to be you. Cryptography is the set of mathematical tools that keeps the message useful anyway. This lecture names the goals. Each later lecture builds one tool that serves them.
+Let us return to the café. Alice buys a book from Bob's online shop, `shop.example.com`. Her phone sends the order over the café's Wi-Fi. This one purchase will stay with us for the whole course, so take a moment to look at it closely.
 
-### Four goals
+### Who is on the way?
 
-| Goal | Question it answers | Main tool | Where in the course |
-|---|---|---|---|
-| **Confidentiality** | Who can read this? | Encryption | [Block ciphers](#blockciphers), [RSA](#rsa) |
-| **Integrity** | Was it changed? | Trusted digest, MAC or signature | [Hashes](#hashes), [MACs](#macs) |
-| **Authentication** | Who am I talking to? | Signatures and certificates | [Signatures](#signatures), [Certificates](#certificate) |
-| **Non-repudiation** | What evidence supports attribution? | Signatures, key custody and audit records | [Signatures](#signatures) |
-
-Encryption alone can leave changes undetected. Compare [the one-time pad](#onetimepad) with [authenticated encryption](#aead), which protects both secrecy and integrity. Even a genuine message may be old. [Replay protection](#replay) handles that separate question.
-
-:::definition The basic vocabulary
-**Plaintext** $m$ is the original data. **Ciphertext** $c$ is its encrypted form. A **key** selects how an algorithm operates. With a shared secret key $k$, decrypting an honestly encrypted message restores the input, $D_k(E_k(m))=m$. Read the inner operation first. Public-key systems give the two sides different keys.
-
-### The key is the only secret
-
-:::note Kerckhoffs's principle
-A system should stay secure even if everything about it except the key is public.
-
-This is a design rule from 1883, not a mathematical theorem, and the whole field follows it. Algorithms leak: software gets disassembled, devices get stolen, employees leave. A key can be replaced in a second. An algorithm cannot. Public algorithms are also examined by thousands of people, and the weak ones are found and dropped. That is why this course can show you exactly how AES works without weakening anything.
-
-### How the course is organised
+Between Alice's phone and Bob's computer, the order passes through equipment that belongs to neither of them: the café's Wi-Fi box, the internet provider, and several others. Any of them could be run by someone curious or dishonest. We call this person **Eve**, and we assume the worst: Eve sees everything that passes and can change it.
 
 ```mermaid
 flowchart TD
-  A["Primes and modular arithmetic"] --> B["Public-key cryptography"]
-  C["Classical ciphers"] --> D["Symmetric encryption"]
-  D --> E["TLS and secure channels"]
-  B --> E
-  B --> F["Certificates"]
-  F --> E
-  F --> G["Troubleshooting"]
-  B --> H["Shor's algorithm"]
-  H --> I["Post-quantum cryptography"]
-  I --> J["What to do now"]
-  F --> J
+  A["Alice's phone"] --> E["Café Wi-Fi, controlled by Eve"] --> I["The internet"] --> B["Bob's shop"]
 ```
 
-Use **Course map** to choose a route. For a first pass, read [bytes](#bits) and [keys and trust](#trust). Keep the [family table](#families) as a reference. If a site is failing right now, start with [six diagnostic questions](#method).
+Without protection, four different things can go wrong.
+
+| What goes wrong | What we need | Name of the goal |
+|---|---|---|
+| Eve reads the card number and spends Alice's money | Only Bob can read the order | **Confidentiality** |
+| Eve changes "1 book" to "9 books" | Bob notices any change | **Integrity** |
+| Eve answers in Bob's place, with a copy of his shop | Alice can check that it is really Bob | **Authentication** |
+| Alice later claims "I never ordered that" | A record that points to the person who signed | **Non-repudiation** |
+
+These four goals are separate. That is easy to miss. Hiding the order does not stop Eve from changing it, as you will see at the end of this stage with a cipher that is perfectly secret and still lets her turn 100 into 900. And a perfectly protected connection is worthless if the other end is Eve and not Bob. Each goal needs its own tool, and the rest of the course builds these tools one by one.
+
+### Five words we need
+
+- The **plaintext** is the message as Alice wrote it.
+- **Encryption** turns it into something unreadable, the **ciphertext**.
+- **Decryption** turns the ciphertext back into the plaintext.
+- The recipe for doing this is the **cipher**, also called the algorithm.
+- The **key** is a secret value that the recipe uses. With another key, the same recipe gives a different ciphertext.
+
+Think of a combination lock on a suitcase. The lock's construction is the cipher. The combination is the key. Millions of suitcases have the same lock, and each owner has a different combination.
+
+Books shorten this to $c=E_k(m)$: the ciphertext $c$ is what you get when you encrypt the message $m$ with the key $k$. Decryption is $m=D_k(c)$.
+
+### Only the key is secret
+
+It is tempting to keep the recipe secret as well. That turns out to be a bad plan.
+
+:::note Kerckhoffs's principle
+A system should stay secure even if the enemy knows everything about it except the key.
+
+The rule dates from 1883, and experience supports it. A recipe is built into every phone and every program, so sooner or later someone takes one apart. Then every user is exposed at once, and inventing a new recipe takes years. A key is different: if it leaks, you replace it in a second. There is also a benefit in publishing the recipe. Thousands of experts can look for mistakes, and the recipes that survive for decades deserve trust. This is why the course can show you every detail of the ciphers that protect banks.
+
+### Where we are going
+
+```mermaid
+flowchart TD
+  A["Primes and clock arithmetic"] --> B["Keys that can be public"]
+  C["Old ciphers: what goes wrong"] --> D["Modern encryption with a shared key"]
+  B --> F["Certificates: is it really Bob?"]
+  B --> E["The padlock: all parts together"]
+  D --> E
+  F --> E
+  E --> G["Finding out why a connection fails"]
+  B --> H["Quantum computers break some of it"]
+  H --> J["The replacements, and what to do"]
+```
+
+The next lessons go back to ciphers made with pencil and paper. Nobody should use them today. But each one fails for a reason that is easy to see, and every modern cipher is designed to avoid exactly these failures.
+
+If you came for one particular thing, open **Course map** and choose a shorter route. If a website is failing right now, go straight to the [method for certificate errors](#method).
 
 :::check
-A file arrives encrypted, but an attacker flipped some bits on the way and nobody noticed. Which of the four goals failed?
-Encryption hides content. Ask which goal is about changes.
-Integrity failed. Confidentiality may still be intact, since the attacker never read the file.
+Bob receives an encrypted order. On the way, Eve changed a few characters without being able to read them, and nobody noticed. Which of the four goals failed?
+Eve did not learn anything. Which goal is about changes?
+Integrity. The order was still confidential, because Eve could not read it.
 integrity
 
 :::exercise
-A vendor says its product is secure because its encryption algorithm is a trade secret. What do you answer?
-Apply Kerckhoffs's principle, and think about who has examined the algorithm.
-The secrecy of the algorithm is a warning sign. It will leak, for example through reverse engineering, and until then no independent expert has tested it. Ask which published algorithm, mode and key length the product uses.
+A salesperson says: "Our product is very secure, because our encryption method is a company secret." What do you answer?
+Who has been able to check the method? What happens on the day it leaks?
+This is a warning sign. No outside expert has been able to test it, and if someone takes the product apart, all customers are exposed together. Ask which published cipher it uses and how the keys are protected.
 
 ## The Caesar cipher | caesar | Mật mã Caesar | Established
 
-Julius Caesar is reported to have shifted each letter of his private letters by three. It is the simplest cipher, and it already shows the difference between an algorithm and a key.
+Imagine you must send a note through someone you do not trust, and all you have is a pencil. Julius Caesar had this problem with his messengers. According to the Roman writer Suetonius, he replaced each letter by the one three places further in the alphabet. So A became D, B became E, and so on.
 
-### The rule
+### Encrypt one word by hand
 
-Number the letters A = 0 to Z = 25. With key $k$, encryption and decryption are
+Take CAB and a shift of 3. C becomes F, A becomes D, B becomes E, so the note says FDE. The receiver moves each letter three places back.
 
-$$E_k(x)=x+k\bmod26,\qquad D_k(y)=y-k\bmod26.$$
+What about the word ZOO? After Z the alphabet ends, so we continue at A: Z becomes C. This is the [clock](#modular) from the last stage, now with 26 positions. Give each letter a number, A = 0 up to Z = 25. Then Z is 25, and $25+3=28$, which is 2 on the clock, the letter C.
 
-This is [clock arithmetic](#modular) on a clock with 26 hours.
+In symbols, for a letter $x$ and a shift $k$:
+
+$$E_k(x)=x+k\bmod26,\qquad D_k(y)=y-k\bmod26$$
+
+The first formula says "add the shift and wrap around". The second says "subtract it again".
 
 ```lab
 caesar
 ```
 
-### Breaking it by trying everything
+Type your own name and move the slider. The *recipe*, "shift every letter", stays the same all the time. The *key* is the number on the slider. That is the difference between a cipher and a key from the last lesson.
 
-There are 25 useful keys. An attacker tries all of them and reads the one line that makes sense. This is a **brute-force attack**, and a cipher can only resist it by having too many keys to try.
+### Eve opens the note
+
+Eve intercepts `DWWDFN DW GDZQ`. By Kerckhoffs's principle, she knows that it is a shift cipher. She does not know the shift. But there are only 25 shifts that do anything. So she tries them all:
 
 ```python
 def caesar(text, k):
@@ -88,42 +114,59 @@ for k in (1, 2, 3):
 # ATTACK AT DAWN
 ```
 
-### The affine cipher
+The first two results are nonsense. The third is English, so the key was 3, and Eve now reads every note written with it. In the code, `ord` turns a letter into its number in the computer, where A is 65, and `chr` turns it back.
 
-One can also multiply: $E(x)=ax+b\bmod26$. To decrypt, you need $a^{-1}$ modulo 26, so $a$ must be [coprime](#inverses) to 26. That leaves 12 choices for $a$ and 26 for $b$, or 312 keys. This is still a trivial search.
+Trying every key is called a **brute-force attack**. No cipher can prevent it. A cipher can only have so many keys that trying them all would take too long. With 25 keys, it takes a minute.
+
+### Does it help to add a multiplication?
+
+In [Dividing on a clock](#inverses) we encrypted by multiplying. We can do both: multiply by $a$, then add $b$. The number $a$ must be coprime to 26, or decryption is impossible. That leaves 12 choices for $a$ and 26 for $b$, so $12\cdot26=312$ keys. That is better than 25, and still nothing for a computer. We need vastly more keys. The next lesson gets them in one step.
 
 :::check
-A message was encrypted with shift 19. Which positive shift decrypts it?
-The two shifts add to 26.
+A note was encrypted with shift 19. Bob wants to decrypt it by shifting *forward* again. By how many places?
+Both shifts together must make one full turn of 26.
 $26-19=7$.
 7
 
 :::exercise
-Encrypting twice, first with shift 5 and then with shift 9, does not double the security. Why?
-Combine the two formulas.
-$x+5+9=x+14$, which is a single Caesar shift by 14. The shifts form a group, so combining two of them never leaves the set of 26 keys.
+Alice wants more security, so she encrypts twice: first with shift 5, then with shift 9. How much harder is this for Eve?
+Follow one letter, for example A, through both steps.
+It is not harder at all. A moves to F and then to O, which is a single shift by $5+9=14$. Eve finds it in the same 25 attempts. Doing a weak thing twice is not automatically stronger.
 
 ## Substitution and letter frequencies | frequency | Thay thế và tần suất chữ cái | Established
 
-Replace each letter by another according to a scrambled alphabet. The number of keys is now enormous, and yet the cipher has been easy to break for over a thousand years. A large key space is necessary, but it is not enough.
+The Caesar cipher failed because it has too few keys. So let us have more. We do not have to shift the alphabet. We can shuffle it completely: A becomes Q, B becomes E, C becomes X, in any order we like. Alice and Bob each keep a copy of the shuffled alphabet, and that is their key.
 
-### Counting the keys
+### An enormous number of keys
 
-A scrambled alphabet is an ordering of 26 letters, so there are
+How many shuffled alphabets are there? A can become any of 26 letters. B can become any of the 25 that are left, C any of 24, and so on. Together:
 
-$$26!=403291461126605635584000000\approx2^{88}$$
+$$26\cdot25\cdot24\cdots2\cdot1=403291461126605635584000000$$
 
-keys. Trying them all is out of reach for almost anyone.
+This is about $2^{88}$, which means 2 multiplied by itself 88 times. A computer that tried a billion keys each second would need more than ten billion years. Eve cannot use brute force.
 
-### The leak
+And yet people were breaking this cipher more than a thousand years ago, with a pencil.
 
-Every E becomes the same symbol. In English, E makes up about 12.7% of the letters, T about 9.1% and Z less than 0.1%. The substitution changes the names of the letters but not their counts. The scholar al-Kindi described this attack in Baghdad in the 9th century.
+### What the cipher forgets to hide
+
+Look at an ordinary English page and count the letters. E is by far the most common, about 12.7% of all letters. T follows with about 9.1%. Z is below 0.1%.
+
+Now encrypt the page. If E becomes K, then *every* E becomes K. So K now makes up about 12.7% of the page. The letters have new names, but the counts are the same. Eve counts, finds that K is the most common, and guesses that K means E.
 
 ```lab
 frequency
 ```
 
-The lab uses a shift, so one matching letter would be enough. For a general substitution you continue with pairs. TH, HE and IN are common in English, Q is followed by U, and a single-letter word is A or I. A few hundred letters of ciphertext usually suffice.
+The bars show how often each letter appears in the ciphertext. The orange bar is the tallest. This lab uses a simple shift, so guessing one letter is enough. Move the slider for the secret shift: the whole picture slides sideways, but its shape never changes. Eve recognises the shape.
+
+For a fully shuffled alphabet, she needs a few more steps:
+
+1. Guess E and T from the tallest bars.
+2. Look for a common three-letter word of the form T?E. It is probably THE, which gives H.
+3. A one-letter word is almost always A or I.
+4. Fill in what you know and guess the gaps, as in a crossword.
+
+A few hundred letters are usually enough. The scholar al-Kindi described this method in Baghdad in the 9th century.
 
 ```python
 from collections import Counter
@@ -132,44 +175,53 @@ text = "WKLV LV D VKRUW PHVVDJH WKDW KLGHV YHUB OLWWOH"
 print(Counter(text.replace(" ", "")).most_common(3))  # [('W', 6), ('V', 6), ('H', 5)]
 ```
 
-### The lesson for modern ciphers
+This text is so short that E, hidden as H, comes only third. Counting gives good guesses, and they become reliable with more text.
 
-A cipher must hide **patterns**, not just individual symbols. Claude Shannon named two requirements in 1949. **Confusion** means that the relation between key and ciphertext is complicated. **Diffusion** means that changing one input symbol affects many output symbols. Substitution has confusion and no diffusion. [AES](#aes) alternates both.
+### The lesson for every later cipher
+
+Eve never searched through the keys. She walked around them, using a **pattern** that survived encryption. So a huge number of keys is necessary, but it is not enough. The ciphertext must also show no trace of the patterns in the message.
+
+In 1949 Claude Shannon named two properties that a good cipher needs. **Confusion** means that the link between key and ciphertext is too tangled to follow. **Diffusion** means that each letter of the message influences many places in the ciphertext, so that counting becomes useless. Our shuffled alphabet has no diffusion at all: one letter in, one letter out. When we reach [AES](#aes), the cipher in your phone, you will see both properties built in deliberately.
 
 :::check
-About how many times do you expect the letter E in 1,000 letters of English text?
+About how many times do you expect the letter E in 1,000 letters of English?
 Use the percentage above.
 12.7% of 1,000 is 127.
 127
 
 :::exercise
-Spies sometimes used several symbols for E and only one for Z, so that all symbols were equally common. Does that defeat the attack?
-Single counts become flat. What about pairs?
-It makes the attack harder, but pairs and repeated words still show patterns. The symbols for E are followed by the same letters with the same frequencies, for example. With enough text this cipher, called homophonic, also breaks.
+To defeat counting, Alice invents 13 different signs for E, 9 for T, and only one for Z, and picks among them at random. Now all signs are about equally common. Is Eve helpless?
+The single counts are flat. Is there anything else in a text that repeats?
+Her job is harder, but not hopeless. Neighbours still show patterns. For example, the sign for Q is followed only by the few signs for U. With a long text, pairs and repeated words give the cipher away.
 
 ## The Vigenère cipher | vigenere | Mật mã Vigenère | Established
 
-If one shift is weak, use several in turn. For three centuries this was called the unbreakable cipher.
+Counting letters works because E always turns into the same letter. So the obvious repair is to make E turn into *different* letters at different places. That is the idea of the Vigenère cipher. It was called "the unbreakable cipher" for about three centuries.
 
-### The rule
+### Several shifts in turn
 
-Choose a keyword such as LEMON, which stands for the shifts 11, 4, 12, 14, 13. Apply them in turn and start again after five letters. With key letters $k_0,\dots,k_{m-1}$,
+Choose a keyword, say LEMON. Each of its letters stands for a shift: L is letter number 11, so shift by 11; E is 4, M is 12, O is 14, N is 13. Shift the first letter of the message by 11, the second by 4, the third by 12, and so on. When the keyword is used up, start again.
 
-$$c_i=x_i+k_{i\bmod m}\bmod 26.$$
+| Message | A | T | T | A | C | K | A | T |
+|---|---|---|---|---|---|---|---|---|
+| Keyword | L | E | M | O | N | L | E | M |
+| Ciphertext | L | X | F | O | P | V | E | F |
+
+Look at the three letters T. They became X, F and F again. The letters A became L, O and E. Counting single letters no longer shows E or T.
+
+If $m$ is the length of the keyword, this is the formula. The index $i\bmod m$ means "start again when the keyword is used up".
+
+$$c_i=x_i+k_{i\bmod m}\bmod 26$$
 
 ```lab
 vigenere
 ```
 
-The same plaintext letter now becomes different ciphertext letters, so simple counting shows a flat picture.
+Change the keyword to A. Nothing is encrypted, because A stands for shift 0. Change it to a single letter such as D, and you have the Caesar cipher again. A longer keyword gives more different shifts.
 
-### How it falls
+### The crack: the keyword repeats
 
-The weakness is that the key repeats.
-
-1. **Find the key length $m$.** If the same word is encrypted at two places whose distance is a multiple of $m$, the ciphertext repeats too. The distances between repeats are therefore often multiples of $m$, and their [gcd](#euclid) suggests it. Friedrich Kasiski published this in 1863.
-2. **Split the text.** Letters 0, $m$, $2m$, … were all shifted by the same amount. So were letters 1, $m+1$, …
-3. **Solve $m$ Caesar ciphers** with [letter frequencies](#frequency).
+The weakness is in the words "start again". Here is a message in which THE occurs three times, encrypted with KEY:
 
 ```python
 def encrypt(text, key):
@@ -181,221 +233,303 @@ print(c)  # DLCMERKRBDLCNSEKRBDLCLMPN
 print([i for i in range(len(c)) if c.startswith("DLC", i)])  # [0, 9, 18]
 ```
 
-The word THE appears at distances 9 and 18, both multiples of the key length 3.
+`DLC` appears three times, at places 0, 9 and 18. Each time, THE happened to meet the keyword at the same position, so it was encrypted in the same way. Eve now reasons like this:
 
-### What would fix it?
+1. **Find the keyword's length.** The repeats are 9 and 18 places apart. The keyword must fit a whole number of times into both distances. So its length divides $\gcd(9,18)=9$, and it is 3 or 9. This is [Euclid's algorithm](#euclid) at work.
+2. **Sort the letters into piles.** If the length is 3, then letters 1, 4, 7, 10 and so on were all shifted by the *same* amount. So were letters 2, 5, 8, and letters 3, 6, 9.
+3. **Break each pile separately.** Each pile is just a Caesar cipher, and [counting letters](#frequency) solves it.
 
-Repeats appear because the key is shorter than the message. Making it as long as the message, random, and never reusing it leads to the [one-time pad](#onetimepad), which cannot be broken at all.
+Friedrich Kasiski published this method in 1863, and the unbreakable cipher was finished.
+
+### What would repair it?
+
+The trouble comes from the repetition. A longer keyword repeats less often. So take it to the extreme: a key as long as the whole message, which never repeats. The last lesson of this stage follows that thought and reaches a cipher that really cannot be broken.
 
 :::check
-A repeated group of letters appears at distances 24, 36 and 60. What is the largest key length that explains all of them?
-Use the gcd.
-$\gcd(24,36,60)=12$. The true length is probably 12 or one of its divisors.
+Eve finds the same group of letters again after 24, 36 and 60 places. What is the longest keyword that explains all three distances?
+The length must divide all three numbers.
+$\gcd(24,36,60)=12$.
 12
 
 :::exercise
-Encrypt the message AAAAAAAA with the keyword LEMON. What does an attacker see, and what modern attack does it resemble?
-A is the number 0.
-The ciphertext is LEMONLEM, so the key appears in the open. Feeding chosen input to a cipher to learn about its key is called a chosen-plaintext attack. Modern ciphers must resist it.
+Eve tricks Alice into encrypting the message AAAAAAAA with her secret keyword LEMON. What does Eve see?
+A is letter number 0. What does adding 0 do?
+She sees LEMONLEM, which is the keyword itself. When an attacker can choose what gets encrypted, this is called a chosen-plaintext attack. It is realistic: on the web, attackers often influence part of what a browser sends. Modern ciphers must survive it.
 
 ## Transposition | transposition | Mật mã hoán vị | Established
 
-The other classical idea leaves the letters alone and changes their order. Spartan messengers are said to have wound a strip of leather around a rod, the **scytale**, and written across the turns. Off the rod, the letters were scrambled.
+All ciphers so far *replaced* letters. There is a second idea: keep every letter, but move it to another place. The Greeks are said to have done this by winding a strip of leather around a stick and writing along the stick. Unwound, the strip showed the letters in a strange order. Only someone with a stick of the same thickness could read it.
 
-### Rows and columns
+### On paper
 
-Write the message into rows of $n$ letters and read down the columns. The key is $n$, or an order in which to read the columns.
+You do not need a stick. Write the message in rows of a fixed length and then read it column by column. Take WE ARE DISCOVERED with 5 letters in a row:
+
+| 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|
+| W | E | A | R | E |
+| D | I | S | C | O |
+| V | E | R | E | D |
+
+Reading down gives WDV EIE ASR RCE EOD. The key is the row length, 5. Bob knows it, so he writes the ciphertext back into columns and reads along the rows.
 
 ```lab
 columns
 ```
 
-Position $i$ in row $r$ and column $s$ has $i=rn+s$. It moves to $sR+r$, where $R$ is the number of rows. That is a permutation of positions, and decryption applies the inverse permutation.
+Change the number of letters per turn and watch the result change, while the letters themselves stay the same. The lab fills the last row with X if necessary.
+
+In Python, `text[j::n]` means "start at letter j and take every n-th letter", which is exactly one column.
 
 ```python
 def scramble(text, n):
     return "".join(text[j::n] for j in range(n))
 
-message = "WEAREDISCOVEREDFLEEATONCE"[:24]
-c = scramble(message, 6)
-print(c)  # WIREESEAACDTROFOEVLNDEEC
-print(scramble(c, 4) == message)  # True
+message = "WEAREDISCOVERED"
+c = scramble(message, 5)
+print(c)  # WDVEIEASRRCEEOD
+print(scramble(c, 3) == message)  # True
 ```
 
-### Breaking it
+The last line decrypts. The table had $15/5=3$ rows, so writing the ciphertext in rows of 3 and reading down puts every letter back.
 
-The letter counts are those of ordinary English, so the attacker knows at once that letters were moved and not replaced. Then they try row lengths and look for common pairs such as TH next to each other.
+### How Eve recognises it
 
-### Combining both ideas
+She counts letters, as always. This time E is really the most common letter and T the second, just as in normal English. Nothing was replaced, so the letters must have been moved. Then she tries row lengths, 2, 3, 4 and so on, until words appear. There are only a few to try.
 
-Substitution hides which letter it is. Transposition spreads it around. Each one alone is weak, but alternating them many times is strong. German field ciphers of the First World War combined them once. AES does so in ten rounds, using a computer's patience: its SubBytes step substitutes and its ShiftRows and MixColumns steps spread.
+### Two weak ideas make a strong one
+
+Replacing letters hides *which* letter it is, but leaves patterns in place. Moving letters breaks up the patterns, but leaves the letters visible. Each one covers the other's weakness. What if you do both, and then both again, and again?
+
+This is precisely how modern encryption works. [AES](#aes), the cipher used by nearly every website, replaces bytes and then moves and mixes them, ten times in a row. After ten rounds nobody can find a trace of the original. You now know its two ingredients.
 
 :::check
-A 30-letter message is written into rows of 6. How many rows are there?
+A message of 30 letters is written in rows of 6. How many rows are there?
 Divide.
-$30/6=5$ rows. Writing the ciphertext in rows of 5 and reading down the columns decrypts it.
+$30/6=5$. Bob decrypts by writing the ciphertext in rows of 5 and reading down the columns.
 5
 
 :::exercise
-A ciphertext contains 13% E and 9% T. Which family of ciphers do you suspect, and why?
-Compare with ordinary English.
-The counts match plain English, so the letters were probably only moved. That points to a transposition. A substitution would show the same percentages attached to other letters.
+Eve intercepts a long unreadable English text. She counts 13% E and 9% T. Which kind of cipher was used, and how does she know?
+Compare these counts with ordinary English.
+The counts are exactly those of ordinary English, so no letter was replaced. The letters were moved, which means a transposition. After a substitution, the 13% would belong to some other letter.
 
 ## Enigma and machine ciphers | enigma | Enigma và máy mã hóa | Established
 
-By the 1920s, motors and wires could apply a new substitution to each letter. The German Enigma did this with rotating wheels. Breaking it helped to start the computer age.
+The Vigenère cipher failed because its keyword repeats after a few letters. A person cannot handle a keyword with thousands of letters by hand. A machine can. In the 1920s, German engineers built one that changed the whole alphabet after every key press. They called it Enigma, and breaking it changed the course of the Second World War.
 
-### How it works
+### A new alphabet for every letter
 
-Pressing a key sends current through three rotors, a reflector and back through the rotors to a lamp. Each rotor is a fixed substitution. Before every letter the right rotor turns one step, and at certain positions it takes its neighbour along. So each letter passes through a different overall substitution, repeating only after $26\cdot25\cdot26=16900$ letters.
+Enigma looks like a typewriter with lamps. You press A and a lamp lights up, say B. You press A again, and now D lights up.
+
+Inside, electricity passes through three wheels called **rotors**. Each rotor has 26 contacts on both sides, connected by crossed wires, so it acts as one shuffled alphabet. A **reflector** at the end sends the current back through the rotors on a different path to the lamps.
 
 ```mermaid
-flowchart LR
-  K["Key pressed"] --> P["Plugboard"] --> R3["Right rotor"] --> R2["Middle rotor"] --> R1["Left rotor"] --> U["Reflector"]
-  U --> Q1["Back through the rotors"] --> P2["Plugboard"] --> L["Lamp lights"]
+flowchart TD
+  K["You press A"] --> R3["Right rotor"] --> R2["Middle rotor"] --> R1["Left rotor"] --> U["Reflector"]
+  U --> Q["Back through the three rotors"] --> L["Lamp B lights up"]
 ```
+
+The important part is the movement. Before each letter, the right rotor turns by one step. From time to time it also moves its neighbour, like the wheels of a mileage counter. So every letter goes through a different shuffled alphabet, and the sequence only repeats after $26\cdot25\cdot26=16900$ letters. No message was that long.
 
 ```lab
 enigma
 ```
 
-The simulation uses rotors I, II and III with reflector B and an empty plugboard. Typing AAAAA from position AAA lights BDZGO, as on the real machine.
+The first line shows what you type, the second which lamps light up. All those A's become different letters. The third line types the result into a machine with the *same* starting position, and the message comes back. The key is the starting position of the rotors, together with some other settings.
 
-### The size of the key
+Real machines also had a plugboard, a panel of cables that swapped pairs of letters. The lab leaves it out. With it, there were about $1.6\cdot10^{20}$ possible settings, roughly $2^{67}$. Nobody could try them all.
 
-With three rotors chosen from five, their starting positions and a plugboard with ten cables, there were about $1.6\cdot10^{20}\approx2^{67}$ settings. Trying them all was impossible then and is expensive even now.
+### How it was broken anyway
 
-### Why it fell anyway
+The codebreakers did what al-Kindi had done. They looked for something that the machine failed to hide.
 
-- **A structural flaw.** Because of the reflector, no letter ever encrypts to itself. Codebreakers slid a guessed phrase along the ciphertext and discarded each position where a letter matched.
-- **Predictable text.** Weather reports began with the same words each day. A guessed plaintext is called a **crib**.
-- **Operator habits.** Some chose keys such as AAA or repeated the message key.
-- **Mathematics and machines.** Marian Rejewski and his Polish colleagues recovered the rotor wiring in 1932 with permutation theory. Alan Turing and Gordon Welchman's Bombe later tested settings by machine.
+- **A flaw in the design.** Because of the reflector, a letter can never become itself. Look at the lab: no A ever lights the lamp A. That small fact helps to rule out wrong guesses.
+- **Predictable messages.** Weather reports arrived every morning and contained the word WETTER, German for weather. A guessed piece of plaintext is called a **crib**.
+- **Lazy operators.** Some chose starting positions such as AAA.
+- **Mathematics and machines.** Marian Rejewski and his colleagues in Poland worked out the wiring of the rotors in 1932. During the war, Alan Turing and Gordon Welchman designed a machine, the Bombe, that tested settings quickly.
 
-The attack never searched the full key space. It went around it. Modern failures look the same: the cipher holds, and the implementation, the randomness or the people do not.
+Here is how the first two work together. Eve guesses that WETTER is hidden somewhere in the ciphertext, and slides the word along:
+
+| Ciphertext | Q | W | E | T | Z | R |
+|---|---|---|---|---|---|---|
+| Guess | W | E | T | T | E | R |
+
+At the fourth place, T would have become T. Enigma cannot do that, so the word is not at this position. She moves on to the next one, without computing anything.
+
+### Why this still matters
+
+Nobody ever tried all $2^{67}$ settings. The machine was beaten through a small design flaw, predictable messages and human habits. Modern systems fail in the same way. The mathematics usually holds, and the attackers come in through a mistake in the software, poor random numbers, or a person.
 
 :::check
-How many starting positions do three rotors with 26 letters each have?
-Each rotor is independent.
-$26^3=17576$.
+How many starting positions do three rotors have, if each can stand on any of 26 letters?
+Each rotor can be chosen independently.
+$26\cdot26\cdot26=17576$.
 17576
 
 :::exercise
-A crib WETTER is placed under the ciphertext part QWETZR. Can this position be right?
-Compare letter by letter: W–Q, E–W, T–E, T–T.
-No. The fourth letter would encrypt T to T, which an Enigma cannot do. The position is excluded without any computation.
+Eve places the crib REGEN, German for rain, under the ciphertext part RTAKO. Can this be the right position?
+Compare the letters one above the other. What can Enigma never do?
+No. The first letter would turn R into R, and a letter never becomes itself. She can rule out this position at once.
 
 ## Bits, bytes, hex and Base64 | bits | Bit, byte, hệ 16 và Base64 | Established
 
-Modern ciphers do not see letters. They see bits. Certificates, keys and hashes will reach you as long strings of hexadecimal or Base64, so it pays to read them comfortably.
+The ciphers so far worked on 26 letters. But Alice's order contains digits, spaces and perhaps a Vietnamese address, and a photo has no letters at all. A computer solves this by turning *everything* into numbers first. From now on, our ciphers work on those numbers. This lesson shows what they look like, so that later you can read a key or a certificate without being frightened by it.
 
-### From text to bits
+### Bits and bytes
 
-A **bit** is 0 or 1. A **byte** is 8 bits, a number from 0 to 255. Text becomes bytes through an agreed table, today nearly always **UTF-8**. The letter A is 65, or $01000001_2$.
+A computer is built from switches that are either off or on. We write them as 0 and 1, and each one is a **bit**. Eight bits together are a **byte**.
+
+To read a byte, use the same idea as with ordinary decimal numbers. In 253, the places stand for hundreds, tens and ones. In a byte, the places stand for 128, 64, 32, 16, 8, 4, 2 and 1. Add up the places that hold a 1:
+
+| 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 |
+|---|---|---|---|---|---|---|---|
+| 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+
+This is $64+1=65$. The largest byte is eight ones, which adds up to 255. So a byte is simply a number from 0 to 255.
+
+### From letters to numbers
+
+Everyone has agreed on a table that gives each character a number. The table in use today is called **UTF-8**. In it, A is 65, B is 66, and the exclamation mark is 33. Characters outside plain English need more than one byte: é takes two, and many emoji take four.
 
 ```lab
 bits
 ```
 
-### Two ways to print bytes
+Type your name, then a letter with an accent, then an emoji. Watch the column with the bytes. A cipher will only ever see that column.
 
-| Notation | Bits per character | Looks like | Where you see it |
-|---|---|---|---|
-| Hexadecimal | 4 | `48 c3 a9 21` | Fingerprints, serial numbers |
-| Base64 | 6 | `SMOpIQ==` | PEM files, email attachments |
+### Writing bytes in a shorter way
 
-**Hexadecimal** uses the digits 0–9 and a–f, two per byte. **Base64** groups 3 bytes into 24 bits and writes them as 4 characters from A–Z, a–z, 0–9, + and /. One or two `=` signs fill the last group. Base64 therefore grows data by a third.
+Long rows of 0 and 1 are hard to read, so people use two shorter spellings.
+
+**Hexadecimal**, or hex, takes four bits at a time. Four bits can form 16 patterns, so we need 16 digits: 0 to 9, and then a, b, c, d, e, f for the values 10 to 15. Two hex digits make one byte. For example, `41` means $4\cdot16+1=65$, the letter A. And `ff` means $15\cdot16+15=255$.
+
+**Base64** takes six bits at a time, which gives 64 patterns, written with the characters A–Z, a–z, 0–9, + and /. Three bytes are 24 bits and become four characters. If the data does not fill the last group, one or two `=` signs are added. Base64 exists because some systems, such as email, were built to carry only text.
+
+The same four bytes, "Hé!", in both spellings:
+
+| Spelling | Result | Where you will see it |
+|---|---|---|
+| Hex | `48 c3 a9 21` | Fingerprints and serial numbers |
+| Base64 | `SMOpIQ==` | Certificate and key files |
 
 ```python
 import base64
 data = "Hé!".encode("utf-8")
 print(data.hex())  # 48c3a921
 print(base64.b64encode(data).decode())  # SMOpIQ==
-print(int("ff", 16), bin(202))  # 255 0b11001010
+print(int("41", 16), int("ff", 16))  # 65 255
 ```
 
-The Base64 body of many certificates starts with `MII`. The initial bytes `30 82` indicate a sequence with two length bytes. The [DER lecture](#der) shows how to read it.
+:::warning Base64 does not protect anything
+It looks like a secret code, but there is no key. Anyone can turn it back. Hex and Base64 are only ways of *writing* data.
 
-### XOR, the workhorse
+### Mixing two bytes: XOR
 
-| $a$ | $b$ | $a\oplus b$ |
+We need one operation that will appear in nearly every modern cipher. With letters, we encrypted by adding a shift and wrapping around at 26. With bits, we do the same on the smallest possible clock, with only the positions 0 and 1. There $1+1=2$ wraps around to 0.
+
+This addition is called **XOR** and written $\oplus$. The result is 1 when the two bits are different and 0 when they are equal.
+
+| First bit | Second bit | XOR |
 |---|---|---|
 | 0 | 0 | 0 |
 | 0 | 1 | 1 |
 | 1 | 0 | 1 |
 | 1 | 1 | 0 |
 
-XOR gives 1 when the bits differ. Work column by column, with no carry. For example, $1010\oplus0110=1100$. Applying 0110 again gives 1010. Each column adds and keeps the remainder after division by two.
+For longer rows, go bit by bit: $1010\oplus0110=1100$. Now do it again with the same second number: $1100\oplus0110=1010$. We are back at the start. **XOR with the same value twice changes nothing.** So if 0110 is the key, the first XOR encrypts and the second decrypts. The next lesson turns this into a cipher.
 
 :::check
-Which decimal number is the byte 2f?
-Two hex digits: the first counts sixteens.
+Which decimal number is the byte 2f in hex? Remember that f is 15.
+The first digit counts sixteens.
 $2\cdot16+15=47$.
 47
 
 :::exercise
-A 32-byte key is written in hex and in Base64. How long is each string?
-Hex uses 2 characters per byte. Base64 uses 4 characters for each started group of 3 bytes.
-Hex gives 64 characters. For Base64, 32 bytes form 11 groups, so 44 characters, the last being one `=` sign.
+A key has 32 bytes. How many characters does it have when written in hex, and how many in Base64?
+Hex needs 2 characters for each byte. Base64 needs 4 characters for each group of 3 bytes, and a group that is not full still takes 4.
+Hex takes $2\cdot32=64$ characters. For Base64, 32 bytes make 10 full groups and one group of 2 bytes, so 11 groups and $4\cdot11=44$ characters. The last one is a single `=` sign.
 
 ## The one-time pad | onetimepad | Sổ khóa dùng một lần | Proved here
 
-One cipher is provably unbreakable. Its price is so high that most of modern cryptography is an attempt to avoid paying it.
+The Vigenère cipher broke because its key repeats. We asked what happens when the key is as long as the message, completely random, and never used again. The answer is remarkable. This cipher cannot be broken, not even by someone with unlimited time and unlimited computers. In this lesson you will see why, and also why hardly anybody uses it.
 
-### The scheme
+### How it works
 
-Choose a random key $k$ as long as the message, use it once and destroy it. On bits,
+Alice and Bob meet once and each take a copy of the same long list of random bits. This list is the **pad**. Later, Alice encrypts by XOR with the next unused piece of the pad, and Bob does the same to decrypt:
 
-$$c=m\oplus k,\qquad m=c\oplus k.$$
+| Step | Bits |
+|---|---|
+| Message | 1101 |
+| Pad | 0110 |
+| Ciphertext, message ⊕ pad | 1011 |
+| Decrypted, ciphertext ⊕ pad | 1101 |
 
-Here $\oplus$ is XOR: 0 if two bits agree and 1 if they differ. Decryption works because $k\oplus k=0$.
+Then both destroy the piece they used. In symbols, $c=m\oplus k$ and $m=c\oplus k$.
+
+### Why trying every key does not help
+
+Suppose Eve sees the ciphertext of a three-letter answer. She has a computer that can try every possible pad. What does she get?
+
+With one pad, the text decrypts to YES. With another, it becomes NOT. With others, WHY, CAT, or XQZ. *Every* three-letter text appears exactly once, because for every text there is exactly one pad that produces it. All pads are equally likely. So nothing tells her which result is the real one. With the Caesar cipher, only one attempt made sense. Here, all sensible answers show up, and she knows no more than before.
 
 :::definition Perfect secrecy
-A cipher has **perfect secrecy** if seeing the ciphertext does not change the probability of any message: $\Pr[M=m\mid C=c]=\Pr[M=m]$.
+A cipher has **perfect secrecy** if seeing the ciphertext does not make any message more likely or less likely than it was before.
 
 :::theorem Shannon, 1949
 The one-time pad has perfect secrecy.
 
 :::proof
-Let messages have $n$ bits. For any $m$ and $c$ exactly one key gives $c$, namely $k=m\oplus c$. So $\Pr[C=c\mid M=m]=2^{-n}$ for every $m$. Averaging over the messages gives $\Pr[C=c]=2^{-n}$ too. By Bayes' rule $\Pr[M=m\mid C=c]=\frac{2^{-n}\Pr[M=m]}{2^{-n}}=\Pr[M=m]$.
-
-The attacker can try every key, and gets every possible message, with no hint which is right. No computer, quantum or otherwise, changes that.
+Take any message $m$ and any ciphertext $c$ with $n$ bits. Exactly one pad turns $m$ into $c$, namely $k=m\oplus c$. A random pad has that value with probability $2^{-n}$, meaning one chance in $2^n$. This number is the same for every message $m$. So the ciphertext that Eve sees would have appeared equally often whatever Alice wrote, and it gives no hint about which message it was.
 
 ### The price
 
-Shannon also proved that perfect secrecy needs at least as many keys as messages. To send a gigabyte you must first share a gigabyte of key in secret.
+Shannon also proved that there is no cheaper way: perfect secrecy always needs a key at least as long as the message. To send one gigabyte, Alice must first hand Bob one gigabyte of random bits in secret. But if she can hand him a gigabyte in secret, she could have handed him the message.
 
-### Never reuse the pad
+Alice has never even met Bob, whose shop she found five minutes ago. So for the café the one-time pad is useless. Most of modern cryptography is the search for something almost as good, with a key of only 16 or 32 bytes.
 
-If two messages use the same key, then $c_1\oplus c_2=m_1\oplus m_2$. The key is gone.
+### What happens if you use it twice
+
+"One-time" is not a suggestion. Suppose Alice is lazy and encrypts two messages with the same pad. Eve computes the XOR of the two ciphertexts. The pad appears twice in that sum, and the same thing twice cancels out:
+
+$$c_1\oplus c_2=(m_1\oplus k)\oplus(m_2\oplus k)=m_1\oplus m_2$$
+
+The key is gone. Eve now has the two messages mixed with each other, and this can be untangled by guessing common words.
 
 ```lab
 otp
 ```
 
-Soviet agents reused pads in the 1940s, and the American Venona project read thousands of their messages. The same mistake returns today as **nonce reuse** in [stream ciphers](#streams).
+Compare the last two rows of the lab. With the same pad, they are equal, so Eve can compute the mix of the messages without knowing the pad. Now choose "a fresh pad": the rows have nothing in common.
 
-### Secrecy is not integrity
+In the 1940s, Soviet services reused some of their pads. American codebreakers noticed and managed to read parts of thousands of messages. Today's programs still make the same mistake, under the name "nonce reuse", which you will meet in [Stream ciphers](#streams).
 
-An attacker who knows that the fifth byte of the message is `1` can turn it into `9` without knowing the key.
+### Perfectly secret, and still not safe
+
+One more surprise. Eve cannot read the message, but suppose she *knows* its layout: the bank's payment orders always say `PAY`, a space, and the amount. She wants to change 100 into 900. The digit 1 is the fifth character. She flips exactly those bits that distinguish `1` from `9` and leaves the rest alone.
 
 ```python
 key = bytes.fromhex("8f1d3a77c2e94b06d15e")
 c = bytes(m ^ k for m, k in zip(b"PAY 100 US", key))
 forged = bytearray(c)
-forged[4] ^= ord("1") ^ ord("9")
+forged[4] ^= ord("1") ^ ord("9")  # counting starts at 0, so 4 is the fifth byte
 print(bytes(x ^ k for x, k in zip(forged, key)))  # b'PAY 900 US'
 ```
 
-Perfect secrecy did not help at all. Integrity needs its own tool, the [MAC](#macs).
+The bank decrypts and reads 900. Eve never learned the key and never read the message. The cipher did its job perfectly, which was to keep a secret. Noticing changes is a different job, called integrity in the [first lesson of this stage](#start), and it needs a different tool, the [message authentication code](#macs).
+
+### What to remember
+
+- A random key, as long as the message and used once, gives perfect secrecy.
+- Delivering such a key is the problem. Reusing it destroys everything.
+- Secrecy does not protect against changes.
 
 :::check
-The ciphertext bits are 1011 and the key bits are 0110. What is the message?
-XOR bit by bit.
+The ciphertext is 1011 and the pad is 0110. What is the message?
+XOR the two, bit by bit.
 $1011\oplus0110=1101$.
 1101
 
 :::exercise
-Someone generates the pad with a program that starts from a 32-bit number. Is this still a one-time pad?
-Count the possible keys.
-No. There are only $2^{32}$ possible pads. An attacker tries all of them in minutes and recognises the one that yields sensible text. The proof needs a truly random key as long as the message. What you have instead is a stream cipher with a very short key.
+A program creates the pad with a formula that starts from a secret number with 32 bits. The pad looks random and is as long as the message. Is this still a one-time pad?
+How many different pads can the program produce?
+No. There are only $2^{32}$, about four billion, starting numbers, so there are only that many pads. Eve can try all of them, and most give nonsense, so the right one stands out. What we have is a [stream cipher](#streams) with a key that is far too short. A real pad needs true randomness for every bit.

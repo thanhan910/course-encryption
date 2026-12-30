@@ -45,6 +45,18 @@ Lectures are Markdown files in `lectures/`. Each lecture starts with one line:
 
 Level is `Established`, `Proved here`, `Standard`, `Current` or `Open question`. Use `Current` for facts that change, such as certificate lifetimes, and update the check date when you verify them again.
 
+### How a lecture teaches
+
+Write for someone who has read only the earlier lectures.
+
+1. Open with a problem the reader can picture. Most come from one story: Alice buys a book from Bob's shop on café Wi-Fi that Eve controls.
+2. Work the problem by hand with small numbers and show every step.
+3. Only then name the idea, define it and introduce its symbol. Say how to read the symbol aloud.
+4. Before or after each experiment, say what to change and what to look for.
+5. Explain why it works, first in words, then in a short proof if one helps.
+6. Do not use a term before it is explained. If a later topic must be mentioned, say in plain words what it is and link to it.
+7. Many people read on a phone. Prefer tables with at most three text columns, `flowchart TD` diagrams and one short formula per line.
+
 Interactive experiments are in `src/labs.js`, with their Vietnamese text in `src/labs.vi.js`. The cryptography they use is in `src/crypto.js`.
 
 The course exists in English (`lectures/`) and Vietnamese (`lectures/vi/`, same file names and ids). The EN/VI switch changes both the interface and the lectures. When you change one edition, change the other. The tests compare their formulas, experiments, diagrams and callouts.
