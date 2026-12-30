@@ -1,259 +1,360 @@
-# 14. Việc cần làm ngay | Tháng 12/2026, chứng chỉ hậu lượng tử, chuyển đổi, và bảng quyết định
+# 14. Việc cần làm ngay | Tin tức tháng 12 năm 2026, một kế hoạch theo đúng thứ tự, và một ca cuối cùng cần đến cả khóa học
 
 ## Tháng 12/2026: điều gì đã thay đổi | december | December 2026: what changed | Current
 
-Chính sách trình duyệt thay đổi. Danh mục của bạn ghi “ECDSA, 256 bit”. Cần thay chứng chỉ lá, thay chuỗi hay cả hai? Hãy đọc đúng phạm vi áp dụng trước.
+Đầu tháng 12 năm 2026, mật mã bỗng xuất hiện trên tin tức đại chúng. Nếu chỉ đọc tiêu đề, bạn có thể tưởng rằng mọi ổ khóa trên internet đều đã mở. Bài này sắp xếp lại: điều gì đã biết, điều gì chưa biết, và chính bạn nên kiểm tra gì.
 
-### Xác định phạm vi
+### Điều đã biết
 
-Trong [thông báo tháng 12](https://blog.google/security/keeping-https-connections-safe-in-chrome/), Google cho biết Chrome dự định ngừng tin **khóa CA** ECDSA P-256 từ ngày 15 tháng 3 năm 2027 với các chuỗi dẫn đến chứng chỉ gốc thuộc Chrome Root Store. Đọc lại thông báo trước khi hành động. Các chương trình khác có chính sách riêng, chẳng hạn [Microsoft](https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md) và [Apple](https://github.com/apple/apple-root-program/blob/main/policy.md).
-
-| Bằng chứng | Quyết định theo chính sách Chrome này |
+| Ngày | Chuyện gì đã xảy ra |
 |---|---|
-| Chỉ chứng chỉ lá dùng P-256 | Ngoài phạm vi hạn chế khóa CA. Google vẫn khuyến nghị thay khóa lá |
-| CA trung gian hoặc gốc trong đường dẫn công cộng dùng P-256 | Làm việc với CA hoặc nhà cung cấp dịch vụ để có đường dẫn thay thế và thử trước hạn |
-| Thiết bị được quản lý dùng CA gốc riêng cài cục bộ | Kiểm tra chính sách tổ chức riêng. Thông báo này áp dụng cho đường dẫn thuộc Chrome Root Store |
+| 2 tháng 12 | Cơ quan NSA của Mỹ kêu gọi chuyển nhanh hơn nhiều sang [các phương pháp hậu lượng tử](#mlkem) |
+| 3 tháng 12 | NIST thông báo các phương pháp cũ sẽ bị cho ngừng sớm hơn dự kiến, nhưng chưa nêu ngày |
+| 5 tháng 12 | [OpenAI và Anthropic](https://openai.com/index/joint-statement-recent-advances-cryptography/) cho biết các nhà nghiên cứu của mình, độc lập với nhau, đã tìm ra điểm yếu trong một phần mật mã bảo vệ internet |
+| Tháng 12 | [Google](https://blog.google/security/keeping-https-connections-safe-in-chrome/) cho biết Chrome dự định ngừng tin một số khóa P-256 từ ngày 15 tháng 3 năm 2027 |
 
-### Đọc đúng khóa trên đúng chứng chỉ
+### Điều chưa biết
 
-Chỉ độ dài khóa chưa đủ để biết đường cong. Thuật toán chữ ký cho biết **bên cấp** đã ký như thế nào. Kiểm tra khóa công khai của chủ thể trên từng chứng chỉ trong đường dẫn mà trình duyệt đích thực sự dựng, kể cả mốc tin cậy. Danh sách máy chủ gửi có thể thiếu chứng chỉ gốc hoặc khác đường dẫn đó. Xuất một chứng chỉ CA dưới dạng PEM và xem cục bộ.
+**Phương pháp nào bị ảnh hưởng.** Hai công ty không nêu tên, và họ không công bố cách tấn công. Đó là chuyện bình thường: người ta thay ổ khóa trước, rồi mới mô tả điểm yếu. Họ có nói rằng các tiêu chuẩn hậu lượng tử mới của NIST không mắc những điểm yếu này.
+
+Nhiều bài báo nghi ngờ [đường cong elliptic](#curve-crypto) 256 bit. Đó là phỏng đoán, suy ra từ việc các cơ quan không còn khuyên dùng những phương pháp nào. Chưa có nguồn chính thức nào xác nhận. Các cơ quan Mỹ cũng viết rằng không có mối nguy tức thời và lan rộng.
+
+Vậy đừng hoảng, nhưng hãy lên kế hoạch. Lời khuyên trước khi có tin này cũng như vậy, chỉ là thời gian đã ngắn lại.
+
+### Chrome thật sự thay đổi điều gì
+
+Giả sử Bob đọc được: "Chrome ngừng tin P-256." Khóa của cửa hàng Bob là khóa P-256. Đến tháng 3, cửa hàng có biến mất không?
+
+Không phải vì chuyện đó. Hãy nhớ lại [chuỗi](#chains): gốc ký cho trung gian, trung gian ký cho chứng chỉ của Bob. Thay đổi của Chrome nhắm vào khóa của **các tổ chức cấp chứng chỉ**, tức là hai tầng trên.
+
+```mermaid
+flowchart TD
+  R["Gốc<br/>khóa P-256? bị ảnh hưởng"] --> I["Trung gian<br/>khóa P-256? bị ảnh hưởng"]
+  I --> L["Chứng chỉ của Bob<br/>khóa P-256? quy định này không đụng tới"]
+```
+
+| Khóa P-256 nằm ở đâu? | Bob nên làm gì? |
+|---|---|
+| Chỉ trong chứng chỉ của chính Bob | Quy định này không đặt hạn chót. Google vẫn khuyên đổi khóa ở lần gia hạn tới |
+| Trong chứng chỉ trung gian hoặc gốc | Lấy một chứng chỉ có chuỗi khác trước ngày 15 tháng 3 năm 2027 |
+| Trong một [CA riêng](#ownca) của công ty | Không bị quy định này chặn. Dù vậy vẫn nên lên kế hoạch thay đổi |
+
+Các công ty khác có danh sách và quy định riêng, ví dụ [Microsoft](https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md) và [Apple](https://github.com/apple/apple-root-program/blob/main/policy.md).
+
+### Tự kiểm tra
+
+Trong trình duyệt, hãy bấm đến chỗ xem chứng chỉ như bạn đã làm ở [bài đầu tiên về chứng chỉ](#certificate). Mở chứng chỉ của *bên cấp*, không phải của chính trang web, rồi lưu thành tệp `issuer.pem`. Sau đó:
 
 ```bash
 openssl x509 -in issuer.pem -noout -subject -issuer -text
 ```
 
-Tìm **Subject Public Key Info**. Với khóa EC, xem tên đường cong. OpenSSL có thể in `prime256v1` hoặc `NIST CURVE: P-256`. Ghi vai trò, đường cong, bên cấp và dấu vân tay SHA-256 của chứng chỉ. Đối chiếu chuỗi mới sau khi [gia hạn](#renewal).
+Tìm dòng **Subject Public Key Info**. Bên dưới là loại khóa. `prime256v1` và `NIST CURVE: P-256` là hai tên của cùng một đường cong.
 
-### Tách riêng các mốc thời gian
+:::warning Hai dòng dễ nhầm
+`Signature Algorithm` cho biết tổ chức *ở trên* đã ký chứng chỉ này bằng cách nào. Nó không nói gì về khóa *bên trong*. Với câu hỏi này, chỉ `Subject Public Key Info` mới tính.
 
-[Mục 6.3.2 của quy định TLS do CA/Browser Forum ban hành](https://cabforum.org/working-groups/server/baseline-requirements/requirements/) cũng thay đổi một giới hạn khác vào ngày 15 tháng 3 năm 2027. Thời hạn tối đa của chứng chỉ TLS thuê bao được tin cậy công khai cấp mới giảm từ 200 xuống 100 ngày, rồi còn 47 ngày từ 15 tháng 3 năm 2029. Đây là mức trần. Nếu chứng chỉ có hạn 90 ngày và được gia hạn sau hai phần ba thời hạn, chu kỳ là $90\cdot2/3=60$ ngày.
+### Một mốc thứ hai vào cùng ngày
+
+Ngày 15 tháng 3 năm 2027 còn một điều khác thay đổi, rất dễ nhầm với điều trên. Từ hôm đó, chứng chỉ mới cho trang web công cộng chỉ được sống nhiều nhất 100 ngày, thay vì 200 như trước. Từ ngày 15 tháng 3 năm 2029 sẽ là 47 ngày. Điều này nằm trong [quy định của CA/Browser Forum](https://cabforum.org/working-groups/server/baseline-requirements/requirements/).
+
+Với Bob, điều đó nghĩa là gì? Nếu chứng chỉ sống 90 ngày và Bob gia hạn sau hai phần ba thời gian, thì khoảng cách giữa hai lần gia hạn là
+
+$$90\cdot\frac23=60\ \text{ngày}.$$
+
+Không ai làm tay việc đó mà không sót. Vì vậy [gia hạn tự động](#renewal) không còn là thứ xa xỉ nữa.
 
 :::check
-Chỉ chứng chỉ lá dùng P-256. Riêng quy định về khóa CA này có buộc Chrome từ chối đường dẫn không? Trả lời có hoặc không.
-Chứng chỉ nào chứa khóa đó?
-Không. Kiểm tra riêng khóa trung gian và khóa gốc. Mọi phép xác minh thông thường vẫn áp dụng.
+Chỉ chứng chỉ của chính Bob có khóa P-256. Trung gian và gốc có khóa RSA. Riêng quy định mới của Chrome có làm cửa hàng không truy cập được không? Trả lời có hoặc không.
+Quy định nói về khóa của ai?
+Không. Nó nhắm vào khóa của các tổ chức cấp chứng chỉ. Dù vậy, Bob nên đổi khóa ở lần gia hạn tới.
 không|khong|no
 
 :::exercise
-Nhà cung cấp cấp lại chứng chỉ lá với khóa P-384 nhưng vẫn dùng CA trung gian P-256. Thế đã đủ chưa?
-So sánh đường dẫn cấp cũ và mới.
-Chưa. Khóa CA bị ảnh hưởng vẫn còn đó. Yêu cầu chuỗi khác rồi kiểm tra đường dẫn trên các máy khách cần hỗ trợ. Ghi riêng hạn áp dụng chính sách trình duyệt và lịch gia hạn.
+Bob xin chứng chỉ mới và lần này dùng khóa P-384. Bob thở phào. Nhưng chứng chỉ trung gian đã ký nó vẫn có khóa P-256. Chuyện đã xong chưa?
+Hãy vẽ chuỗi ra và ghi loại khóa vào từng tầng.
+Chưa. Bob đã đổi khóa ở dưới cùng, mà đó không phải là vấn đề. Khóa bị ảnh hưởng nằm ở trung gian, và nó không thuộc về Bob. Bob phải xin CA một chứng chỉ từ chuỗi khác, hoặc chuyển sang CA khác.
 
 ## Chứng chỉ hậu lượng tử | pqcerts | Post-quantum certificates | Current
 
-Máy khách có thể thương lượng trao đổi khóa lai trong khi dùng chứng chỉ cổ điển. Hãy theo dõi hai khả năng riêng biệt. Kích thước chứng chỉ là một lý do khiến tiến độ khác nhau.
+[Phép trao đổi khóa](#mlkem) đã được bảo vệ trước máy tính lượng tử trong nhiều trình duyệt. Chứng chỉ thì chưa. Vì sao việc này lâu hơn nhiều đến thế? Câu trả lời thực tế đến bất ngờ: chúng sẽ trở nên quá nặng.
 
-### Vấn đề
+### Hãy cùng đếm
 
-Một cuộc bắt tay TLS điển hình chở khoảng 5 chữ ký và 2 khóa công khai. Với ECDSA P-256, đó là dưới 1 KB. Với ML-DSA-44, đó là
+Alice mở cửa hàng của Bob. Máy chủ gửi cho Alice những gì trước khi hình ảnh đầu tiên hiện ra? Hãy đi qua [cuộc trò chuyện TLS](#tls) và chỉ đếm chữ ký và khóa công khai:
 
-$$5\cdot2420+2\cdot1312=14724\ \text{byte}.$$
+- Chứng chỉ của Bob: một khóa và một chữ ký.
+- Chứng chỉ trung gian: một khóa và một chữ ký.
+- Hai [biên nhận nhật ký](#revocation): hai chữ ký.
+- Bằng chứng rằng Bob thật sự có khóa riêng: một chữ ký.
 
-### Hai con đường
+Vậy là 5 chữ ký và 2 khóa. Với đường cong elliptic, mỗi thứ khoảng 64 byte, nên tổng cộng chưa đến nửa kilobyte. Với phiên bản nhỏ nhất của [ML-DSA](#mldsa), một chữ ký dài 2.420 byte và một khóa dài 1.312 byte:
 
-| | X.509 với ML-DSA | Merkle Tree Certificates (MTC) |
-|---|---|---|
-| Ý tưởng | Cùng cấu trúc, thuật toán mới (RFC 9881) | CA ký gốc của một cây chứa rất nhiều chứng chỉ. Máy chủ gửi một chứng minh |
-| Kích thước khi bắt tay | Nhiều kilobyte | Dưới 1 KB cho chứng minh, nếu trình duyệt đã biết đầu cây |
-| Minh bạch | Nhật ký riêng | Có sẵn bên trong: thứ không có trong cây thì không hợp lệ |
-| Ở đâu | PKI riêng, thiết bị, mã nguồn | Web công cộng |
+$$5\cdot2420+2\cdot1312=14724\ \text{byte}$$
 
-[Cây Merkle](#hashsignatures) tiết kiệm số byte. Một chữ ký bao trùm hàng triệu chứng chỉ. Chứng minh cho $2^{22}$ chứng chỉ cần 22 giá trị băm dài 32 byte, tức 704 byte.
+Đó là gấp khoảng ba mươi lần, với mỗi kết nối mới. Lúc bắt đầu kết nối, máy chủ chỉ được gửi khoảng 14 kilobyte. Sau đó nó phải chờ trả lời. Trên điện thoại sóng yếu, Alice cảm nhận được sự chờ đợi này.
+
+### Cách một: chỉ thay phương pháp
+
+Ta lấy [chứng chỉ như bạn đã biết](#xfields) rồi đặt vào đó một khóa ML-DSA và một chữ ký ML-DSA. [RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html) mô tả cách làm. Bạn đã [tự làm một cái](#mldsa) bằng OpenSSL.
+
+Nó lớn, nhưng nhiều khi chẳng sao cả: trong nội bộ công ty, giữa các máy trong nhà máy, hoặc với phần mềm được ký. Một bản cập nhật cỡ megabyte không để ý đến vài kilobyte.
+
+### Cách hai: một chữ ký cho hàng triệu chứng chỉ
+
+Cho web công cộng, người ta nghĩ ra thứ khéo hơn. Hãy tưởng tượng một giáo viên phải đóng dấu 1.000 bản học bạ. Thay vào đó, giáo viên ghi dấu vân tay của mọi học bạ, gộp chúng trong một [cây băm](#hashsignatures) và chỉ đóng dấu giá trị trên cùng. Ai có một bản học bạ thì đưa ra đường đi từ nó lên đỉnh.
+
+**Chứng chỉ cây Merkle** hoạt động như vậy. CA đặt hàng triệu chứng chỉ vào một cây và chỉ ký phần đỉnh. Trình duyệt tải các đỉnh này ở chế độ nền, từ lâu trước khi Alice mở trang. Khi đó máy chủ chỉ cần gửi đường đi lên.
 
 ```mermaid
 flowchart TD
-  CA["CA ký một đầu cây"] --> T["Cây có hàng triệu chứng chỉ"]
-  T -->|"chứng minh: khoảng 22 giá trị băm"| S["Máy chủ"]
-  CA -->|"các đầu cây, tải sẵn trong nền"| B["Trình duyệt"]
-  S -->|"chứng chỉ và chứng minh"| B
+  CA["CA ký đỉnh của cây"] --> B["Trình duyệt: đã biết đỉnh"]
+  CA --> S["Máy chủ của Bob: nhận đường đi lên"]
+  S -->|"chứng chỉ và đường đi lên"| B
 ```
 
-:::claim Tình trạng tháng 12 năm 2026
-[RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html) quy định ML-DSA trong X.509. Một định dạng đã công bố chưa bảo đảm trình duyệt tin cậy. Kiểm tra riêng việc cấp, hỗ trợ phía máy khách, chính sách tin cậy và kích thước bắt tay. Đánh giá phương án Merkle Tree Certificates theo kế hoạch triển khai của từng máy khách.
+Đường này dài bao nhiêu? Trong một cây có $2^{22}$ lá, khoảng 4 triệu, có 22 láng giềng, mỗi cái 32 byte:
 
-### Bạn làm được gì hôm nay
+$$22\cdot32=704\ \text{byte}$$
 
-- **Tự động hóa việc gia hạn.** Kiểm tra xem CA, máy khách ACME, kho khóa và các máy khách xác minh có hỗ trợ cấu hình dự kiến không. Gia hạn thành công chưa cho biết thuật toán nào được dùng.
-- **Thử nghiệm nội bộ.** Lập một CA thử nghiệm với ML-DSA bằng OpenSSL 3.5 và đo xem cái gì hỏng: thiết bị cũ, mô-đun phần cứng, các trường có độ dài cố định.
-- **Lập kế hoạch thay CA gốc.** Thử phân phối mốc tin cậy mới trước khi loại mốc cũ. Tính cả các thiết bị hiếm khi kết nối.
+Một chữ ký lớn đã trở thành chưa đến một kilobyte.
+
+:::claim Tình hình tháng 12 năm 2026
+Các cuộc thử nghiệm đang diễn ra. Google viết rằng Chrome sẽ hỗ trợ chứng chỉ cây Merkle, và những tổ chức đầu tiên sẽ cung cấp chúng vào đầu năm 2027. Cho đến lúc đó, không trang web nào phải làm gì cho việc này. Chứng chỉ thường với ML-DSA thì trình duyệt không chấp nhận.
+
+### Những gì Bob làm được ngay
+
+1. **Gia hạn tự động.** Ai đổi được chứng chỉ hai tháng một lần mà không tốn công thì cũng đổi được phương pháp mà không tốn công.
+2. **Tập thử.** Với [CA của riêng bạn](#ownca) và ML-DSA, bạn thấy được thứ gì sẽ hỏng: một thiết bị cũ, một ô trong cơ sở dữ liệu quá ngắn.
+3. **Nghĩ đến các gốc.** Những thiết bị hiếm khi lên mạng cần có gốc mới *trước khi* gốc cũ bị tắt.
 
 :::check
-Một chứng minh Merkle cho $2^{20}$ chứng chỉ với giá trị băm 32 byte dài bao nhiêu byte?
-20 giá trị băm.
-$20\cdot32=640$.
+Một cây băm có $2^{20}$ chứng chỉ. Mỗi giá trị băm dài 32 byte. Đường đi lên đỉnh dài bao nhiêu byte?
+Mỗi tầng một láng giềng, vậy là 20.
+$20\cdot32=640$ byte.
 640
 
 :::exercise
-Vì sao có thể chấp nhận việc chứng chỉ máy chủ chuyển sang hậu lượng tử muộn hơn trao đổi khóa?
-So sánh các cuộc tấn công.
-Lưu lượng đã ghi lại có thể bị giải mã về sau, nên trao đổi khóa phải sẵn sàng trước khi máy tính lượng tử xuất hiện. Chứng chỉ được kiểm tra ngay lúc kết nối. Giả mạo nó chỉ có ích khi cỗ máy thực sự tồn tại. Nhưng “muộn hơn” vẫn phải là trước ngày đó, và việc thay chứng chỉ gốc và thiết bị mất nhiều năm.
+Vì sao chứng chỉ đến sau trao đổi khóa lại chấp nhận được?
+Khi có máy tính lượng tử, Eve làm được gì với một bản ghi từ hôm nay?
+Eve giải mã được bản ghi nếu phép trao đổi khóa là loại cũ. Vậy thứ đó phải được bảo vệ *trước khi* có máy tính lượng tử. Với chứng chỉ thì không có gì để làm lại về sau: Alice kiểm tra nó ngay bây giờ, lúc kết nối. Một bản giả mạo mười năm sau không thay đổi được hôm nay. Nhưng "sau" không được thành "quá muộn", vì thay gốc và thay thiết bị mất nhiều năm.
 
 ## Kế hoạch chuyển đổi | migration | A migration plan | Current
 
-Kế hoạch này dùng được cho một công ty và, ở dạng rút gọn, cho một máy chủ cá nhân. Nó bắt đầu từ việc đem lại nhiều sự bảo vệ nhất với ít công sức nhất.
+Bạn muốn chuyển nhà. Bạn không bắt đầu bằng việc khiêng thùng đầu tiên ra cửa. Trước hết bạn đi qua các phòng và xem có những gì. Đổi mật mã của một công ty, hoặc của máy chủ nhỏ của chính bạn, cũng như vậy.
 
 ### Thứ tự
 
 ```mermaid
 flowchart TD
-  A["1. Kiểm kê: mật mã nào nằm ở đâu?"] --> B["2. Cập nhật: TLS 1.3, thư viện mới"]
-  B --> C["3. Trao đổi khóa lai ở mọi nơi"]
+  A["1. Lập danh sách"] --> B["2. Cập nhật mọi thứ"]
+  B --> C["3. Đổi phép trao đổi khóa"]
   C --> D["4. Tự động hóa chứng chỉ"]
-  D --> E["5. Chữ ký sống lâu: firmware, chứng chỉ gốc, kho lưu trữ"]
-  E --> F["6. Chứng chỉ và phần còn lại, khi có tiêu chuẩn"]
+  D --> E["5. Chữ ký dùng lâu năm"]
+  E --> F["6. Phần còn lại"]
 ```
 
-**1. Kiểm kê.** Bạn không thay được thứ mình không biết. Với mỗi hệ thống hãy ghi: thuật toán, độ dài khóa, khóa nằm ở đâu, ai chịu trách nhiệm, dữ liệu phải giữ bí mật bao lâu. Danh sách mà máy đọc được gọi là **CBOM**.
+Vì sao theo thứ tự này? Trên cùng là việc bảo vệ được nhiều nhất mà tốn ít công nhất.
 
-**2. Cập nhật.** OpenSSL từ 3.5 trở lên có ML-KEM, ML-DSA và SLH-DSA. OpenSSH 10 mặc định dùng trao đổi khóa lai.
+**1. Lập danh sách.** Những chương trình nào mã hóa hoặc ký thứ gì đó? Với mỗi chương trình, hãy ghi: phương pháp, độ dài khóa, khóa nằm ở đâu, ai chịu trách nhiệm, dữ liệu phải giữ bí mật bao lâu. Trong công ty, một danh sách như vậy ở dạng máy đọc được gọi là **CBOM**, bảng kê linh kiện mật mã.
 
-**3. Trao đổi khóa lai.** Thử cấu hình này với nginx và thư viện TLS tương thích. Xác nhận nhóm đã thương lượng ở hai đầu. Phương án dự phòng cổ điển giữ kết nối cho máy khách cũ nhưng không cung cấp bảo vệ lai cho chúng.
+**2. Cập nhật mọi thứ.** Phiên bản mới thường mang theo phương pháp mới. OpenSSL có ML-KEM, ML-DSA và SLH-DSA từ phiên bản 3.5. OpenSSH tự dùng phép trao đổi khóa lai từ phiên bản 10.
+
+**3. Đổi phép trao đổi khóa.** Việc này chặn chuyện Eve [thu thập để dành](#threat). Với máy chủ web nginx, chỉ cần hai dòng:
 
 ```nginx
 ssl_protocols TLSv1.3 TLSv1.2;
 ssl_ecdh_curve X25519MLKEM768:secp384r1:X25519;
 ```
 
-**4. Tự động hóa.** Diễn tập [gia hạn](#renewal) trước khi giới hạn 47 ngày cho TLS công cộng dự kiến áp dụng vào tháng 3 năm 2029.
+Dòng thứ hai là một danh sách ưu tiên. Đứng đầu là hỗn hợp cũ và mới. Nếu trình duyệt của khách không biết nó, hai bên lấy cái tiếp theo. Vậy không ai bị khóa ngoài cửa, nhưng người khách đó cũng không có lớp bảo vệ mới. Cách này cần một bản nginx được dựng với OpenSSL 3.5 trở lên. Hãy thử trên một máy chủ thử nghiệm trước.
 
-**5. Chữ ký dài hạn.** Lập phương án cập nhật khóa xác minh trong suốt vòng đời thiết bị. Các hệ có trạng thái như LMS và XMSS đòi hỏi quản lý chặt trạng thái ký khi sao lưu và chuyển đổi dự phòng.
+**4. Tự động hóa chứng chỉ.** Tốt nhất là xong từ lâu trước mốc [47 ngày](#december) của tháng 3 năm 2029.
 
-**6. Phần còn lại.** Hãy hỏi nhà cung cấp về ngày cụ thể, bằng văn bản.
+**5. Chữ ký dùng lâu năm.** Chiếc ô tô, vệ tinh, công tơ điện: chúng nhận khóa mới bằng cách nào khi khóa cũ không còn dùng được? Ai làm những thiết bị như vậy phải tính sẵn đường đó ngay hôm nay.
 
-### Xếp ưu tiên bằng con số
+**6. Phần còn lại.** Nhiều thứ nằm trong các chương trình bạn đã mua. Hãy hỏi nhà sản xuất một ngày cụ thể, bằng văn bản.
 
-Dùng quy tắc Mosca và tính $x+y-z$ cho mỗi hệ thống, với một ước tính thận trọng cho $z$. Bắt đầu từ các giá trị lớn nhất.
+### Việc nào trước? Hãy tính
+
+Ở bước 1 có khi đã gom được 200 hệ thống. Bạn không làm hết cùng lúc được. [Quy tắc của Mosca](#threat) giúp ích: $x$ năm dữ liệu phải giữ bí mật, cộng $y$ năm để chuyển đổi, trừ $z$ năm cho đến khi có máy tính lượng tử. Kết quả càng lớn thì càng gấp.
+
+Lấy kho lưu trữ của một bệnh viện. Hồ sơ phải giữ bí mật 30 năm, chuyển đổi mất 5 năm, và ta thận trọng giả định còn 8 năm nữa là có máy tính lượng tử: $30+5-8=27$. Trễ 27 năm! Một cửa hàng trên mạng với $x=1$ và $y=1$: $1+1-8=-6$. Vẫn còn thời gian.
 
 ```python
 systems = {"patient VPN": (25, 3), "web shop": (1, 1), "archive": (30, 5), "chat": (5, 2)}
-z = 8  # cautious guess for the year of a break, counted from now
+z = 8  # a cautious guess: years until a quantum computer
 late = sorted(((x + y - z, name) for name, (x, y) in systems.items()), reverse=True)
 print(late)  # [(27, 'archive'), (20, 'patient VPN'), (-1, 'chat'), (-6, 'web shop')]
 ```
 
-### Linh hoạt mật mã
+### Quan trọng hơn mọi phương pháp
 
-Kết quả quan trọng nhất không phải là một thuật toán cụ thể. Đó là khả năng thay đổi thuật toán trong vài tuần. Thuật toán thuộc về cấu hình chứ không thuộc về mã chương trình. Định dạng dữ liệu cần một trường ghi thuật toán. Hãy tập dượt việc thay đổi mỗi năm một lần, như diễn tập chữa cháy.
+[SIKE](#otherpqc) trông ổn suốt mười năm rồi đổ trong một giờ. Chuyện đó có thể lặp lại. Vì vậy kết quả tốt nhất của một cuộc chuyển nhà không phải là "giờ ta có ML-KEM", mà là "**ta đổi được trong vòng vài tuần**". Điều đó gọi là *khả năng linh hoạt mật mã* (crypto agility). Trong thực tế: phương pháp nằm trong một tệp cài đặt chứ không nằm sâu trong chương trình. Và mỗi năm một lần, ta tập đổi thử, như diễn tập chữa cháy.
 
-### Với thiết bị của chính bạn
+### Còn ở nhà?
 
-- Luôn cập nhật trình duyệt, điện thoại và ứng dụng nhắn tin. Phần lớn sự bảo vệ đến theo cách đó.
-- Kiểm tra phiên bản TLS và SSH được hỗ trợ ở hai đầu. Thử nhóm lai trong môi trường thử nghiệm và xác nhận từng kết nối thỏa thuận nhóm nào. Quản lý gia hạn riêng.
-- Đừng mua các sản phẩm “chống lượng tử” mà không nêu tên tiêu chuẩn nào.
-
-:::warning
-Khi chuyển đổi theo kế hoạch, đo mức sử dụng và thử tính tương thích trước khi bỏ một lựa chọn còn được hỗ trợ. Làm theo hướng dẫn khẩn cấp với khóa bị lộ hoặc thuật toán đã bị loại bỏ.
+- Giữ trình duyệt, điện thoại và ứng dụng nhắn tin ở bản mới nhất. Phần lớn sự bảo vệ đến cùng các bản cập nhật mà bạn không phải làm gì.
+- Nếu bạn có máy chủ riêng: các bước 2, 3 và 4.
+- Đừng mua thứ gì tự xưng "an toàn lượng tử" mà không nói nó dùng tiêu chuẩn nào.
 
 :::check
-Theo quy tắc Mosca: $x=10$, $y=4$ và $z=9$. Bạn trễ bao nhiêu năm?
-Tính $x+y-z$.
+Dữ liệu phải giữ bí mật 10 năm, chuyển đổi mất 4 năm, máy tính lượng tử sẽ có sau 9 năm. Bạn trễ bao nhiêu năm?
+$x+y-z$.
 $10+4-9=5$.
 5
 
 :::exercise
-Quản lý của bạn muốn bắt đầu với “chứng chỉ trên trang web”, vì chúng dễ thấy nhất. Bạn đề xuất gì thay vào đó?
-Cuộc tấn công nào đã khả thi ngay hôm nay?
-Kiểm kê cả hai chặng TLS và thử thiết lập khóa lai cho kết nối mang bí mật cần giữ lâu dài. Song song đó, xác định các đường dẫn CA bị ảnh hưởng theo chương trình tin cậy áp dụng và thử chứng chỉ thay thế trên máy khách thực tế.
+Sếp nói: "Ta bắt đầu với chứng chỉ của trang web. Đó là thứ ai cũng thấy." Bạn đề xuất gì thay vào đó?
+Cách tấn công nào có thể bắt đầu ngay hôm nay?
+Eve có thể ghi lại hôm nay và đọc sau này. Chỉ phép trao đổi khóa giúp chống lại điều đó. Vậy trước hết hãy đổi phép trao đổi khóa ở những nơi có bí mật sống lâu đi qua. Với chứng chỉ, lúc này chỉ cần kiểm tra trong chuỗi có [khóa P-256 của một CA](#december) không và tự động hóa việc gia hạn.
 
 ## Thử nghiệm chuyển đổi hậu lượng tử | rollout | Pilot a post-quantum migration | Established
 
-Nhóm vận hành bật trao đổi khóa lai tại proxy ngược rồi thông báo “trang web đã dùng mật mã hậu lượng tử”. Cần bằng chứng nào để mô tả chính xác hơn?
+Bob đã thêm hai dòng từ [bài trước](#migration). Bob tự hào viết lên trang của mình: "Cửa hàng của chúng tôi giờ đã an toàn lượng tử!" Có đúng không? Trong bài này, bạn học cách kiểm tra một câu như vậy.
 
-### Tách từng nhiệm vụ
+### Có hai kết nối
 
-Máy tính lượng tử tương lai đủ lớn để chạy [thuật toán Shor](#shor) sẽ ảnh hưởng đến các phương pháp khóa công khai phổ biến cho cả thiết lập khóa và chữ ký. Hai nhiệm vụ có cấu hình riêng. Cơ chế đóng gói khóa hậu lượng tử như [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) thiết lập bí mật. [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) ký dữ liệu. Bộ mã bản ghi vẫn bảo vệ các byte ứng dụng.
+Giống nhiều cửa hàng, cửa hàng của Bob có một máy chủ ở phía trước để đón khách, gọi là [proxy](#proxy). Phía sau nó mới là cửa hàng thật sự. Vậy đơn hàng của Alice đi qua hai chặng:
 
-### Đọc báo cáo thử nghiệm
+```mermaid
+flowchart TD
+  A["Trình duyệt của Alice"] -->|"kết nối 1"| P["Proxy"]
+  P -->|"kết nối 2"| S["Máy chủ cửa hàng"]
+```
 
-| Quan sát | Trình duyệt đến proxy | Proxy đến máy chủ gốc |
+Bob đã đổi kết nối 1. Bob xem trên cả hai chặng thật ra đang dùng gì:
+
+| Việc | Kết nối 1 | Kết nối 2 |
 |---|---|---|
-| Nhóm TLS đã thỏa thuận | X25519MLKEM768 | X25519 |
-| Chữ ký bắt tay máy chủ | ECDSA | ECDSA |
-| Chữ ký chuỗi chứng chỉ | Cổ điển | Cổ điển |
-| Bộ mã bản ghi | AES-128-GCM | AES-128-GCM |
+| Thống nhất một khóa | X25519MLKEM768 | X25519 |
+| Chứng minh mình là ai | ECDSA | ECDSA |
+| Khóa dữ liệu | AES-128-GCM | AES-128-GCM |
 
-Chỉ kết nối đầu tiên thiết lập khóa lai. Chưa kết nối nào thể hiện xác thực hậu lượng tử. Cùng một yêu cầu đi qua cả hai. Ghi người phụ trách và kết quả kiểm thử riêng cho từng [kết nối TLS](#proxy).
+Hãy đọc từng dòng.
 
-### Quyết định mở rộng
+- **Thống nhất một khóa:** kết nối thứ nhất được bảo vệ khỏi việc giải mã về sau. Kết nối thứ hai thì không. Nếu Eve ngồi giữa proxy và cửa hàng, chẳng hạn trong một trung tâm dữ liệu đi thuê, Eve vẫn thu thập được.
+- **Chứng minh mình là ai:** vẫn là loại cũ ở cả hai. Như bạn biết từ bài [chứng chỉ hậu lượng tử](#pqcerts), trên web công cộng chưa thể làm khác được, và hôm nay việc đó chưa gấp.
+- **Khóa dữ liệu:** ổn. [Grover](#grover) không phải là mối nguy thực tế với AES.
 
-Trong môi trường thử nghiệm, kiểm tra nhóm thực tế, việc xác minh chứng chỉ và độ trễ của từng loại máy khách được hỗ trợ. So sánh số lỗi với mức ban đầu. Trong 500 lần bắt tay thành công thuộc phạm vi thử nghiệm, 480 lần dùng nhóm lai. Tỷ lệ trong số lần thành công là $480/500=96\%$. Ngoài ra, 12 lần thất bại nên tỷ lệ lỗi là $12/512$. Điều tra lỗi trước khi mở rộng. Thống nhất tiêu chí dừng và thử trước phương án quay lại vẫn giữ xác minh chứng chỉ.
+Một câu trung thực sẽ là: "Kết nối giữa trình duyệt của bạn và máy chủ phía trước của chúng tôi dùng một phép trao đổi khóa được bảo vệ cả trước máy tính lượng tử." Kém kêu hơn, nhưng đúng.
+
+:::note
+Các phương pháp mới chia nhau công việc: [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) thống nhất khóa, [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) ký. Có cái này không có nghĩa là tự động có cái kia.
+
+### Thử nhỏ trước, rồi mới cho mọi người
+
+Bob không bật cho mọi người cùng lúc. Bob bắt đầu với một phần nhỏ khách và đếm trong một ngày:
+
+- 500 kết nối thành công. Trong đó 480 dùng hỗn hợp mới.
+- 12 kết nối thất bại.
+
+Tỷ lệ dùng hỗn hợp mới trong số thành công là
+
+$$\frac{480}{500}=96\%.$$
+
+Nghe rất tuyệt. Nhưng 12 lần thất bại hoàn toàn không nằm trong con số này! Tổng cộng có 512 lần thử, và $12/512$, hơn 2% một chút, đã gặp thông báo lỗi. Như vậy có nhiều không? Bob chỉ nói được nếu biết *trước đó* có bao nhiêu lần thất bại. Nếu trước đó cũng là 12 thì không phải lỗi của thay đổi này. Nếu là 0 thì Bob vừa khóa khách hàng ở ngoài. Nguyên nhân thường là một thiết bị cũ ở giữa đường, không xử lý nổi gói đầu tiên lớn hơn trước.
+
+### Trước khi bắt đầu
+
+Hãy viết ra hai điều khi mọi người còn bình tĩnh:
+
+1. **Khi nào ta dừng?** Ví dụ: ngay khi số kết nối thất bại tăng hơn 1% so với trước.
+2. **Ta quay lại bằng cách nào?** Hãy thử đường quay lại một lần. Nó không bao giờ được là việc tắt kiểm tra chứng chỉ.
 
 :::check
-Có bao nhiêu lần bắt tay thành công dùng nhóm khác?
-Lấy tổng số thành công trừ số lần dùng nhóm lai.
-500 trừ 480 bằng 20.
+500 kết nối thành công, 480 trong đó dùng hỗn hợp mới. Bao nhiêu kết nối thành công mà không dùng nó?
+Hãy trừ.
+$500-480=20$. Trình duyệt của họ không biết hỗn hợp này và lấy phương pháp tiếp theo trong danh sách ưu tiên.
 20
 
 :::exercise
-Bảng theo dõi cho thấy 100 phần trăm kết nối trình duyệt thành công dùng nhóm lai. Ta vẫn chưa biết điều gì?
-Xét những gì mẫu số bỏ qua.
-Chưa tính các lần thất bại và kết nối đến máy chủ gốc. Cũng chưa biết về chữ ký bắt tay, chữ ký chuỗi chứng chỉ hay cách bảo vệ bản sao lưu trữ.
+Một màn hình trong văn phòng hiện: "100% kết nối thành công dùng phép trao đổi khóa mới." Bạn còn chưa biết điều gì?
+Chữ "thành công" bỏ sót điều gì? Và một đơn hàng đi qua bao nhiêu kết nối?
+Bao nhiêu lần thử đã thất bại. Nếu mọi thiết bị cũ đều bị khóa ở ngoài thì phần còn lại đạt 100% rất dễ. Bạn cũng không biết gì về kết nối thứ hai phía sau proxy, về các chữ ký, hay về việc đơn hàng sau đó có được lưu ở dạng mã hóa không.
 
 ## Tôi nên dùng mật mã nào? | choose | Which cryptography should I use? | Current
 
-Đây là tờ ghi nhớ nhanh của khóa học. Mỗi dòng trỏ đến bài giải thích lý do.
+Giờ bạn đã biết rất nhiều phương pháp. Hằng ngày, bạn thường chỉ có một câu hỏi: "Tôi muốn làm *việc này*. Tôi lấy gì?" Đây là câu trả lời trong một trang. Mỗi việc dẫn về bài học giải thích lý do.
 
 ### Theo công việc
 
-| Công việc | Dùng | Tránh | Vì sao |
-|---|---|---|---|
-| Mã hóa dữ liệu | AES-256-GCM, ChaCha20-Poly1305 | ECB, CBC không có MAC, RC4, 3DES | [AEAD](#aead) |
-| Mã hóa ổ đĩa | AES-256-XTS (BitLocker, FileVault, LUKS) | Tự chế | [Chuyên dụng](#specialised) |
-| Gửi tệp cho ai đó | `age`, OpenPGP, S/MIME | ZIP có mật khẩu | [Mã hóa lai](#hybrid) |
-| Trang web | TLS 1.3, chứng chỉ qua ACME | TLS 1.0 và 1.1 | [TLS](#tls) |
-| Trao đổi khóa | X25519MLKEM768, hoặc SecP384r1MLKEM1024 | Chuyển khóa bằng RSA, DH 1024 bit | [ML-KEM](#mlkem) |
-| Khóa máy chủ | ECDSA P-384, RSA-3072 | RSA-1024, khóa P-256 mới dùng lâu dài | [Đường cong](#curve-crypto) |
-| Khóa đăng nhập SSH | Hôm nay Ed25519 hoặc RSA-3072, hậu lượng tử khi được hỗ trợ | DSA, RSA-1024 | [Chữ ký](#signatures) |
-| Chữ ký sống lâu | SLH-DSA, LMS, ML-DSA-87 | Bất cứ thứ gì dùng SHA-1 | [Chữ ký từ hàm băm](#hashsignatures) |
-| Vân tay của tệp | SHA-256, SHA-384, BLAKE3 | MD5, SHA-1 | [Hàm băm](#hashes) |
-| Xác thực thông điệp | HMAC-SHA-256 | $H(K\|m)$ | [MAC](#macs) |
-| Lưu mật khẩu | Argon2id, scrypt, bcrypt | Mọi hàm băm nhanh | [Mật khẩu](#passwords) |
-| Số ngẫu nhiên | Bộ sinh của hệ điều hành | `random()`, đồng hồ | [Tính ngẫu nhiên](#randomness) |
+| Tôi muốn … | Hãy lấy | Không nên |
+|---|---|---|
+| [mã hóa dữ liệu](#aead) | AES-256-GCM, ChaCha20-Poly1305 | ECB, RC4, 3DES |
+| [mã hóa ổ đĩa](#specialised) | BitLocker, FileVault, LUKS | thứ tự chế |
+| [gửi tệp cho ai đó](#hybrid) | `age`, OpenPGP, S/MIME | ZIP kiểu cũ có mật khẩu |
+| [chạy một trang web](#tls) | TLS 1.3, chứng chỉ tự động | TLS 1.0 và 1.1 |
+| [thống nhất một khóa](#mlkem) | X25519MLKEM768 | RSA để gửi khóa |
+| [có khóa cho máy chủ](#curve-crypto) | ECDSA P-384, RSA-3072 | RSA-1024, khóa P-256 mới |
+| [đăng nhập bằng SSH](#signatures) | Ed25519, RSA-3072 | DSA, RSA-1024 |
+| [ký cho hàng chục năm](#hashsignatures) | SLH-DSA, LMS, ML-DSA-87 | mọi thứ có SHA-1 |
+| [so sánh các tệp](#hashes) | SHA-256, SHA-384 | MD5, SHA-1 |
+| [chống sửa đổi thông điệp](#macs) | HMAC-SHA-256 | hàm băm với khóa đặt phía trước |
+| [lưu mật khẩu](#passwords) | Argon2id, scrypt, bcrypt | SHA-256 và mọi hàm băm nhanh khác |
+| [lấy số ngẫu nhiên](#randomness) | hệ điều hành | `random()`, đồng hồ |
 
-### Những quy tắc sống lâu hơn thuật toán
+Đây là tình hình tháng 12 năm 2026. "Không nên" không phải lúc nào cũng có nghĩa là "đã bị phá". Với P-256 và Ed25519, thỉnh thoảng hãy xem [có gì mới](#december).
 
-1. **Đừng tự phát minh gì cả.** Hãy dùng một thư viện nổi tiếng ở mức cao nhất của nó, như libsodium hoặc Tink.
-2. **Mã hóa không có xác thực là một lỗi.**
-3. **Đừng bao giờ dùng một nonce hai lần** với cùng một khóa.
-4. **Khóa không bao giờ thuộc về mã nguồn.**
-5. **Tự động hóa chứng chỉ** và theo dõi ngày hết hạn.
-6. **Thiết kế để thay được.**
+### Sáu quy tắc sống lâu hơn mọi bảng
 
-### Độ dài khóa trong một bảng
+1. **Đừng tự nghĩ ra thứ gì.** Hãy lấy một thư viện nổi tiếng hỏi bạn ít câu nhất có thể, ví dụ libsodium hoặc Tink.
+2. **Luôn vừa khóa vừa niêm phong.** Mã hóa mà không chống sửa đổi là một sai lầm. Bài [các chế độ](#modes) đã cho thấy lý do.
+3. **Không bao giờ dùng một nonce hai lần** với cùng một khóa.
+4. **Khóa không được nằm trong mã chương trình.** Mã đó bị sao chép, gửi đi và công bố.
+5. **Tự động hóa chứng chỉ** và đặt cảnh báo trước khi chúng hết hạn.
+6. **Hãy tính sao cho đổi được.**
 
-| Độ an toàn | Đối xứng | RSA | Đường cong (ước tính trong sách) | Hàm băm |
-|---|---|---|---|---|
-| 112 bit | – | 2048 | 224 | 224 |
-| 128 bit | 128 | 3072 | 256 | 256 |
-| 192 bit | 192 | 7680 | 384 | 384 |
-| 256 bit | 256 | 15360 | 512 | 512 |
+### Khóa phải dài bao nhiêu?
 
-Với đường cong, quy tắc là $\text{độ an toàn}\approx\frac12\log_2 n$; với hàm băm có $n$ bit đầu ra, đó là $\frac n2$. RSA theo [sàng trường số](#factoring). Hãy đọc cột đường cong với những dè dặt nêu trong [bài về tháng 12](#december).
+Độ an toàn của một phương pháp được đo bằng số lần thử mà cách tấn công tốt nhất đã biết cần đến. "128 bit" nghĩa là khoảng $2^{128}$ lần thử. Để đạt điều đó, các loại ổ khóa khác nhau cần khóa dài khác nhau:
+
+| Độ an toàn | RSA | Đường cong hoặc hàm băm |
+|---|---|---|
+| 112 bit | 2048 | 224 |
+| 128 bit | 3072 | 256 |
+| 192 bit | 7680 | 384 |
+| 256 bit | 15360 | 512 |
+
+Với AES thì đơn giản: AES-128 có độ an toàn 128 bit, AES-256 có 256.
+
+Vì sao hàm băm cần dài gấp đôi? Vì [bài toán ngày sinh](#birthday). Trong các dấu vân tay $n$ bit, hai giá trị giống nhau đã xuất hiện sau khoảng $2^{n/2}$ lần thử, nên chỉ còn lại
+
+$$\text{độ an toàn}=\frac n2.$$
+
+Đường cong cũng có một lối tắt tương tự. Còn RSA cần dài hơn nhiều vì [phân tích thừa số](#factoring) nhanh hơn hẳn việc thử hết mọi khả năng.
+
+:::warning
+Bảng này nói về máy tính thông thường và những cách tấn công đã công bố. Trước [Shor](#shor), cả RSA lẫn đường cong đều không giúp được gì, dù khóa dài bao nhiêu.
 
 :::check
-Độ dài hàm băm nào tương ứng với độ an toàn 192 bit?
-Khả năng chống va chạm bằng một nửa độ dài đầu ra.
-$2\cdot192=384$, tức SHA-384.
+Bạn muốn độ an toàn 192 bit trước việc hai tệp có cùng dấu vân tay. Giá trị băm phải dài bao nhiêu bit?
+Dài gấp đôi.
+$2\cdot192=384$, vậy là SHA-384.
 384|SHA-384
 
 :::exercise
-Một bản thiết kế viết: “Dữ liệu được mã hóa bằng RSA-4096 ở chế độ ECB, với khóa được suy ra từ mật khẩu bằng SHA-256.” Hãy liệt kê các vấn đề.
-Đi qua bảng từng dòng một.
-RSA không dành cho dữ liệu lớn, và ECB là một chế độ của mã khối làm lộ quy luật. Không có xác thực. SHA-256 quá nhanh cho mật khẩu, và không nhắc đến salt. Không tiêu chuẩn nào suy ra khóa RSA theo cách này. Tốt hơn: Argon2id với salt tạo ra khóa 256 bit, và AES-256-GCM mã hóa với một nonce mới.
+Trong một bản kế hoạch, bạn đọc thấy: "Dữ liệu được mã hóa bằng RSA-4096 ở chế độ ECB. Khóa được tạo từ mật khẩu bằng SHA-256." Ở đây sai những gì?
+Hãy xét từng chữ. Có ít nhất bốn lỗi.
+Thứ nhất, RSA không được làm ra cho lượng dữ liệu lớn, chỉ cho những thứ nhỏ như một khóa. Thứ hai, ECB để lộ hoa văn. Thứ ba, SHA-256 quá nhanh đối với mật khẩu, nên Eve thử được hàng tỷ cái mỗi giây, và còn thiếu cả muối. Thứ tư, không có gì bảo vệ dữ liệu khỏi bị sửa. Ngoài ra, khóa RSA được làm từ các số nguyên tố chứ không đơn giản là chui ra từ một hàm băm. Cách tốt hơn: Argon2id với muối tạo khóa 256 bit từ mật khẩu, rồi AES-256-GCM mã hóa với một nonce mới mỗi lần.
 
 ## Tổng kết: một ca chẩn đoán hoàn chỉnh | capstone | Capstone: a complete diagnosis | Established
 
-Bài cuối này dùng toàn bộ khóa học cho một trường hợp. Hãy thử trả lời từng câu hỏi trước khi đọc tiếp.
+Một ca cuối cùng. Bạn đã có mọi thứ cần thiết. Sau mỗi câu hỏi, hãy dừng một chút và tự trả lời trước khi đọc tiếp.
 
-### Trường hợp
+### Thứ hai, 9 giờ sáng
 
-Vào 9 giờ sáng thứ Hai, cửa hàng `shop.example.com` ngừng hoạt động với một số khách. Người dùng Chrome không thấy gì lạ. Ứng dụng và script của một đối tác báo lỗi chứng chỉ. Hôm thứ Sáu, một đồng nghiệp đã gia hạn chứng chỉ bằng tay.
+Bob gọi điện. "Cửa hàng hỏng rồi! Hay là không nhỉ. Tôi mở bằng Chrome thì được. Nhưng khách dùng ứng dụng của chúng tôi thấy lỗi chứng chỉ, chương trình của công ty giao hàng cũng vậy."
 
-### Bước 1: nhìn vào triệu chứng
+Bạn hỏi: "Có gì thay đổi không?" Bob nghĩ một lát. "Hôm thứ sáu, một đồng nghiệp đã gia hạn chứng chỉ. Bằng tay."
 
-Trình duyệt chạy được, script và ứng dụng thì không. Trong [bảng triệu chứng](#method), điều này gợi ý thiếu chứng chỉ trung gian. Đó mới là giả thuyết và cần bằng chứng.
+**Bạn nghi ngờ điều gì?**
 
-### Bước 2: hỏi máy chủ
+Trình duyệt chạy, chương trình thì không. Bạn biết kiểu này từ [phương pháp](#method). Thường là thiếu một [chứng chỉ trung gian](#chains). Trình duyệt nhiều khi tự lấy được nó hoặc còn giữ từ trước. Chương trình thì thường không. Nhưng đến lúc này đó mới chỉ là nghi ngờ.
+
+### Hỏi máy chủ
+
+Bạn gọi `openssl s_client` như trong [bài về các lệnh](#commands) và thấy:
 
 ```text
 Certificate chain
@@ -263,44 +364,59 @@ Certificate chain
 Verify return code: 21 (unable to verify the first certificate)
 ```
 
-Chỉ thấy chứng chỉ lá. So sánh bên cấp với bộ chứng chỉ của CA và [chuỗi](#chains) do máy khách hoạt động tốt dựng. Ở đây bên cấp là CA trung gian bị thiếu trong phản hồi. Trình duyệt có thể đã lưu đệm hoặc tải chứng chỉ đó. Chỉ nhìn mã lỗi không phân biệt được hai khả năng này.
+**Bạn thấy gì?**
 
-### Bước 3: hiểu và sửa
+`s` là chủ thể, `i` là bên cấp. Số 0 là chứng chỉ của Bob. Nó được "Example Intermediate R4" ký. Vậy phải có thêm số 1, chính là chứng chỉ trung gian này. Không có. Chương trình không biết R4 là ai và không đi được đến gốc nào. Nghi ngờ đã được xác nhận.
 
-Đồng nghiệp đã thay cả bộ bằng riêng chứng chỉ lá. Chuẩn bị bộ mới trong thư mục thử nghiệm. [Kiểm tra trước khi cài](#installing) rồi mới triển khai.
+### Sửa
+
+Hôm thứ sáu, người đồng nghiệp chỉ cài chứng chỉ mới và quên chứng chỉ trung gian. Cả hai phải nằm trong một tệp, của Bob đứng trước:
 
 ```bash
 cat server.crt inter.crt > fullchain.candidate.pem
 ```
 
-### Bước 4: kiểm tra
+Chữ "candidate" (bản đề cử) nằm trong tên là có chủ ý. Trước hết hãy thử nó như trong bài [cài đặt](#installing), sau đó đặt nó vào chỗ tệp cũ, rồi cho máy chủ đọc lại. Hãy giữ tệp cũ phòng khi có trục trặc.
 
-Kích hoạt bộ đã kiểm tra trên một máy, kiểm tra cấu hình nginx rồi nạp lại. Xác minh dấu vân tay, tên và đường dẫn trên kết nối mới. Giữ bộ dự phòng đã xác nhận hoạt động tốt. Lặp lại với từng máy theo [danh sách kiểm tra gia hạn](#renewal).
+### Kiểm tra xem đã được chưa
 
-### Bước 5: phòng ngừa
+**Bạn kiểm tra bằng cách nào?** Không phải bằng Chrome! Trước đó nó vẫn chạy, nên nó không chứng minh được gì. Hãy hỏi lại bằng `openssl s_client`. Giờ phải có số 1 và `Verify return code: 0 (ok)`. Sau đó cho ứng dụng thử. Và nếu Bob có nhiều máy chủ, hãy hỏi từng máy.
+
+### Để chuyện này không lặp lại
+
+Bob nói: "Lần sau đồng nghiệp của tôi sẽ cẩn thận hơn." Hãy tính cho Bob xem. Ngay cả người cẩn thận cũng mắc lỗi 1 lần trong 20, tức 5%. Với mỗi tháng một lần gia hạn, khả năng *cả mười hai lần* đều suôn sẻ là $0.95^{12}\approx0.54$. Vậy khả năng có ít nhất một lần hỏng trong năm, theo [đường vòng qua trường hợp ngược lại](#probability), là
+
+$$1-0.95^{12}\approx46\%.$$
+
+Gần như tung đồng xu. Thứ cần tốt hơn không phải là người đồng nghiệp mà là quy trình:
 
 ```mermaid
-flowchart LR
-  A["ACME gia hạn"] --> B["Script cài chuỗi đầy đủ"] --> C["Nạp lại"] --> D["Kiểm tra từ bên ngoài"] --> E["Báo động nếu có gì thất bại"]
+flowchart TD
+  A["Tự gia hạn"] --> B["Cài đủ cả chuỗi"]
+  B --> C["Máy chủ đọc lại"]
+  C --> D["Kiểm tra từ bên ngoài, không dùng trình duyệt"]
+  D --> E["Báo tin nếu có gì sai"]
 ```
 
-Giả sử có 12 lần gia hạn hàng tháng độc lập, mỗi lần có xác suất sai $5\%$. Theo [quy tắc biến cố đối](#probability), xác suất sai ít nhất một lần là $1-0.95^{12}\approx46\%$.
+### Nhân tiện đang ở đó
 
-### Bước 6: nhìn xa hơn
+Thêm ba lần nhìn, mỗi lần một phút: trong chuỗi có [khóa P-256 ở một CA](#december) không? Máy chủ có đưa ra [X25519MLKEM768](#mlkem) không? Ai được đọc tệp chứa [khóa riêng](#installing)?
 
-Nhân tiện, hãy hỏi: có khóa P-256 nào ở một CA trong chuỗi không? Máy chủ có hỗ trợ X25519MLKEM768 không? Có phải chỉ máy chủ đọc được khóa riêng không? Mỗi câu hỏi là một bài của khóa học này.
+### Bạn đang đứng ở đâu
 
-### Bạn đang ở đâu
+Bạn đã bắt đầu với 13 viên gạch không chịu xếp thành hình chữ nhật. Từ đó bạn có các số nguyên tố. Trên những chiếc đồng hồ, bạn tìm thấy những phép tính dễ khi đi tới và vô vọng khi đi lui. Từ chúng sinh ra những ổ khóa mà ai cũng đóng được nhưng chỉ một người mở được, và những chữ ký mà ai cũng kiểm tra được nhưng chỉ một người tạo được.
 
-Bạn đã bắt đầu từ câu hỏi số nào có ước. Từ đó đến đồng hồ, lũy thừa và hàm một chiều, rồi RSA, đường cong và chữ ký. Chứng chỉ gắn chữ ký với tên, TLS dùng tất cả trong vài mili giây, và thuật toán Shor cho thấy vì sao nền móng đang được thay. Khi có gì đó hỏng, bạn có thể tháo tòa tháp ra từng tầng một.
+Rồi đến câu hỏi khóa này thật ra là của ai, và cùng với nó là chứng chỉ. TLS ghép tất cả lại trong một phần nhỏ của giây, mỗi lần bạn mở một trang. Và bạn biết vì sao lúc này người ta đang thay phần móng trong khi ngôi nhà vẫn có người ở.
+
+Lần tới, khi ở đâu đó thiếu một ổ khóa, bạn sẽ không thấy một câu đố nữa mà thấy một chuỗi, và bạn có thể lần theo từng mắt xích.
 
 :::check
-Trong trường hợp trên, máy chủ phải gửi thêm chứng chỉ nào ngoài chứng chỉ của chính nó?
-Nhìn vào bên phát hành của số 0.
-Chứng chỉ trung gian.
-trung gian|chứng chỉ trung gian|chung chi trung gian|intermediate|inter.crt
+Trong ca này, câu trả lời của máy chủ thiếu thứ gì?
+Hãy xem ai đã ký số 0.
+Chứng chỉ trung gian, ở đây là "Example Intermediate R4".
+chứng chỉ trung gian|chung chi trung gian|trung gian|intermediate|intermediate certificate|the intermediate certificate|inter.crt|Example Intermediate R4
 
 :::exercise
-Hãy giải thích cho một người không rành kỹ thuật, trong năm câu, điều gì xảy ra khi họ mở trang web ngân hàng.
+Bà của bạn hỏi thật ra điều gì xảy ra khi bà mở trang của ngân hàng. Hãy giải thích cho bà trong năm câu.
 Dùng các từ tên, khóa, con dấu và bí mật.
-Trình duyệt của bạn gọi ngân hàng theo tên và nhận một khóa công khai có con dấu của một cơ quan mà thiết bị của bạn tin. Nó kiểm tra con dấu, tên và ngày tháng. Máy chủ chứng minh bằng một chữ ký mới rằng nó có phần riêng đi cùng khóa này. Cùng lúc đó, hai bên thống nhất một bí mật mới mà không ai khác trên đường truyền tính ra được. Từ đó trở đi mọi thứ được khóa bằng bí mật này, và mọi sửa đổi trên đường đi đều bị phát hiện.
+Ví dụ: "Điện thoại của bà gọi ngân hàng theo tên và nhận về một ổ khóa, kèm con dấu của một cơ quan mà điện thoại của bà tin. Nó kiểm tra con dấu có thật không, tên có đúng không và còn hạn không. Sau đó ngân hàng chứng minh rằng mình thật sự có chìa của ổ khóa này. Cùng lúc đó, hai bên thống nhất một bí mật mà không ai nghe lén tính ra được. Từ đó trở đi mọi thứ được khóa bằng bí mật này, và nếu ai đó sửa gì trên đường đi, điện thoại của bà sẽ nhận ra." Nếu bạn nói lại được điều này bằng lời của mình thì bạn đã hiểu khóa học.
