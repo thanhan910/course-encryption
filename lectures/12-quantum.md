@@ -1,103 +1,143 @@
-# 12. Quantum computing | Qubits, interference, and the algorithms of Shor and Grover
+# 12. Quantum computing | Why a new kind of computer would open RSA, and how that works without any magic
 
 ## Reading vectors and amplitudes | vectors | Đọc vectơ và biên độ | Established
 
-A probability table lists the chances of different outcomes. A quantum state keeps an extra piece of information that affects what happens when alternatives combine. Start with two entries.
+Put on noise-cancelling headphones in an aeroplane. The engine roars, the headphones play a second sound on top, and suddenly it is quiet. Two sounds together make *less* than one of them alone. How can that be? The second sound is the first one turned upside down. Where one pushes, the other pulls, and they cancel.
 
-### A pair of coordinates
+With probabilities, this never happens. If something can happen in two ways, it becomes more likely, never less. A quantum computer calculates with something that behaves like sound, not like probability. That is its entire secret. In this lesson we learn to calculate with it. You need nothing but school arithmetic.
 
-Let $e_0=(1,0)$ and $e_1=(0,1)$. Any pair $(a,b)$ equals $a e_0+b e_1$. You can recover the two coefficients just by reading the entries. This is a **basis**. In quantum notation the same basis vectors are written $\lvert0\rangle$ and $\lvert1\rangle$.
+### Numbers that may be negative
 
-### A matrix acting on a vector
+An ordinary coin under a cup is heads with probability $\frac12$ and tails with probability $\frac12$. We write both numbers under each other: $(\frac12,\frac12)$. Such a list is called a **vector**.
 
-Read one row at a time. Multiply matching entries and add. The first row picks the second entry, the second row picks the first.
+In the quantum world, the list contains different numbers, called **amplitudes**. For example $(0.6,\,0.8)$. They are not yet probabilities. You get those by *squaring*:
 
-$$\begin{pmatrix}0&1\\1&0\end{pmatrix}\begin{pmatrix}3/5\\4/5\end{pmatrix}=\begin{pmatrix}4/5\\3/5\end{pmatrix}.$$
+- $0.6^2=0.36$, so 36% for the first result.
+- $0.8^2=0.64$, so 64% for the second.
 
-### From amplitudes to probabilities
+Together that is 100%, as it must be.
 
-For real amplitudes, square each entry. Our input gives $9/25$ and $16/25$, which sum to one. For a complex amplitude $z=a+bi$ with $i^2=-1$, use $|z|^2=a^2+b^2$. For example $|3i/5|^2=9/25$.
+Why this detour? Because an amplitude can be **negative**. $(0.6,\,-0.8)$ also gives 36% and 64%, since $(-0.8)^2=0.64$. When you measure, you do not notice any difference. But when two ways come together, the amplitudes are *added*, and $0.8+(-0.8)=0$. That is the headphone effect.
 
-The vectors $(3/5,4/5)$ and $(3/5,-4/5)$ give the same probabilities when measured in this basis. Yet adding their two entries gives $7/5$ in one case and $-1/5$ in the other. These sums are intermediate arithmetic, not probabilities. The next lessons show how [interference](#interference) makes the relative sign observable.
+:::definition Amplitude
+A number for each possible result. It may be negative. Its square is the probability of the result. All squares together make 1.
+
+### A step of calculation as a table
+
+A step in a quantum computer mixes the amplitudes with each other. Which goes where is written in a table of numbers, a **matrix**. It is read line by line.
+
+$$\begin{pmatrix}0&1\\1&0\end{pmatrix}\begin{pmatrix}0.6\\0.8\end{pmatrix}=\begin{pmatrix}0.8\\0.6\end{pmatrix}$$
+
+The first line says: "take 0 times the upper number and 1 times the lower". That is $0\cdot0.6+1\cdot0.8=0.8$. The second line says the opposite, so 0.6. This matrix swaps the two numbers.
+
+That is all you need for this stage: write two numbers under each other, multiply line by line, and add.
+
+(In general, amplitudes are arrows in a plane, called complex numbers. Then they can point not only forwards and backwards but in any direction. We only need that for one picture, in the lesson on [periods](#period).)
 
 :::check
-After the swap above, what is the probability of outcome 0 as a decimal?
-Read the first entry of the output and square it.
-$(4/5)^2=16/25=0.64$.
+The amplitudes are $(0.6,\,0.8)$. After the swap, how likely is the first result? As a decimal.
+After the swap, 0.8 is at the top.
+$0.8^2=0.64$.
 0.64
 
 :::exercise
-Could the pair $(1,1)$ directly describe a normalised state? Give a pair with the same ratio that could.
-The squared magnitudes must add to one.
-The sum is two. Divide both entries by $\sqrt{2}$ so each contributes one half.
+Can $(1,\,1)$ be a pair of amplitudes? If not, which pair with two equal numbers would be right?
+What do the squares add up to?
+No, $1+1=2$, that would be 200%. Each square must be $\frac12$. So both numbers are $\frac{1}{\sqrt2}\approx0.707$. We will meet this number often now.
 
 ## Qubits | qubits | Qubit | Established
 
-A quantum computer is not a faster ordinary computer, and it does not "try all answers at once" in a useful way. It follows different rules, and for a few problems these rules allow shortcuts. To see why RSA is one of them, you need only vectors with two entries.
+"A quantum computer tries all the answers at once." You read this sentence everywhere. If it were true, a quantum computer could solve everything. In reality, it helps with only a few tasks. Why that is becomes clear when we look closely at its smallest part.
 
-:::definition Qubit
-The state of a **qubit** is a vector $\alpha\lvert0\rangle+\beta\lvert1\rangle$ with complex numbers $\alpha,\beta$, called **amplitudes**, and $|\alpha|^2+|\beta|^2=1$. Measuring gives 0 with probability $|\alpha|^2$ and 1 with probability $|\beta|^2$. Afterwards the qubit is in the state that was measured.
+### A bit that has not decided yet
+
+An ordinary bit is 0 or 1. A **qubit** has two amplitudes, one for 0 and one for 1. Physicists write
+
+$$\alpha\,\lvert0\rangle+\beta\,\lvert1\rangle.$$
+
+The strange brackets only mean "the state 0" and "the state 1". So $0.6\,\lvert0\rangle+0.8\,\lvert1\rangle$ is the pair $(0.6,\,0.8)$ from the last lesson, just written differently.
+
+If you look, that is, **measure**, you get 0 with probability $\alpha^2$ or 1 with probability $\beta^2$. After that, the qubit *is* what you saw. The amplitudes are gone. Looking again gives the same once more.
 
 ```lab
 qubit
 ```
 
-A probability cannot be negative, but an amplitude can. This is the whole difference: amplitudes can **cancel**.
+Turn the angle. At 0 degrees the result is certainly 0, at 180 degrees certainly 1. In between, it is chance. At 90 degrees, both are equally likely.
 
-### Several qubits
+### Several qubits: here is the power, and the catch
 
-Two qubits have four amplitudes, for 00, 01, 10 and 11. In general
+Two qubits have four possible results: 00, 01, 10, 11. So there are four amplitudes. Three qubits have eight. With $n$ qubits there are $2^n$. With 300 qubits, there are more amplitudes than atoms in the visible universe, and every step of calculation changes *all of them at once*.
 
-$$\lvert\psi\rangle=\sum_{x=0}^{2^n-1}\alpha_x\lvert x\rangle.$$
+That is the power. Now the catch: if you measure, you get **one single result** with 300 bits. By chance. The gigantic list is lost, and you never saw it.
 
-For 300 qubits there are more amplitudes than atoms in the visible universe. But a measurement returns only **one** $x$, with $n$ bits. You cannot read out the amplitudes. An algorithm must arrange that the right answers have large amplitudes when you measure.
+So "trying all answers at once" is useless if you then draw one at random. You could have guessed right away. The art lies in making the wrong answers cancel *before* measuring, as in the headphones. This works only if the task has a suitable pattern. That is why quantum computers help so rarely, and so enormously where they do.
 
-States such as $\frac{1}{\sqrt2}(\lvert00\rangle+\lvert11\rangle)$ cannot be described one qubit at a time. They are called **entangled**.
+### Why nobody has a big one yet
 
-### Gates
+A qubit can be an atom, a particle of light or a tiny cold circuit. The slightest disturbance, a little warmth for example, works like a measurement and destroys the amplitudes. Today's machines make a mistake about every 100 to 10,000 steps. To open an RSA key, billions of steps would be needed.
 
-A calculation step multiplies the vector by a **unitary** matrix, which keeps the total length at 1. The most important one is the Hadamard gate
+The way out is **error correction**. Many bad qubits together make one good one. So when you read a headline, always ask: which ones do they mean?
 
-$$H=\frac{1}{\sqrt2}\begin{bmatrix}1&1\\1&-1\end{bmatrix},\qquad H\lvert0\rangle=\frac{\lvert0\rangle+\lvert1\rangle}{\sqrt2}.$$
-
-Applied to $n$ qubits in state 0, it creates all $2^n$ inputs with equal amplitudes.
-
-### Why real machines struggle
-
-The slightest contact with the environment disturbs the state. Today's gates fail about once in 100 to 10,000 operations, whereas Shor's algorithm for RSA-2048 needs billions of them. **Error correction** combines hundreds or thousands of **physical** qubits into one reliable **logical** qubit. When you read a headline about qubits, ask which kind is meant.
+- **Physical** qubits: the real, error-prone ones.
+- **Logical** qubits: good ones, each made of hundreds or thousands of physical ones.
 
 :::check
-A qubit has amplitude 0.6 for 0. What is the probability of measuring 1?
-Square and subtract from 1.
+A qubit has the amplitude 0.6 for the 0. How likely is it that you measure a 1? As a decimal.
+Both probabilities together make 1.
 $1-0.36=0.64$.
 0.64
 
 :::exercise
-Someone says: "With 50 qubits I can store $2^{50}$ numbers and read them back later." Where is the error?
-What does a measurement return?
-Reading returns a single 50-bit value and destroys the state. By a theorem of Holevo, $n$ qubits deliver at most $n$ bits of information that can be read.
+Somebody says: "With 50 qubits I can store $2^{50}$ numbers. That is a million gigabytes!" What is the mistake?
+How would they get the numbers out again?
+The amplitudes are there, but nobody can read them. Measuring gives 50 bits, and then everything is gone. So 50 qubits hand over at most 50 bits of information.
 
 ## Interference | interference | Giao thoa | Proved here
 
-This lecture shows the smallest useful quantum trick. Every quantum algorithm in this stage is a larger version of it.
+Now we build the headphone effect with a single qubit. It is the smallest useful trick of a quantum computer. All the others, including the one that opens RSA, are enlargements of it.
 
-### Two coin flips that cancel
+### A coin that finds its way back
 
-Start with $\lvert0\rangle$ and apply $H$. Measuring now would give 0 or 1 with probability one half each, like a fair coin. Instead, apply $H$ again:
+Flip a coin: heads or tails, 50 to 50. Flip it again: still 50 to 50. However often you flip, it never becomes certain again.
 
-$$H\,\frac{\lvert0\rangle+\lvert1\rangle}{\sqrt2}=\frac{(\lvert0\rangle+\lvert1\rangle)+(\lvert0\rangle-\lvert1\rangle)}{2}=\lvert0\rangle.$$
+There is a quantum step that looks like a coin flip. It is called the **Hadamard step**, $H$ for short:
 
-The two paths to $\lvert1\rangle$ have amplitudes $+\frac12$ and $-\frac12$ and cancel. The two paths to $\lvert0\rangle$ add up. Flipping an ordinary coin twice never brings you back to certainty.
+- From 0 it makes the amplitudes $(\frac{1}{\sqrt2},\ \frac{1}{\sqrt2})$.
+- From 1 it makes $(\frac{1}{\sqrt2},\,-\frac{1}{\sqrt2})$. Notice the minus.
 
-### One question instead of two
+If you measure afterwards, it is 50 to 50 in both cases, like a coin. But now do *not* measure, and apply $H$ a second time. We start with 0 and follow every way:
 
-Let $f$ map one bit to one bit. Is $f(0)=f(1)$? Classically you must compute $f$ twice. David Deutsch showed that one quantum evaluation is enough.
+| Way | Amplitude |
+|---|---|
+| 0 → 0 → **0** | $\frac{1}{\sqrt2}\cdot\frac{1}{\sqrt2}=+\frac12$ |
+| 0 → 1 → **0** | $\frac{1}{\sqrt2}\cdot\frac{1}{\sqrt2}=+\frac12$ |
+| 0 → 0 → **1** | $\frac{1}{\sqrt2}\cdot\frac{1}{\sqrt2}=+\frac12$ |
+| 0 → 1 → **1** | $\frac{1}{\sqrt2}\cdot(-\frac{1}{\sqrt2})=-\frac12$ |
 
-:::theorem Deutsch's algorithm
-Prepare $\frac{\lvert0\rangle+\lvert1\rangle}{\sqrt2}$, multiply the amplitude of $\lvert x\rangle$ by $(-1)^{f(x)}$, and apply $H$. The result is 0 if $f(0)=f(1)$ and 1 otherwise.
+Two ways lead to 0: $\frac12+\frac12=1$. Two ways lead to 1: $\frac12-\frac12=0$. They cancel. The result is **certainly 0**.
+
+After two flips, the coin is back where it was. An ordinary coin can never do that. This effect is called **interference**: ways that reinforce or cancel each other.
+
+### What it is good for: two questions in one
+
+You have a sealed box. You put in a 0 or a 1, and a 0 or a 1 comes out. You want to know only one thing: does the box give the *same* answer to both, or different ones?
+
+Normally you have to ask twice, once with 0 and once with 1. In 1985, David Deutsch showed that a quantum computer needs to ask only once.
+
+1. Make $(\frac{1}{\sqrt2},\frac{1}{\sqrt2})$ with $H$.
+2. Ask the box in such a way that it turns the *sign* of the amplitude wherever its answer is 1.
+3. Apply $H$ again and measure.
+
+If both answers are the same, both signs were turned or neither was. The ways to 1 cancel as before, and you measure 0. If the answers differ, exactly one sign was turned. Now the ways to *0* cancel, and you measure 1. In both cases the result is certain.
+
+:::theorem Deutsch's trick
+One question is enough to find out whether $f(0)=f(1)$.
 
 :::proof
-After the second step the state is $\frac{1}{\sqrt2}\big((-1)^{f(0)}\lvert0\rangle+(-1)^{f(1)}\lvert1\rangle\big)$. After $H$, the amplitude of $\lvert0\rangle$ is $\frac12\big((-1)^{f(0)}+(-1)^{f(1)}\big)$. It is $\pm1$ when the values are equal and $0$ when they differ.
+After step 2 the amplitudes are $\frac{1}{\sqrt2}(-1)^{f(0)}$ and $\frac{1}{\sqrt2}(-1)^{f(1)}$. After $H$, the amplitude of 0 is $\frac12\big((-1)^{f(0)}+(-1)^{f(1)}\big)$. That is $\pm1$ if both are equal, and 0 if they differ.
+
+The same with a program that simply calculates with the amplitudes:
 
 ```python
 def deutsch(f):
@@ -105,50 +145,73 @@ def deutsch(f):
     b = [(a[0] + a[1]) / 2 ** 0.5, (a[0] - a[1]) / 2 ** 0.5]
     return round(abs(b[1]) ** 2)
 
-print([deutsch(f) for f in (lambda x: 0, lambda x: 1, lambda x: x, lambda x: 1 - x)])  # [0, 0, 1, 1]
+print([deutsch(f) for f in (lambda x: 0, lambda x: 1)])  # [0, 0]
+print([deutsch(f) for f in (lambda x: x, lambda x: 1 - x)])  # [1, 1]
 ```
 
-### What this teaches
+### What we learn from it
 
-We did not learn $f(0)$ or $f(1)$. We learned a **common property** of all values. Quantum computers are strong where a problem has a hidden pattern that makes wrong answers cancel. Without a pattern they help only a little. Factoring has such a pattern, the [period](#period). AES, as far as anyone knows, has none.
+We did not learn what the box answers to 0, nor what it answers to 1. We learned only something about **both together**: a pattern. This is how it always is. A quantum computer does not find single answers in a flash. It finds patterns that run through all the answers.
+
+Breaking RSA can be turned into such a search for a pattern. For AES, nobody has found one so far.
 
 :::check
-What is $H$ applied twice, as a matrix: the identity, or $H$?
-Look at the calculation above.
-$H^2=I$, the identity.
-identity|I|the identity
+You start with 0, apply $H$ twice, and measure. How likely is the result 0, in percent?
+Look at the table of the four ways.
+100%.
+100
 
 :::exercise
-After the first $H$ someone measures the qubit and then applies the second $H$. What are the final probabilities, and why?
-The measurement leaves $\lvert0\rangle$ or $\lvert1\rangle$.
-Each of them turns into an even mixture, so the result is 0 or 1 with probability one half. The measurement destroyed the relation between the two paths, and nothing cancels any more. This is the reason why stray contact with the environment ruins a calculation.
+Now somebody looks between the two $H$ steps, that is, measures. After that, the second $H$ is applied as planned. How likely is the 0 at the end? Why?
+After looking, only one of the two ways remains.
+50%. The measurement leaves behind either a 0 or a 1, and $H$ makes a coin flip out of each. There is no second way any more that could cancel anything. This is exactly why disturbances from outside are so harmful: they "look".
 
 ## Finding a period | period | Tìm chu kỳ | Established
 
-The powers $a^0,a^1,a^2,\dots$ modulo $N$ repeat with some period $r$, the [order](#fermat) of $a$. Finding $r$ for a 2048-bit $N$ is hopeless classically. A quantum computer hears it, as an ear hears the pitch of a tone.
+A song is playing in the next room. Through the wall, you hear only the beat: boom, boom, boom. You do not know when it started. Yet you know at once how fast it is. The *distance* between the beats is a pattern that does not depend on the beginning.
 
-### The steps
+Exactly this is the pattern that opens RSA.
 
-1. Create an even superposition of all $x$ from 0 to $Q-1$, with $Q=2^t$.
-2. Compute $a^x\bmod N$ into a second register. This uses [square and multiply](#powers) and is the most expensive part.
-3. Measure the second register. What remains in the first are only the $x$ with the same value: $x_0,\ x_0+r,\ x_0+2r,\dots$
-4. We cannot read $r$ directly, because the offset $x_0$ is random each time. So apply the **quantum Fourier transform**
+### The beat in the powers
 
-$$\lvert x\rangle\mapsto\frac{1}{\sqrt Q}\sum_{k=0}^{Q-1}e^{2\pi i\,xk/Q}\lvert k\rangle.$$
+In stage 3, we saw that [powers on a clock repeat](#fermat). Take the clock 21 and the powers of 2:
 
-5. Measure $k$.
+$$1,\ 2,\ 4,\ 8,\ 16,\ 11,\ \mathbf{1},\ 2,\ 4,\ 8,\ 16,\ 11,\ \mathbf{1},\dots$$
 
-### Why the peaks appear
+After 6 steps it starts again. This 6 is the **period** $r$. Whoever knows the period can split 21 into its primes. How this works is shown in the [next lesson](#shor). Here we only ask how to find it.
 
-The amplitude of $k$ is a sum of arrows $e^{2\pi i\,jrk/Q}$ for $j=0,1,2,\dots$ If $rk/Q$ is close to an integer, all arrows point the same way and add up. Otherwise they go round in a circle and cancel. The random offset $x_0$ only turns all arrows together and does not change the probability.
+For 21 you simply calculate until the 1 comes again. For an RSA number with 617 digits, the period is itself hundreds of digits long. No ordinary computer gets that far.
+
+### Step 1: all exponents at once
+
+The quantum computer makes a list of amplitudes for all exponents $x$ from 0 up to a large number $Q$, all equal. In a second register it calculates $2^x$ on the clock 21, for all $x$ in one go.
+
+Then the second register is measured. Say an 8 comes out. Then only those exponents remain for which $2^x$ is 8:
+
+$$3,\ 9,\ 15,\ 21,\ 27,\dots$$
+
+There is the beat: distance 6. If we could read this list, we would be finished. But we can only measure *one* number from it, for example 15. That says nothing, because we do not know the start. Each time a different start comes out.
+
+### Step 2: make the distance audible
+
+Now comes the headphone effect on a large scale. The **quantum Fourier transform** asks every possible frequency: "Do you fit this beat?" You can imagine it with arrows.
+
+For each frequency $k$, there is an arrow that turns a little further with each step. At every remaining exponent, we note its direction. Then we put all the arrows together.
+
+- **The frequency fits the beat.** From beat to beat, the arrow makes whole turns, so it always points in the same direction. All the arrows together make one very long arrow.
+- **The frequency does not fit.** The arrows point in all directions. Together they go round in a circle and cancel.
+
+If you now measure, you will almost certainly get a frequency that fits. And the start? It only turns *all* arrows by the same angle. That changes nothing about the length. So the unknown beginning no longer matters.
 
 ```lab
 period
 ```
 
-### From the measurement to $r$
+The high bars are the fitting frequencies. They lie at multiples of $Q/r$. Change the period and watch the distance between the bars: a short period makes a large distance.
 
-The result satisfies $\frac kQ\approx\frac jr$ for some integer $j$. The **continued fraction** of $k/Q$, which is [Euclid's algorithm](#euclid) again, gives the simple fraction $j/r$. This needs $Q$ to be larger than about $N^2$. If $j$ and $r$ share a factor, you get only a divisor of $r$ and repeat the run.
+### Step 3: from the measured value to the period
+
+Suppose $Q=512$, and we measure 427. The fitting frequencies are multiples of $512/r$. So $\frac{427}{512}$ must be close to a simple fraction with $r$ at the bottom. $427/512=0.834$, and $\frac56=0.833$. So $r=6$. The computer finds the simple fraction with a relative of [Euclid's algorithm](#euclid):
 
 ```python
 from fractions import Fraction
@@ -160,59 +223,72 @@ print(period_from(427, 512, 21))  # 6
 print([pow(2, x, 21) for x in range(7)])  # [1, 2, 4, 8, 16, 11, 1]
 ```
 
-The measured value 427 out of 512 is close to $\frac56$, so $r=6$.
-
-### Cost
-
-The Fourier transform on $t$ qubits takes at most about $t^2/2$ gates, although it acts on $2^t$ amplitudes. The whole search takes a number of steps polynomial in the length of $N$.
+Sometimes you are unlucky. If you measure 256, you get $\frac12$ and think the period is 2. A quick check shows that this is wrong, and you simply repeat the run.
 
 :::check
-With $Q=64$ and period $r=8$, at what distance from each other are the peaks?
+In the lab, $Q=64$ and the period is 8. How far apart are the high bars?
 They lie at multiples of $Q/r$.
 $64/8=8$.
 8
 
 :::exercise
-Why does the offset $x_0$ not disturb the final probabilities?
-Factor it out of the sum.
-$\sum_je^{2\pi i(x_0+jr)k/Q}=e^{2\pi ix_0k/Q}\sum_je^{2\pi ijrk/Q}$. The factor in front has absolute value 1, so it disappears when the amplitude is squared.
+A friend asks: "Why the complicated Fourier step? After step 1, measure one exponent, repeat the run, measure another one, and take the difference." What goes wrong?
+What is different in the second run?
+In the second run, the second register gives a different value, for example 11 instead of 8. Then the start is different, too, and the difference is not a multiple of the period. Getting the same value twice is just as unlikely as guessing the period. The Fourier step makes the start irrelevant, and that is what it is for.
 
 ## Shor's algorithm | shor | Thuật toán Shor | Proved here
 
-In 1994 Peter Shor turned period finding into a method for factoring and for discrete logarithms. That threatens RSA, Diffie–Hellman and elliptic curves at the same time. Only one step needs a quantum computer.
+Remember Bob's padlock from stage 3: public 3 and 33, secret 7. Its security rests on Eve not being able to split 33. In 1994, Peter Shor showed how to do it with a period. We now do it, by hand, and open Bob's padlock.
 
-### From period to factors
+### Opening the padlock
 
-Let $N$ be odd with at least two different prime factors. Choose a random $a$ and find its order $r$. If $r$ is even,
+Eve picks some number, for example 5. She looks at its powers on the clock 33:
 
-$$a^r-1=(a^{r/2}-1)(a^{r/2}+1)\equiv0\pmod N.$$
+$$5,\ 25,\ 26,\ 31,\ 23,\ 16,\ 14,\ 4,\ 20,\ \mathbf{1}$$
+
+After 10 steps the 1 comes. The period is $r=10$. (For real numbers, the quantum computer does this one step. Everything else is done by an ordinary one.)
+
+Now she looks at the *middle*, at half the period: $5^5$ leaves 23. This 23 is special. Squared, it gives $5^{10}$, and that is 1. So
+
+$$23^2-1\text{ is a multiple of }33.$$
+
+From school you know $h^2-1=(h-1)(h+1)$. So $22\cdot24$ is a multiple of 33. But neither 22 nor 24 is. So the 33 must have been *divided up*: one part of it is in the 22, the other in the 24. The [greatest common divisor](#euclid) gets it out:
+
+- $\gcd(22,33)=11$
+- $\gcd(24,33)=3$
+
+There are the primes. Now Eve calculates $\varphi=20$ and $d=7$, [just as Bob did](#rsa). The padlock is open.
 
 :::theorem
-If $r$ is even and $a^{r/2}\not\equiv-1\pmod N$, then $\gcd(a^{r/2}-1,N)$ is a proper factor of $N$.
+Let $r$ be the period of $a$ on the clock $N$. If $r$ is even and $h=a^{r/2}$ is not $-1$ on the clock, then $\gcd(h-1,N)$ is a real factor of $N$.
 
 :::proof
-Let $h=a^{r/2}$. Then $N$ divides $(h-1)(h+1)$. It does not divide $h-1$, since otherwise the order would be at most $r/2$. By assumption it does not divide $h+1$ either. If $\gcd(h-1,N)$ were 1, $N$ would have to divide $h+1$. If it were $N$, then $N$ would divide $h-1$. So it lies strictly between.
+$N$ divides $h^2-1=(h-1)(h+1)$. It does not divide $h-1$, because otherwise the 1 would already have come after half the period. It does not divide $h+1$ by assumption. If $\gcd(h-1,N)$ were 1, all of $N$ would have to be in $h+1$. If it were $N$, then $N$ would divide $h-1$. Neither is possible, so it lies in between.
 
-This is the unexpected [square root of 1](#crt) from the Chinese remainder theorem. For a random $a$ the conditions hold with probability at least one half.
+### Sometimes you need a second attempt
+
+With 2 instead of 5, Eve would have been unlucky: $2^5=32$, and on the clock 33 that is $-1$. Then she takes another number. At least every second attempt works.
 
 ```lab
 shor
 ```
 
+Choose $N=33$ and try 5, then 2. After that, go through other numbers.
+
 ```mermaid
 flowchart TD
-  A["Choose a random a"] --> B{"gcd(a, N) = 1?"}
-  B -->|no| F["Factor found by luck"]
-  B -->|yes| Q["Quantum computer: find the order r"]
-  Q --> C{"r even and a^(r/2) not -1?"}
+  A["Pick a number a"] --> Q["Quantum computer: find the period r"]
+  Q --> C{"r even, and h not -1?"}
   C -->|no| A
-  C -->|yes| G["gcd(a^(r/2) - 1, N) is a factor"]
+  C -->|yes| G["gcd(h - 1, N) is a factor"]
 ```
+
+The complete program, only that here the period is found by simply counting:
 
 ```python
 from math import gcd
 
-def order(a, n):  # the quantum part, done slowly here
+def period(a, n):  # the quantum computer would do this part
     x, r = a % n, 1
     while x != 1:
         x, r = x * a % n, r + 1
@@ -221,132 +297,155 @@ def order(a, n):  # the quantum part, done slowly here
 def shor(n, a):
     if gcd(a, n) > 1:
         return gcd(a, n)
-    r = order(a, n)
+    r = period(a, n)
     h = pow(a, r // 2, n)
     return None if r % 2 or h == n - 1 else gcd(h - 1, n)
 
-print(shor(21, 2), shor(3233, 3), shor(33, 2))  # 7 61 None
+print(shor(33, 5), shor(33, 2), shor(3233, 3))  # 11 None 61
 ```
 
-### Discrete logarithms
+The 3233 is the key from the [RSA lesson](#rsa).
 
-Given $h=g^x$, look at $F(u,v)=g^uh^v=g^{u+xv}$. It does not change when $(u,v)$ is replaced by $(u+x,v-1)$. So the secret $x$ is a period in two dimensions, and the same method finds it. This works in **every** group, including elliptic curves. Shorter keys make the attack cheaper, so curves fall **before** RSA.
+### Diffie–Hellman and curves fall as well
 
-### What it takes
+A [discrete logarithm](#dlog) can also be written as a hidden period, only in two directions at once. So the same method finds it, on a clock as well as on an [elliptic curve](#curves). Because curves use shorter numbers, they would even fall *earlier* than RSA. This one algorithm therefore affects nearly all of today's public-key cryptography.
 
-:::claim Estimates for a break, published in 2025 and 2026
-RSA-2048: fewer than one million physical qubits for less than a week (Gidney, May 2025), or fewer than 100,000 qubits for about a month with a different error-correction code that needs more connections between qubits (Pinnacle, February 2026). A 256-bit curve: fewer than 500,000 qubits for minutes (Google, March 2026). In 2019 the estimate for RSA-2048 was 20 million. No machine of this kind has been built.
+### How big would the machine have to be?
 
-The largest number ever factored by an honest run of Shor's algorithm is tiny. Do not take comfort from this. The estimates fell by a factor of about 200 in seven years without any new hardware.
+:::claim Estimates from 2025 and 2026
+For RSA-2048: fewer than one million physical qubits and less than a week (Gidney, May 2025). Another design needs fewer than 100,000 qubits but about a month (Pinnacle, February 2026). For a curve with 256 bits: fewer than 500,000 qubits and a few minutes (Google, March 2026). Such a machine has not been built yet.
+
+In 2019, the estimate for RSA-2048 was still 20 million qubits. It has fallen by a factor of 200 in seven years, and only because people thought about it more. Real quantum computers have so far split only tiny numbers. That is comforting, but not a guarantee.
 
 :::check
-Let $N=15$ and $a=7$, with order 4. Which factor does $\gcd(a^{2}-1,15)$ give?
-$49\bmod15=4$.
-$\gcd(3,15)=3$, and $\gcd(5,15)=5$ is the other.
+$N=15$, $a=7$. The powers are 7, 4, 13, 1, so the period is 4. In the middle is $h=4$. Which factor does $\gcd(h-1,\,15)$ give?
+$\gcd(3,15)$.
+3, and $\gcd(5,15)=5$ is the other one.
 3
 
 :::exercise
-Does it help to use RSA with 16,384-bit keys against quantum computers?
-How does the cost of Shor's algorithm grow, and how does the cost for honest users grow?
-Hardly. Shor's cost grows roughly like the cube of the key length, and so does yours. The attacker's effort rises by a constant factor over your own, whereas good cryptography makes it rise exponentially.
+"Then we'll simply take RSA with 16,000 bits!" Does that help?
+What does a longer key cost the attacker, and what does it cost Bob?
+Hardly. With good cryptography, a slightly longer key makes the attack hopelessly more expensive. With Shor, the effort of the attack grows at about the same rate as the effort Bob himself has. Eight times the length makes both about 500 times slower. Bob's website would be unusable, and Eve would just wait a bit longer.
 
 ## Grover's search | grover | Tìm kiếm Grover | Established
 
-What about AES and SHA-256? They have no known period to find. The best general quantum attack is Lov Grover's search of 1996. It is a real speedup, and much less dramatic than Shor's.
+Shor opens RSA and curves. What about AES and SHA-256? There, nobody knows a beat to listen for. What remains is searching: try all the keys. In 1996, Lov Grover showed that a quantum computer also searches faster. But the effect is much smaller, as we will see.
 
-### Turning towards the answer
+### Four boxes, one try
 
-Among $N$ keys, one is right. Start with equal amplitudes $1/\sqrt N$. Each round does two things: it flips the sign of the right key, and then it reflects all amplitudes about their mean. Both are reflections, and two reflections make a rotation. The state turns by an angle $2\theta$ towards the answer, where $\sin\theta=1/\sqrt N$. After $k$ rounds
+There is a prize in one of four boxes. Normally, you open two or three on average. The quantum computer needs *one* step. Calculate along.
 
-$$\Pr[\text{success}]=\sin^2\big((2k+1)\theta\big).$$
+We start with four equal amplitudes. Each is $\frac12$, because $\frac14+\frac14+\frac14+\frac14=1$. The prize is in box 3.
+
+**1. Turn the sign at the prize.** A test "is it in here?" is run on all of them at once and turns the sign where the answer is yes:
+
+$$\tfrac12,\ \ \tfrac12,\ -\tfrac12,\ \ \tfrac12$$
+
+If we measured now, we would have gained nothing: each box still has $\frac14$.
+
+**2. Reflect at the average.** The average of the four numbers is $\frac{1}{4}$. Now every number is moved to the other side of the average, just as far away. The $\frac12$ lies $\frac14$ above it, so it goes to 0. The $-\frac12$ lies $\frac34$ below it, so it goes to $\frac14+\frac34=1$:
+
+$$0,\ \ 0,\ \ 1,\ \ 0$$
+
+Measure: box 3, with certainty.
+
+### With more boxes: a little louder every round
+
+With a million boxes, one round is not enough. Each round makes the right amplitude a bit larger and all the others a bit smaller. How many rounds are needed? About
+
+$$\frac{\pi}{4}\sqrt N.$$
+
+For a million that is about 785 instead of half a million attempts.
 
 ```lab
 grover
 ```
 
-The maximum is near $k\approx\frac\pi4\sqrt N$. Unlike a classical search, you must stop at the right moment, because the rotation carries on past the answer.
+Set the key bits to 2 and the iterations to 1: that is our example with the four boxes, 100%. Then choose 6 bits and slowly increase the iterations. After the peak it goes *down* again. You have to stop at the right moment. That is different from an ordinary search.
 
-### What it means for key lengths
+### Is AES in danger?
 
-Searching $2^{128}$ keys takes about $2^{64}$ rounds. That sounds alarming, but it is not practical:
+Under the square root, $2^{128}$ becomes $2^{64}$. At first that sounds bad, because $2^{64}$ [can be managed](#complexity) by ordinary computers. But there are two catches:
 
-- The rounds must run **one after another**. With $M$ machines the time falls only by $\sqrt M$.
-- Each round is a complete AES calculation on error-corrected qubits. At one microsecond per round, far faster than expected, $2^{64}$ rounds take 580,000 years.
-
-NIST therefore continues to regard AES-128 as acceptable. AES-256 leaves $2^{128}$ rounds and ends the discussion.
-
-It is proved that no quantum algorithm can do better for an unstructured search. To break AES faster, someone would have to find a structure in AES itself.
-
-| Primitive | Best classical attack | Best general quantum attack | What to do |
-|---|---|---|---|
-| AES-128 | $2^{126}$ | about $2^{64}$ sequential rounds | Fine. Choose 256 for new designs |
-| AES-256 | $2^{254}$ | about $2^{128}$ | Fine |
-| SHA-256, preimage | $2^{256}$ | about $2^{128}$ | Fine |
-| RSA, curves | see [dlog](#dlog) and [factoring](#factoring) | polynomial, by Shor | Replace |
+- **The rounds must run one after another.** With ordinary searching, a thousand computers are a thousand times as fast. Here they are only $\sqrt{1000}\approx32$ times as fast.
+- **Each round is slow.** It contains a complete AES calculation on error-corrected qubits. Even with an optimistic millionth of a second per round, it takes more than half a million years:
 
 ```python
-import math
-for n in (128, 256):
-    print(n, round(math.log2(math.pi / 4 * 2 ** (n / 2)), 1))
-# 128 63.7
-# 256 127.7
 print(round(2 ** 64 * 1e-6 / 31557600))  # 584542
 ```
 
+So AES-128 remains usable, and AES-256 is beyond any doubt. It has been proved that no quantum computer can search faster in general than Grover.
+
+| Method | Affected by | What to do |
+|---|---|---|
+| AES-128 | Grover, only in theory | Fine. For new things take 256 |
+| AES-256, SHA-256 | Practically nothing | Keep |
+| RSA, Diffie–Hellman, curves | Shor, completely | Replace |
+
+If you remember only one table from this stage, let it be this one.
+
 :::check
-An unstructured search over $2^{40}$ possibilities takes about how many Grover rounds, as a power of two? Give the rounded exponent.
-Take the square root.
-$\frac\pi4\cdot2^{20}$, so about $2^{20}$.
+You search among $2^{40}$ possibilities with Grover. The number of rounds is about 2 to the power of what?
+Halve the exponent. The factor $\frac\pi4$ hardly matters.
+About $2^{20}$, a million.
 20
 
 :::exercise
-Why does it not help to stop Grover's search halfway, measure, and carry on if the result was wrong?
-What does the measurement do to the state?
-It destroys the superposition, and you start again from the beginning. After half the rounds the angle is about 45 degrees, so the success probability is one half, and you need two attempts on average. That gains nothing in total.
+An idea to save time: stop halfway, measure, and carry on if it was wrong. Why does that not work?
+What does measuring do to the amplitudes?
+It destroys them. If the result is wrong, you start again from the beginning. There is no "carry on". After half the rounds, the chance is about 50%, so you need two attempts on average. In total, you have gained nothing.
 
 ## What is threatened, and when? | threat | Điều gì bị đe dọa, và khi nào | Current
 
-There is no quantum computer today that can break real keys. For some data it is nevertheless already too late.
+There is no quantum computer today that could open a real key. So can we wait? For some things, yes. For others, it is already too late. The difference lies in a simple question: *for how long* does it have to stay secret?
 
-### Harvest now, decrypt later
+### Record now, open later
 
-An attacker can record encrypted traffic today and decrypt it in ten years. So key exchange is urgent as soon as the **data** must stay secret for a long time. Signatures are different. A forged signature in 2036 does not change a connection made in 2026. But signature keys that are built into devices and valid for 15 years are also urgent.
+Eve stores the encrypted traffic of a hospital today. She cannot read it. She puts the disk in a cupboard. In ten or fifteen years she buys time on a quantum computer, calculates the keys and reads the medical records. Many of the patients are still alive.
 
-### Mosca's inequality
+That is why **key exchange** is urgent *now*, although the machine does not exist yet.
+
+**Signatures** are more relaxed. If Eve can forge a signature in 2036, that does not change the fact that Alice's connection in 2026 was genuine. You cannot go back into the past and deceive someone. There is an exception, though: keys that cannot be changed, for example in a satellite or a car that is to run for 15 years.
+
+### A simple calculation
+
+Michele Mosca has put it into one line:
 
 :::theorem Mosca's rule of thumb
-Let $x$ be the number of years your data must stay secret, $y$ the years your migration takes, and $z$ the years until a machine can break your keys. If $x+y>z$, you have a problem.
+Let $x$ be the years your data must stay secret, $y$ the years you need for the change, and $z$ the years until there is a quantum computer. If $x+y>z$, you are already late.
 
 ```lab
 mosca
 ```
 
-You know $x$ and can estimate $y$. Nobody knows $z$. Large organisations have needed more than ten years for simpler changes, such as leaving SHA-1.
+You know $x$. You can estimate $y$, and people usually guess too low: large companies took more than ten years to get rid of the outdated SHA-1. Nobody knows $z$. Play with it and see how much depends on it.
 
-### What breaks
+### What has to be replaced
 
-| Used in | Broken by Shor | Replacement |
+| Where | Today | Afterwards |
 |---|---|---|
-| TLS, SSH, VPN key exchange | RSA, DH, ECDH, X25519 | [ML-KEM](#mlkem), combined with X25519 |
-| Certificates, code signing | RSA, ECDSA, Ed25519 | [ML-DSA](#mldsa), [SLH-DSA](#hashsignatures) |
-| Data encryption | No. AES, ChaCha20 | Keep, prefer 256 bits |
-| Hashes, HMAC, passwords | No | Keep |
-| Bitcoin, Ethereum | Signatures on secp256k1 | New signature types needed |
+| Key exchange in web, VPN, SSH | X25519, ECDH, RSA | [ML-KEM](#mlkem) together with X25519 |
+| Certificates, signed programs | RSA, ECDSA, Ed25519 | [ML-DSA](#mldsa) or [SLH-DSA](#hashsignatures) |
+| Encryption of data | AES, ChaCha20 | Stays |
+| Passwords, hashes | Argon2id, SHA-256 | Stays |
+
+So by no means everything has to be thrown away. It concerns the *public-key* part.
 
 :::claim Deadlines as of December 2026
-NIST's report IR 8547, final since 27 October 2026, deprecates RSA and elliptic curves after 2030 and disallows them after 2035. On 3 December NIST announced a faster schedule without naming dates. In the US, new national security systems must support the CNSA 2.0 algorithms from 1 January 2027. The EU asks its members to protect high-risk systems by the end of 2030. Cloudflare plans to finish its own migration in 2027.
+The American standards body NIST wants to discourage RSA and elliptic curves after 2030 and no longer allow them after 2035 (IR 8547, final since October 2026). On 3 December 2026, it announced a faster schedule, without dates so far. For new national security systems in the USA, the new methods are compulsory from 1 January 2027. The EU asks its members to protect particularly important systems by the end of 2030.
 
-### And ordinary attacks?
+### Do not forget the ordinary attacks
 
-The quantum computer is not the only risk. All schemes rest on unproven assumptions, and better **classical** methods can turn up as well. The [December 2026](#december) lecture shows how seriously this is being taken right now.
+A quantum computer is not the only thing that can happen. No one has proved that RSA or curves cannot be broken with an ordinary computer and a good idea. The lesson on [December 2026](#december) shows how seriously this is being taken at the moment.
 
 :::check
-Medical data must stay secret for 25 years and the migration takes 6. How far in the future must the quantum computer be, at least, for you to be safe?
-Add.
-31 years.
+Medical data must stay secret for 25 years. The hospital needs 6 years for the change. How many years away must the quantum computer be at least for everything to be all right?
+$x+y$.
+$25+6=31$ years.
 31
 
 :::exercise
-Order these by urgency: the key exchange of a hospital's VPN, the certificate of a shop website, the firmware signature of a satellite with a life of 15 years.
-Ask for each: what happens if the scheme falls in 10 years?
-First the VPN, because recorded patient data can be read later, and the change to hybrid key exchange is easy today. The satellite is just as urgent, because its verification key can hardly be replaced after launch. The website certificate comes last: it lives for months and will be replaced many times before then.
+Put these in order, the most urgent first: (a) the certificate of an online shop, (b) the VPN of a hospital, (c) the key with which a satellite checks its updates. It will fly for 15 years.
+What happens to each if the method falls in ten years?
+First (b): everything recorded today will then be readable, and changing the key exchange is easy. Just as urgent is (c): after the launch, nobody can get at the key any more, and in ten years anyone could send the satellite false updates. Last comes (a): the certificate lives for a few months and will be replaced many times before then.

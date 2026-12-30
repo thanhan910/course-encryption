@@ -1,103 +1,143 @@
-# 12. Tính toán lượng tử | Qubit, giao thoa, và các thuật toán của Shor và Grover
+# 12. Máy tính lượng tử | Vì sao một loại máy tính mới mở được RSA, và điều đó diễn ra thế nào mà không cần phép màu
 
 ## Đọc vectơ và biên độ | vectors | Reading vectors and amplitudes | Established
 
-Bảng xác suất liệt kê khả năng xảy ra của từng kết quả. Trạng thái lượng tử còn giữ thông tin ảnh hưởng đến cách các khả năng kết hợp với nhau. Hãy bắt đầu với hai thành phần.
+Hãy đeo tai nghe chống ồn trên máy bay. Động cơ gầm rú, tai nghe phát thêm một âm thanh thứ hai, và bỗng nhiên yên tĩnh. Hai âm thanh cùng nhau lại *ít hơn* một trong hai âm thanh đó. Sao lại như vậy được? Âm thanh thứ hai là âm thanh thứ nhất lật ngược. Chỗ cái này đẩy thì cái kia kéo, và chúng triệt tiêu nhau.
 
-### Một cặp tọa độ
+Với xác suất thì chuyện này không bao giờ xảy ra. Nếu một việc có thể xảy ra theo hai cách thì nó dễ xảy ra hơn, không bao giờ khó hơn. Máy tính lượng tử tính toán với một thứ cư xử như âm thanh chứ không như xác suất. Toàn bộ bí mật của nó là vậy. Trong bài này ta học cách tính với thứ đó. Bạn chỉ cần số học ở trường.
 
-Đặt $e_0=(1,0)$ và $e_1=(0,1)$. Mọi cặp $(a,b)$ đều bằng $a e_0+b e_1$. Đọc từng thành phần là tìm lại được hai hệ số. Hai vectơ này tạo thành một **cơ sở**. Trong ký hiệu lượng tử, chúng được viết là $\lvert0\rangle$ và $\lvert1\rangle$.
+### Những con số được phép âm
 
-### Ma trận tác động lên vectơ
+Một đồng xu bình thường úp dưới cái cốc là ngửa với xác suất $\frac12$ và sấp với xác suất $\frac12$. Ta viết hai số đó thành một danh sách: $(\frac12,\frac12)$. Danh sách như vậy gọi là một **vectơ**.
 
-Đọc từng hàng. Nhân các phần tử tương ứng rồi cộng lại. Hàng đầu chọn thành phần thứ hai, hàng thứ hai chọn thành phần đầu.
+Trong thế giới lượng tử, danh sách chứa những con số khác, gọi là **biên độ**. Ví dụ $(0.6,\,0.8)$. Chúng chưa phải là xác suất. Bạn có xác suất bằng cách *bình phương*:
 
-$$\begin{pmatrix}0&1\\1&0\end{pmatrix}\begin{pmatrix}3/5\\4/5\end{pmatrix}=\begin{pmatrix}4/5\\3/5\end{pmatrix}.$$
+- $0.6^2=0.36$, vậy kết quả thứ nhất có 36%.
+- $0.8^2=0.64$, vậy kết quả thứ hai có 64%.
 
-### Từ biên độ đến xác suất
+Cộng lại là 100%, đúng như phải thế.
 
-Với biên độ thực, bình phương từng thành phần. Đầu vào trên cho $9/25$ và $16/25$, tổng bằng một. Với biên độ phức $z=a+bi$ trong đó $i^2=-1$, dùng $|z|^2=a^2+b^2$. Ví dụ $|3i/5|^2=9/25$.
+Vì sao phải đi vòng như vậy? Vì biên độ có thể **âm**. $(0.6,\,-0.8)$ cũng cho 36% và 64%, vì $(-0.8)^2=0.64$. Khi đo, bạn không nhận ra khác biệt nào. Nhưng khi hai con đường gặp nhau, các biên độ được *cộng* lại, và $0.8+(-0.8)=0$. Đó là hiệu ứng tai nghe.
 
-Hai vectơ $(3/5,4/5)$ và $(3/5,-4/5)$ cho cùng xác suất khi đo trong cơ sở này. Nhưng khi cộng hai thành phần, ta được $7/5$ ở trường hợp đầu và $-1/5$ ở trường hợp sau. Đây chỉ là kết quả trung gian. Bài về [giao thoa](#interference) sẽ cho thấy vì sao ta quan sát được tác động của dấu tương đối.
+:::definition Biên độ
+Một con số cho mỗi kết quả có thể xảy ra. Nó có thể âm. Bình phương của nó là xác suất của kết quả đó. Tất cả các bình phương cộng lại bằng 1.
+
+### Một bước tính dưới dạng bảng
+
+Một bước trong máy tính lượng tử trộn các biên độ với nhau. Cái gì đi đâu được viết trong một bảng số, gọi là **ma trận**. Nó được đọc theo từng dòng.
+
+$$\begin{pmatrix}0&1\\1&0\end{pmatrix}\begin{pmatrix}0.6\\0.8\end{pmatrix}=\begin{pmatrix}0.8\\0.6\end{pmatrix}$$
+
+Dòng thứ nhất nói: "lấy 0 lần số trên và 1 lần số dưới". Đó là $0\cdot0.6+1\cdot0.8=0.8$. Dòng thứ hai nói ngược lại, nên ra 0,6. Ma trận này đổi chỗ hai số.
+
+Đó là tất cả những gì bạn cần cho chặng này: viết hai số chồng lên nhau, nhân theo từng dòng rồi cộng lại.
+
+(Nói chung, biên độ là những mũi tên trên mặt phẳng, gọi là số phức. Khi đó chúng không chỉ chỉ tới hoặc lui mà chỉ được theo mọi hướng. Ta chỉ cần điều đó cho một hình ảnh, trong bài về [chu kỳ](#period).)
 
 :::check
-Sau phép đổi chỗ trên, xác suất đo được 0 viết dưới dạng thập phân là bao nhiêu?
-Đọc thành phần đầu tiên của đầu ra rồi bình phương.
-$(4/5)^2=16/25=0.64$.
-0.64
+Các biên độ là $(0.6,\,0.8)$. Sau khi đổi chỗ, kết quả thứ nhất có xác suất bao nhiêu? Viết dưới dạng số thập phân.
+Sau khi đổi chỗ, 0,8 nằm ở trên.
+$0.8^2=0.64$.
+0.64|0,64
 
 :::exercise
-Cặp $(1,1)$ có mô tả trực tiếp một trạng thái đã chuẩn hóa không? Tìm một cặp cùng tỉ lệ thỏa mãn yêu cầu.
-Tổng bình phương môđun phải bằng một.
-Tổng ban đầu là hai. Chia cả hai thành phần cho $\sqrt{2}$ để mỗi thành phần đóng góp một nửa.
+$(1,\,1)$ có thể là một cặp biên độ không? Nếu không, cặp nào gồm hai số bằng nhau thì đúng?
+Các bình phương cộng lại bằng bao nhiêu?
+Không, $1+1=2$, tức là 200%. Mỗi bình phương phải bằng $\frac12$. Vậy cả hai số đều là $\frac{1}{\sqrt2}\approx0.707$. Từ giờ ta sẽ gặp con số này thường xuyên.
 
 ## Qubit | qubits | Qubits | Established
 
-Máy tính lượng tử không phải là máy tính thường chạy nhanh hơn, và nó không “thử mọi đáp án cùng lúc” theo cách dùng được. Nó tuân theo những quy tắc khác, và với một vài bài toán, các quy tắc này mở ra lối tắt. Để hiểu vì sao RSA nằm trong số đó, bạn chỉ cần các vectơ có hai phần tử.
+"Máy tính lượng tử thử mọi đáp án cùng lúc." Câu này bạn đọc thấy ở khắp nơi. Nếu nó đúng thì máy tính lượng tử giải được mọi thứ. Thực tế, nó chỉ giúp được trong vài loại bài toán. Vì sao như vậy sẽ rõ khi ta nhìn kỹ bộ phận nhỏ nhất của nó.
 
-:::definition Qubit
-Trạng thái của một **qubit** là một vectơ $\alpha\lvert0\rangle+\beta\lvert1\rangle$ với các số phức $\alpha,\beta$, gọi là **biên độ**, và $|\alpha|^2+|\beta|^2=1$. Phép đo cho 0 với xác suất $|\alpha|^2$ và 1 với xác suất $|\beta|^2$. Sau đó qubit ở trong trạng thái vừa đo được.
+### Một bit chưa quyết định
+
+Một bit bình thường là 0 hoặc 1. Một **qubit** có hai biên độ, một cho 0 và một cho 1. Các nhà vật lý viết
+
+$$\alpha\,\lvert0\rangle+\beta\,\lvert1\rangle.$$
+
+Những dấu ngoặc lạ đó chỉ có nghĩa là "trạng thái 0" và "trạng thái 1". Vậy $0.6\,\lvert0\rangle+0.8\,\lvert1\rangle$ chính là cặp $(0.6,\,0.8)$ trong bài trước, chỉ viết theo cách khác.
+
+Nếu bạn nhìn vào, tức là **đo**, bạn nhận được 0 với xác suất $\alpha^2$ hoặc 1 với xác suất $\beta^2$. Sau đó, qubit *là* thứ bạn đã thấy. Các biên độ biến mất. Nhìn lần nữa vẫn cho cùng kết quả.
 
 ```lab
 qubit
 ```
 
-Xác suất không thể âm, nhưng biên độ thì có thể. Toàn bộ sự khác biệt nằm ở đó: các biên độ có thể **triệt tiêu** nhau.
+Hãy xoay góc. Ở 0 độ, kết quả chắc chắn là 0, ở 180 độ chắc chắn là 1. Ở giữa thì là may rủi. Ở 90 độ, cả hai có khả năng như nhau.
 
-### Nhiều qubit
+### Nhiều qubit: sức mạnh nằm ở đây, và cả cái vướng
 
-Hai qubit có bốn biên độ, cho 00, 01, 10 và 11. Nói chung
+Hai qubit có bốn kết quả có thể: 00, 01, 10, 11. Vậy có bốn biên độ. Ba qubit có tám. Với $n$ qubit thì có $2^n$. Với 300 qubit, có nhiều biên độ hơn số nguyên tử trong vũ trụ nhìn thấy được, và mỗi bước tính thay đổi *tất cả cùng lúc*.
 
-$$\lvert\psi\rangle=\sum_{x=0}^{2^n-1}\alpha_x\lvert x\rangle.$$
+Đó là sức mạnh. Giờ đến cái vướng: khi đo, bạn nhận được **đúng một kết quả** dài 300 bit. Một cách ngẫu nhiên. Danh sách khổng lồ kia mất đi, và bạn chưa bao giờ nhìn thấy nó.
 
-Với 300 qubit, số biên độ nhiều hơn số nguyên tử trong vũ trụ nhìn thấy được. Nhưng một phép đo chỉ trả về **một** $x$, có $n$ bit. Bạn không đọc được các biên độ. Thuật toán phải sắp xếp sao cho các đáp án đúng có biên độ lớn khi bạn đo.
+Vậy "thử mọi đáp án cùng lúc" là vô ích nếu sau đó bạn rút ngẫu nhiên một cái. Thà bạn đoán bừa ngay từ đầu. Nghệ thuật nằm ở chỗ làm cho các đáp án sai triệt tiêu nhau *trước khi* đo, như trong tai nghe. Điều này chỉ làm được nếu bài toán có một quy luật phù hợp. Vì vậy máy tính lượng tử hiếm khi giúp được, nhưng đã giúp thì giúp rất nhiều.
 
-Các trạng thái như $\frac{1}{\sqrt2}(\lvert00\rangle+\lvert11\rangle)$ không thể mô tả riêng từng qubit. Chúng được gọi là **vướng víu**.
+### Vì sao chưa ai có máy lớn
 
-### Cổng
+Qubit có thể là một nguyên tử, một hạt ánh sáng hay một mạch điện tí hon cực lạnh. Chỉ một nhiễu loạn nhỏ nhất, một chút hơi ấm chẳng hạn, cũng tác động như một phép đo và phá hủy các biên độ. Máy ngày nay cứ khoảng 100 đến 10.000 bước thì mắc một lỗi. Để mở một khóa RSA thì cần hàng tỉ bước.
 
-Một bước tính nhân vectơ với một ma trận **unita**, vốn giữ độ dài tổng bằng 1. Quan trọng nhất là cổng Hadamard
+Lối thoát là **sửa lỗi**. Nhiều qubit tồi cùng nhau tạo thành một qubit tốt. Vì vậy khi đọc một tiêu đề báo, hãy luôn hỏi: họ nói loại nào?
 
-$$H=\frac{1}{\sqrt2}\begin{bmatrix}1&1\\1&-1\end{bmatrix},\qquad H\lvert0\rangle=\frac{\lvert0\rangle+\lvert1\rangle}{\sqrt2}.$$
-
-Áp dụng lên $n$ qubit ở trạng thái 0, nó tạo ra cả $2^n$ đầu vào với biên độ bằng nhau.
-
-### Vì sao máy thật gặp khó
-
-Chỉ một tiếp xúc nhỏ nhất với môi trường cũng làm nhiễu trạng thái. Các cổng ngày nay sai khoảng một lần trong 100 đến 10.000 phép toán, trong khi thuật toán Shor cho RSA-2048 cần hàng tỉ phép. **Sửa lỗi** kết hợp hàng trăm hoặc hàng nghìn qubit **vật lý** thành một qubit **logic** đáng tin cậy. Khi đọc một tiêu đề báo về qubit, hãy hỏi đó là loại nào.
+- Qubit **vật lý**: những qubit thật, dễ mắc lỗi.
+- Qubit **logic**: những qubit tốt, mỗi cái làm từ hàng trăm hoặc hàng nghìn qubit vật lý.
 
 :::check
-Một qubit có biên độ 0,6 cho giá trị 0. Xác suất đo được 1 là bao nhiêu?
-Bình phương rồi lấy 1 trừ đi.
+Một qubit có biên độ 0,6 cho số 0. Xác suất bạn đo được số 1 là bao nhiêu? Viết dưới dạng số thập phân.
+Hai xác suất cộng lại bằng 1.
 $1-0.36=0.64$.
 0.64|0,64
 
 :::exercise
-Có người nói: “Với 50 qubit, tôi lưu được $2^{50}$ con số và đọc lại sau.” Sai ở đâu?
-Một phép đo trả về gì?
-Việc đọc trả về đúng một giá trị 50 bit và phá hủy trạng thái. Theo một định lý của Holevo, $n$ qubit cho tối đa $n$ bit thông tin đọc được.
+Có người nói: "Với 50 qubit, tôi lưu được $2^{50}$ con số. Đó là một triệu gigabyte!" Sai ở đâu?
+Người đó sẽ lấy các con số ra bằng cách nào?
+Các biên độ có ở đó, nhưng không ai đọc được chúng. Phép đo cho 50 bit, rồi mọi thứ biến mất. Vậy 50 qubit giao ra nhiều nhất 50 bit thông tin.
 
 ## Giao thoa | interference | Interference | Proved here
 
-Bài này cho thấy mẹo lượng tử nhỏ nhất mà hữu ích. Mọi thuật toán lượng tử trong chặng này là phiên bản lớn hơn của nó.
+Giờ ta dựng hiệu ứng tai nghe chỉ với một qubit. Đó là mẹo hữu ích nhỏ nhất của máy tính lượng tử. Tất cả những mẹo khác, kể cả mẹo mở được RSA, đều là phiên bản phóng to của nó.
 
-### Hai lần tung đồng xu triệt tiêu nhau
+### Một đồng xu tìm được đường về
 
-Bắt đầu từ $\lvert0\rangle$ và áp dụng $H$. Nếu đo ngay, ta được 0 hoặc 1 với xác suất một nửa mỗi bên, như một đồng xu cân đối. Thay vì vậy, hãy áp dụng $H$ lần nữa:
+Tung một đồng xu: ngửa hay sấp, 50-50. Tung lần nữa: vẫn 50-50. Dù bạn tung bao nhiêu lần, nó không bao giờ trở lại chắc chắn.
 
-$$H\,\frac{\lvert0\rangle+\lvert1\rangle}{\sqrt2}=\frac{(\lvert0\rangle+\lvert1\rangle)+(\lvert0\rangle-\lvert1\rangle)}{2}=\lvert0\rangle.$$
+Có một bước lượng tử trông giống như tung đồng xu. Nó gọi là **bước Hadamard**, viết tắt là $H$:
 
-Hai đường dẫn đến $\lvert1\rangle$ có biên độ $+\frac12$ và $-\frac12$ nên triệt tiêu. Hai đường dẫn đến $\lvert0\rangle$ cộng lại. Tung một đồng xu thường hai lần không bao giờ đưa bạn trở lại sự chắc chắn.
+- Từ 0, nó tạo ra các biên độ $(\frac{1}{\sqrt2},\ \frac{1}{\sqrt2})$.
+- Từ 1, nó tạo ra $(\frac{1}{\sqrt2},\,-\frac{1}{\sqrt2})$. Hãy để ý dấu trừ.
 
-### Một câu hỏi thay cho hai
+Nếu đo ngay sau đó thì cả hai trường hợp đều là 50-50, như đồng xu. Nhưng lần này *đừng* đo, mà áp dụng $H$ lần thứ hai. Ta bắt đầu với 0 và đi theo mọi con đường:
 
-Cho $f$ ánh xạ một bit thành một bit. Có phải $f(0)=f(1)$ không? Theo cách cổ điển, bạn phải tính $f$ hai lần. David Deutsch chỉ ra rằng một lần tính lượng tử là đủ.
+| Con đường | Biên độ |
+|---|---|
+| 0 → 0 → **0** | $\frac{1}{\sqrt2}\cdot\frac{1}{\sqrt2}=+\frac12$ |
+| 0 → 1 → **0** | $\frac{1}{\sqrt2}\cdot\frac{1}{\sqrt2}=+\frac12$ |
+| 0 → 0 → **1** | $\frac{1}{\sqrt2}\cdot\frac{1}{\sqrt2}=+\frac12$ |
+| 0 → 1 → **1** | $\frac{1}{\sqrt2}\cdot(-\frac{1}{\sqrt2})=-\frac12$ |
 
-:::theorem Thuật toán Deutsch
-Chuẩn bị $\frac{\lvert0\rangle+\lvert1\rangle}{\sqrt2}$, nhân biên độ của $\lvert x\rangle$ với $(-1)^{f(x)}$, rồi áp dụng $H$. Kết quả là 0 nếu $f(0)=f(1)$ và 1 nếu ngược lại.
+Hai con đường dẫn đến 0: $\frac12+\frac12=1$. Hai con đường dẫn đến 1: $\frac12-\frac12=0$. Chúng triệt tiêu nhau. Kết quả **chắc chắn là 0**.
+
+Sau hai lần tung, đồng xu trở về chỗ cũ. Một đồng xu bình thường không bao giờ làm được như vậy. Hiệu ứng này gọi là **giao thoa**: các con đường cộng hưởng hoặc triệt tiêu nhau.
+
+### Nó dùng để làm gì: hai câu hỏi trong một
+
+Bạn có một chiếc hộp niêm phong. Bạn đưa vào 0 hoặc 1, và 0 hoặc 1 đi ra. Bạn chỉ muốn biết một điều: chiếc hộp trả lời *giống nhau* cho cả hai, hay khác nhau?
+
+Bình thường bạn phải hỏi hai lần, một lần với 0 và một lần với 1. Năm 1985, David Deutsch cho thấy máy tính lượng tử chỉ cần hỏi một lần.
+
+1. Dùng $H$ tạo ra $(\frac{1}{\sqrt2},\frac{1}{\sqrt2})$.
+2. Hỏi chiếc hộp theo cách khiến nó đổi *dấu* của biên độ ở mỗi chỗ mà câu trả lời là 1.
+3. Áp dụng $H$ lần nữa rồi đo.
+
+Nếu hai câu trả lời giống nhau thì hoặc cả hai dấu đều bị đổi, hoặc không dấu nào bị đổi. Các con đường đến 1 triệt tiêu nhau như trước, và bạn đo được 0. Nếu hai câu trả lời khác nhau thì đúng một dấu bị đổi. Lần này các con đường đến *0* triệt tiêu nhau, và bạn đo được 1. Trong cả hai trường hợp, kết quả đều chắc chắn.
+
+:::theorem Mẹo của Deutsch
+Một câu hỏi là đủ để biết $f(0)=f(1)$ hay không.
 
 :::proof
-Sau bước thứ hai, trạng thái là $\frac{1}{\sqrt2}\big((-1)^{f(0)}\lvert0\rangle+(-1)^{f(1)}\lvert1\rangle\big)$. Sau $H$, biên độ của $\lvert0\rangle$ là $\frac12\big((-1)^{f(0)}+(-1)^{f(1)}\big)$. Nó bằng $\pm1$ khi hai giá trị bằng nhau và bằng $0$ khi chúng khác nhau.
+Sau bước 2, các biên độ là $\frac{1}{\sqrt2}(-1)^{f(0)}$ và $\frac{1}{\sqrt2}(-1)^{f(1)}$. Sau $H$, biên độ của 0 là $\frac12\big((-1)^{f(0)}+(-1)^{f(1)}\big)$. Nó là $\pm1$ nếu hai giá trị bằng nhau, và là 0 nếu chúng khác nhau.
+
+Cũng việc đó, với một chương trình đơn giản là tính toán trên các biên độ:
 
 ```python
 def deutsch(f):
@@ -105,50 +145,73 @@ def deutsch(f):
     b = [(a[0] + a[1]) / 2 ** 0.5, (a[0] - a[1]) / 2 ** 0.5]
     return round(abs(b[1]) ** 2)
 
-print([deutsch(f) for f in (lambda x: 0, lambda x: 1, lambda x: x, lambda x: 1 - x)])  # [0, 0, 1, 1]
+print([deutsch(f) for f in (lambda x: 0, lambda x: 1)])  # [0, 0]
+print([deutsch(f) for f in (lambda x: x, lambda x: 1 - x)])  # [1, 1]
 ```
 
-### Bài học rút ra
+### Ta học được gì từ đó
 
-Ta không biết $f(0)$ hay $f(1)$. Ta biết một **tính chất chung** của mọi giá trị. Máy tính lượng tử mạnh ở nơi bài toán có một quy luật ẩn làm các đáp án sai triệt tiêu nhau. Không có quy luật, chúng chỉ giúp được chút ít. Phân tích thừa số có quy luật như vậy, đó là [chu kỳ](#period). AES, theo những gì người ta biết, thì không.
+Ta không biết chiếc hộp trả lời gì cho 0, cũng không biết nó trả lời gì cho 1. Ta chỉ biết một điều về **cả hai cùng nhau**: một quy luật. Lúc nào cũng vậy. Máy tính lượng tử không tìm ra từng đáp án trong chớp mắt. Nó tìm những quy luật chạy xuyên qua mọi đáp án.
+
+Việc phá RSA có thể biến thành một cuộc tìm quy luật như vậy. Với AES, đến nay chưa ai tìm ra quy luật nào.
 
 :::check
-$H$ áp dụng hai lần là ma trận nào: ma trận đơn vị, hay $H$?
-Xem phép tính ở trên.
-$H^2=I$, ma trận đơn vị.
-đơn vị|ma trận đơn vị|don vi|I|identity
+Bạn bắt đầu với 0, áp dụng $H$ hai lần rồi đo. Xác suất được kết quả 0 là bao nhiêu phần trăm?
+Xem bảng bốn con đường.
+100%.
+100
 
 :::exercise
-Sau lần $H$ đầu tiên, có người đo qubit rồi mới áp dụng $H$ thứ hai. Xác suất cuối cùng là bao nhiêu, và vì sao?
-Phép đo để lại $\lvert0\rangle$ hoặc $\lvert1\rangle$.
-Mỗi trạng thái đó biến thành một hỗn hợp đều, nên kết quả là 0 hoặc 1 với xác suất một nửa. Phép đo đã phá hủy mối quan hệ giữa hai đường, và không còn gì triệt tiêu nữa. Đây là lý do tiếp xúc lạc với môi trường làm hỏng phép tính.
+Bây giờ có người nhìn vào giữa hai bước $H$, tức là đo. Sau đó $H$ thứ hai vẫn được áp dụng như dự định. Cuối cùng xác suất được 0 là bao nhiêu? Vì sao?
+Sau khi nhìn, chỉ còn lại một trong hai con đường.
+50%. Phép đo để lại hoặc 0 hoặc 1, và $H$ biến mỗi cái thành một lần tung đồng xu. Không còn con đường thứ hai nào để triệt tiêu nữa. Chính vì vậy mà nhiễu loạn từ bên ngoài tai hại đến thế: chúng "nhìn vào".
 
 ## Tìm chu kỳ | period | Finding a period | Established
 
-Các lũy thừa $a^0,a^1,a^2,\dots$ modulo $N$ lặp lại với một chu kỳ $r$ nào đó, chính là [cấp](#fermat) của $a$. Tìm $r$ cho một $N$ 2048 bit là vô vọng với máy cổ điển. Máy tính lượng tử nghe ra nó, như tai nghe ra cao độ của một âm.
+Phòng bên cạnh đang mở một bài hát. Qua bức tường, bạn chỉ nghe được nhịp trống: bùm, bùm, bùm. Bạn không biết nó bắt đầu lúc nào. Vậy mà bạn biết ngay nó nhanh đến đâu. *Khoảng cách* giữa các nhịp là một quy luật không phụ thuộc vào lúc bắt đầu.
 
-### Các bước
+Chính quy luật này mở được RSA.
 
-1. Tạo một chồng chập đều của mọi $x$ từ 0 đến $Q-1$, với $Q=2^t$.
-2. Tính $a^x\bmod N$ vào thanh ghi thứ hai. Bước này dùng [bình phương và nhân](#powers) và là phần tốn kém nhất.
-3. Đo thanh ghi thứ hai. Trong thanh ghi thứ nhất chỉ còn các $x$ cho cùng giá trị: $x_0,\ x_0+r,\ x_0+2r,\dots$
-4. Ta không đọc trực tiếp được $r$, vì độ lệch $x_0$ mỗi lần một ngẫu nhiên. Vì vậy hãy áp dụng **biến đổi Fourier lượng tử**
+### Nhịp trong các lũy thừa
 
-$$\lvert x\rangle\mapsto\frac{1}{\sqrt Q}\sum_{k=0}^{Q-1}e^{2\pi i\,xk/Q}\lvert k\rangle.$$
+Ở chặng 3, ta đã thấy [lũy thừa trên đồng hồ thì lặp lại](#fermat). Lấy đồng hồ 21 và các lũy thừa của 2:
 
-5. Đo $k$.
+$$1,\ 2,\ 4,\ 8,\ 16,\ 11,\ \mathbf{1},\ 2,\ 4,\ 8,\ 16,\ 11,\ \mathbf{1},\dots$$
 
-### Vì sao các đỉnh xuất hiện
+Sau 6 bước, nó bắt đầu lại. Số 6 này là **chu kỳ** $r$. Ai biết chu kỳ thì tách được 21 thành các số nguyên tố. Cách làm có trong [bài sau](#shor). Ở đây ta chỉ hỏi làm sao tìm ra nó.
 
-Biên độ của $k$ là tổng các mũi tên $e^{2\pi i\,jrk/Q}$ với $j=0,1,2,\dots$ Nếu $rk/Q$ gần một số nguyên, mọi mũi tên chỉ cùng hướng và cộng dồn. Nếu không, chúng xoay vòng tròn và triệt tiêu. Độ lệch ngẫu nhiên $x_0$ chỉ xoay tất cả mũi tên cùng nhau và không đổi xác suất.
+Với 21, bạn cứ tính cho đến khi số 1 xuất hiện lại. Với một số RSA dài 617 chữ số, bản thân chu kỳ cũng dài hàng trăm chữ số. Không máy tính thường nào đi được xa đến thế.
+
+### Bước 1: mọi số mũ cùng lúc
+
+Máy tính lượng tử lập một danh sách biên độ cho mọi số mũ $x$ từ 0 đến một số lớn $Q$, tất cả bằng nhau. Trong một thanh ghi thứ hai, nó tính $2^x$ trên đồng hồ 21, cho mọi $x$ trong một lượt.
+
+Rồi người ta đo thanh ghi thứ hai. Giả sử được số 8. Khi đó chỉ còn lại những số mũ mà $2^x$ bằng 8:
+
+$$3,\ 9,\ 15,\ 21,\ 27,\dots$$
+
+Nhịp đây rồi: khoảng cách là 6. Nếu đọc được danh sách này thì ta xong việc. Nhưng ta chỉ đo được *một* số trong đó, ví dụ 15. Số đó chẳng nói lên điều gì, vì ta không biết điểm bắt đầu. Mỗi lần lại ra một điểm bắt đầu khác.
+
+### Bước 2: làm cho khoảng cách nghe được
+
+Giờ đến hiệu ứng tai nghe ở quy mô lớn. **Biến đổi Fourier lượng tử** hỏi từng tần số có thể: "Bạn có hợp với nhịp này không?" Bạn có thể hình dung nó bằng những mũi tên.
+
+Với mỗi tần số $k$ có một mũi tên, cứ mỗi bước lại quay thêm một chút. Ở mỗi số mũ còn lại, ta ghi lại hướng của nó. Rồi ta nối tất cả các mũi tên với nhau.
+
+- **Tần số hợp với nhịp.** Từ nhịp này đến nhịp kia, mũi tên quay trọn số vòng, nên lúc nào cũng chỉ cùng một hướng. Tất cả các mũi tên ghép thành một mũi tên rất dài.
+- **Tần số không hợp.** Các mũi tên chỉ theo mọi hướng. Nối lại, chúng đi vòng tròn và triệt tiêu nhau.
+
+Nếu bây giờ đo, gần như chắc chắn bạn nhận được một tần số hợp. Còn điểm bắt đầu thì sao? Nó chỉ xoay *mọi* mũi tên cùng một góc. Điều đó không thay đổi gì về độ dài. Vậy điểm bắt đầu chưa biết không còn quan trọng nữa.
 
 ```lab
 period
 ```
 
-### Từ phép đo đến $r$
+Các cột cao là những tần số hợp. Chúng nằm ở các bội của $Q/r$. Hãy đổi chu kỳ và xem khoảng cách giữa các cột: chu kỳ ngắn tạo ra khoảng cách lớn.
 
-Kết quả thỏa mãn $\frac kQ\approx\frac jr$ với một số nguyên $j$ nào đó. **Liên phân số** của $k/Q$, lại chính là [thuật toán Euclid](#euclid), cho phân số đơn giản $j/r$. Điều này cần $Q$ lớn hơn khoảng $N^2$. Nếu $j$ và $r$ có ước chung, bạn chỉ được một ước của $r$ và chạy lại.
+### Bước 3: từ giá trị đo được đến chu kỳ
+
+Giả sử $Q=512$, và ta đo được 427. Các tần số hợp là bội của $512/r$. Vậy $\frac{427}{512}$ phải gần một phân số đơn giản có $r$ ở mẫu. $427/512=0.834$, còn $\frac56=0.833$. Vậy $r=6$. Máy tính tìm phân số đơn giản đó bằng một họ hàng của [thuật toán Euclid](#euclid):
 
 ```python
 from fractions import Fraction
@@ -160,59 +223,72 @@ print(period_from(427, 512, 21))  # 6
 print([pow(2, x, 21) for x in range(7)])  # [1, 2, 4, 8, 16, 11, 1]
 ```
 
-Giá trị đo được 427 trên 512 gần với $\frac56$, nên $r=6$.
-
-### Chi phí
-
-Biến đổi Fourier trên $t$ qubit cần tối đa khoảng $t^2/2$ cổng, dù nó tác động lên $2^t$ biên độ. Toàn bộ việc tìm kiếm cần số bước là đa thức theo độ dài của $N$.
+Đôi khi bạn không may. Nếu đo được 256, bạn có $\frac12$ và tưởng chu kỳ là 2. Kiểm tra nhanh sẽ thấy sai, và bạn chỉ cần chạy lại.
 
 :::check
-Với $Q=64$ và chu kỳ $r=8$, các đỉnh cách nhau bao nhiêu?
+Trong thí nghiệm, $Q=64$ và chu kỳ là 8. Các cột cao cách nhau bao nhiêu?
 Chúng nằm ở các bội của $Q/r$.
 $64/8=8$.
 8
 
 :::exercise
-Vì sao độ lệch $x_0$ không làm thay đổi các xác suất cuối cùng?
-Đưa nó ra ngoài tổng làm thừa số chung.
-$\sum_je^{2\pi i(x_0+jr)k/Q}=e^{2\pi ix_0k/Q}\sum_je^{2\pi ijrk/Q}$. Thừa số phía trước có giá trị tuyệt đối 1, nên biến mất khi bình phương biên độ.
+Một người bạn hỏi: "Sao phải làm bước Fourier phức tạp vậy? Sau bước 1, đo một số mũ, chạy lại, đo một số mũ khác rồi lấy hiệu." Sai ở đâu?
+Lần chạy thứ hai có gì khác?
+Ở lần chạy thứ hai, thanh ghi thứ hai cho một giá trị khác, ví dụ 11 thay vì 8. Khi đó điểm bắt đầu cũng khác, và hiệu không phải là bội của chu kỳ. Gặp cùng một giá trị hai lần cũng khó như đoán trúng chu kỳ. Bước Fourier làm cho điểm bắt đầu không còn quan trọng, và nó sinh ra là để làm việc đó.
 
 ## Thuật toán Shor | shor | Shor's algorithm | Proved here
 
-Năm 1994, Peter Shor biến việc tìm chu kỳ thành phương pháp phân tích thừa số và tính logarit rời rạc. Điều đó đe dọa cùng lúc RSA, Diffie–Hellman và đường cong elliptic. Chỉ một bước cần đến máy tính lượng tử.
+Hãy nhớ lại ổ khóa của Bob ở chặng 3: công khai 3 và 33, bí mật 7. Nó an toàn vì Eve không tách được 33. Năm 1994, Peter Shor chỉ ra cách làm việc đó bằng một chu kỳ. Giờ ta tự làm bằng tay và mở ổ khóa của Bob.
 
-### Từ chu kỳ đến thừa số
+### Mở ổ khóa
 
-Cho $N$ lẻ có ít nhất hai ước nguyên tố khác nhau. Chọn $a$ ngẫu nhiên và tìm cấp $r$ của nó. Nếu $r$ chẵn,
+Eve chọn một số nào đó, ví dụ 5. Eve xem các lũy thừa của nó trên đồng hồ 33:
 
-$$a^r-1=(a^{r/2}-1)(a^{r/2}+1)\equiv0\pmod N.$$
+$$5,\ 25,\ 26,\ 31,\ 23,\ 16,\ 14,\ 4,\ 20,\ \mathbf{1}$$
+
+Sau 10 bước thì số 1 xuất hiện. Chu kỳ là $r=10$. (Với những con số thật, máy tính lượng tử làm đúng bước này. Mọi việc còn lại do máy tính thường làm.)
+
+Giờ Eve nhìn vào *điểm giữa*, tại một nửa chu kỳ: $5^5$ có số dư 23. Số 23 này đặc biệt. Bình phương nó thì được $5^{10}$, và đó là 1. Vậy
+
+$$23^2-1\text{ là bội của }33.$$
+
+Ở trường bạn đã học $h^2-1=(h-1)(h+1)$. Vậy $22\cdot24$ là bội của 33. Nhưng 22 không phải, và 24 cũng không phải. Vậy số 33 hẳn đã bị *chia ra*: một phần nằm trong 22, phần kia nằm trong 24. [Ước chung lớn nhất](#euclid) lấy nó ra:
+
+- $\gcd(22,33)=11$
+- $\gcd(24,33)=3$
+
+Đó là hai số nguyên tố. Giờ Eve tính $\varphi=20$ và $d=7$, [y như Bob đã làm](#rsa). Ổ khóa đã mở.
 
 :::theorem
-Nếu $r$ chẵn và $a^{r/2}\not\equiv-1\pmod N$, thì $\gcd(a^{r/2}-1,N)$ là một ước thực sự của $N$.
+Gọi $r$ là chu kỳ của $a$ trên đồng hồ $N$. Nếu $r$ chẵn và $h=a^{r/2}$ không phải là $-1$ trên đồng hồ, thì $\gcd(h-1,N)$ là một thừa số thật sự của $N$.
 
 :::proof
-Đặt $h=a^{r/2}$. Khi đó $N$ chia hết $(h-1)(h+1)$. Nó không chia hết $h-1$, vì nếu có thì cấp sẽ không quá $r/2$. Theo giả thiết nó cũng không chia hết $h+1$. Nếu $\gcd(h-1,N)$ bằng 1, $N$ sẽ phải chia hết $h+1$. Nếu nó bằng $N$, thì $N$ chia hết $h-1$. Vậy nó nằm hẳn ở giữa.
+$N$ chia hết $h^2-1=(h-1)(h+1)$. Nó không chia hết $h-1$, vì nếu có thì số 1 đã xuất hiện sau nửa chu kỳ. Nó không chia hết $h+1$ theo giả thiết. Nếu $\gcd(h-1,N)$ là 1 thì toàn bộ $N$ phải nằm trong $h+1$. Nếu nó là $N$ thì $N$ chia hết $h-1$. Cả hai đều không thể, nên nó nằm ở giữa.
 
-Đây chính là [căn bậc hai bất ngờ của 1](#crt) trong định lý thặng dư Trung Hoa. Với $a$ ngẫu nhiên, các điều kiện đúng với xác suất ít nhất một nửa.
+### Đôi khi phải thử lần nữa
+
+Với 2 thay cho 5, Eve sẽ không may: $2^5=32$, và trên đồng hồ 33 đó là $-1$. Khi đó Eve lấy một số khác. Ít nhất cứ hai lần thử thì một lần thành công.
 
 ```lab
 shor
 ```
 
+Hãy chọn $N=33$ và thử 5, rồi thử 2. Sau đó xem qua những số khác.
+
 ```mermaid
 flowchart TD
-  A["Chọn a ngẫu nhiên"] --> B{"gcd(a, N) = 1?"}
-  B -->|không| F["May mắn tìm được thừa số"]
-  B -->|có| Q["Máy tính lượng tử: tìm cấp r"]
-  Q --> C{"r chẵn và a^(r/2) khác -1?"}
+  A["Chọn một số a"] --> Q["Máy tính lượng tử: tìm chu kỳ r"]
+  Q --> C{"r chẵn, và h không phải -1?"}
   C -->|không| A
-  C -->|có| G["gcd(a^(r/2) - 1, N) là một thừa số"]
+  C -->|đúng| G["gcd(h - 1, N) là một thừa số"]
 ```
+
+Chương trình đầy đủ, chỉ khác là ở đây chu kỳ được tìm bằng cách đếm đơn giản:
 
 ```python
 from math import gcd
 
-def order(a, n):  # the quantum part, done slowly here
+def period(a, n):  # the quantum computer would do this part
     x, r = a % n, 1
     while x != 1:
         x, r = x * a % n, r + 1
@@ -221,132 +297,155 @@ def order(a, n):  # the quantum part, done slowly here
 def shor(n, a):
     if gcd(a, n) > 1:
         return gcd(a, n)
-    r = order(a, n)
+    r = period(a, n)
     h = pow(a, r // 2, n)
     return None if r % 2 or h == n - 1 else gcd(h - 1, n)
 
-print(shor(21, 2), shor(3233, 3), shor(33, 2))  # 7 61 None
+print(shor(33, 5), shor(33, 2), shor(3233, 3))  # 11 None 61
 ```
 
-### Logarit rời rạc
+Số 3233 là khóa trong [bài về RSA](#rsa).
 
-Cho $h=g^x$, hãy xét $F(u,v)=g^uh^v=g^{u+xv}$. Nó không đổi khi thay $(u,v)$ bằng $(u+x,v-1)$. Vậy bí mật $x$ là một chu kỳ trong hai chiều, và cùng phương pháp đó tìm ra nó. Cách này dùng được trong **mọi** nhóm, kể cả đường cong elliptic. Khóa ngắn hơn làm cuộc tấn công rẻ hơn, nên đường cong sụp đổ **trước** RSA.
+### Diffie–Hellman và đường cong cũng đổ
 
-### Cần những gì
+[Lôgarit rời rạc](#dlog) cũng viết được thành một chu kỳ ẩn, chỉ là theo hai hướng cùng lúc. Vậy cùng phương pháp đó tìm ra nó, trên đồng hồ cũng như trên [đường cong elliptic](#curves). Vì đường cong dùng những con số ngắn hơn, chúng thậm chí sẽ đổ *sớm hơn* RSA. Do đó chỉ một thuật toán này ảnh hưởng đến gần như toàn bộ mật mã khóa công khai ngày nay.
 
-:::claim Các ước tính để phá, công bố năm 2025 và 2026
-RSA-2048: dưới một triệu qubit vật lý trong chưa đầy một tuần (Gidney, tháng 5 năm 2025), hoặc dưới 100.000 qubit trong khoảng một tháng với một mã sửa lỗi khác cần nhiều kết nối hơn giữa các qubit (Pinnacle, tháng 2 năm 2026). Đường cong 256 bit: dưới 500.000 qubit trong vài phút (Google, tháng 3 năm 2026). Năm 2019, ước tính cho RSA-2048 là 20 triệu. Chưa có cỗ máy nào loại này được chế tạo.
+### Cỗ máy phải lớn đến đâu?
 
-Số lớn nhất từng được phân tích bằng một lần chạy trung thực của thuật toán Shor là rất nhỏ. Đừng vì thế mà yên tâm. Các ước tính đã giảm khoảng 200 lần trong bảy năm mà không cần phần cứng mới nào.
+:::claim Các ước tính năm 2025 và 2026
+Với RSA-2048: dưới một triệu qubit vật lý và chưa đến một tuần (Gidney, tháng 5 năm 2025). Một thiết kế khác cần dưới 100.000 qubit nhưng mất khoảng một tháng (Pinnacle, tháng 2 năm 2026). Với đường cong 256 bit: dưới 500.000 qubit và vài phút (Google, tháng 3 năm 2026). Chưa ai chế tạo được cỗ máy như vậy.
+
+Năm 2019, ước tính cho RSA-2048 còn là 20 triệu qubit. Nó đã giảm 200 lần trong bảy năm, và chỉ vì người ta suy nghĩ kỹ hơn. Cho đến nay, máy tính lượng tử thật mới chỉ tách được những con số tí hon. Điều đó làm ta yên lòng, nhưng không phải là sự bảo đảm.
 
 :::check
-Cho $N=15$ và $a=7$, có cấp 4. $\gcd(a^{2}-1,15)$ cho thừa số nào?
-$49\bmod15=4$.
-$\gcd(3,15)=3$, và $\gcd(5,15)=5$ là thừa số còn lại.
+$N=15$, $a=7$. Các lũy thừa là 7, 4, 13, 1, nên chu kỳ là 4. Ở giữa là $h=4$. $\gcd(h-1,\,15)$ cho thừa số nào?
+$\gcd(3,15)$.
+3, và $\gcd(5,15)=5$ là thừa số còn lại.
 3
 
 :::exercise
-Dùng RSA với khóa 16.384 bit có giúp chống lại máy tính lượng tử không?
-Chi phí của thuật toán Shor tăng thế nào, và chi phí của người dùng trung thực tăng thế nào?
-Hầu như không. Chi phí của Shor tăng xấp xỉ theo lập phương độ dài khóa, và chi phí của bạn cũng vậy. Công sức của kẻ tấn công chỉ lớn hơn của bạn một hệ số không đổi, trong khi mật mã tốt làm nó tăng theo hàm mũ.
+"Vậy ta cứ dùng RSA 16.000 bit!" Có giúp được không?
+Khóa dài hơn khiến kẻ tấn công tốn thêm bao nhiêu, và Bob tốn thêm bao nhiêu?
+Hầu như không. Với mật mã tốt, khóa dài hơn một chút làm cho việc tấn công đắt lên đến mức vô vọng. Với Shor, công sức tấn công tăng gần cùng nhịp với công sức của chính Bob. Dài gấp tám lần làm cả hai chậm đi khoảng 500 lần. Trang web của Bob sẽ không dùng nổi, còn Eve chỉ phải chờ thêm một chút.
 
 ## Tìm kiếm Grover | grover | Grover's search | Established
 
-Còn AES và SHA-256 thì sao? Chúng không có chu kỳ nào đã biết để tìm. Cuộc tấn công lượng tử tổng quát tốt nhất là phép tìm kiếm của Lov Grover năm 1996. Đó là sự tăng tốc thật, và kém kịch tính hơn nhiều so với Shor.
+Shor mở được RSA và đường cong. Còn AES và SHA-256 thì sao? Ở đó chưa ai biết nhịp nào để lắng nghe. Chỉ còn cách tìm kiếm: thử hết các khóa. Năm 1996, Lov Grover cho thấy máy tính lượng tử tìm kiếm cũng nhanh hơn. Nhưng hiệu quả nhỏ hơn nhiều, như ta sẽ thấy.
 
-### Xoay về phía đáp án
+### Bốn chiếc hộp, một lần thử
 
-Trong $N$ khóa, một khóa là đúng. Bắt đầu với các biên độ bằng nhau $1/\sqrt N$. Mỗi vòng làm hai việc: đảo dấu của khóa đúng, rồi lấy đối xứng mọi biên độ qua giá trị trung bình của chúng. Cả hai đều là phép đối xứng, và hai phép đối xứng tạo thành một phép quay. Trạng thái quay một góc $2\theta$ về phía đáp án, với $\sin\theta=1/\sqrt N$. Sau $k$ vòng
+Có một giải thưởng trong một trong bốn chiếc hộp. Bình thường, trung bình bạn phải mở hai hoặc ba hộp. Máy tính lượng tử cần *một* bước. Hãy tính theo.
 
-$$\Pr[\text{thành công}]=\sin^2\big((2k+1)\theta\big).$$
+Ta bắt đầu với bốn biên độ bằng nhau. Mỗi cái là $\frac12$, vì $\frac14+\frac14+\frac14+\frac14=1$. Giải thưởng ở hộp 3.
+
+**1. Đổi dấu tại chỗ có giải.** Phép thử "có ở đây không?" chạy trên tất cả cùng lúc và đổi dấu ở nơi câu trả lời là có:
+
+$$\tfrac12,\ \ \tfrac12,\ -\tfrac12,\ \ \tfrac12$$
+
+Nếu đo lúc này thì ta chưa được gì: mỗi hộp vẫn có $\frac14$.
+
+**2. Lấy đối xứng qua trung bình.** Trung bình của bốn số là $\frac{1}{4}$. Giờ mỗi số được chuyển sang phía bên kia của trung bình, cách một khoảng đúng như cũ. Số $\frac12$ nằm trên trung bình $\frac14$, nên nó về 0. Số $-\frac12$ nằm dưới trung bình $\frac34$, nên nó lên $\frac14+\frac34=1$:
+
+$$0,\ \ 0,\ \ 1,\ \ 0$$
+
+Đo: hộp 3, chắc chắn.
+
+### Nhiều hộp hơn: mỗi vòng to lên một chút
+
+Với một triệu hộp, một vòng là chưa đủ. Mỗi vòng làm biên độ đúng lớn thêm một chút và mọi biên độ khác nhỏ đi một chút. Cần bao nhiêu vòng? Khoảng
+
+$$\frac{\pi}{4}\sqrt N.$$
+
+Với một triệu thì khoảng 785, thay vì nửa triệu lần thử.
 
 ```lab
 grover
 ```
 
-Cực đại nằm gần $k\approx\frac\pi4\sqrt N$. Khác với tìm kiếm cổ điển, bạn phải dừng đúng lúc, vì phép quay sẽ đi quá đáp án.
+Đặt số bit khóa là 2 và số vòng lặp là 1: đó là ví dụ bốn chiếc hộp của ta, 100%. Sau đó chọn 6 bit và tăng dần số vòng lặp. Qua đỉnh rồi thì nó lại *đi xuống*. Bạn phải dừng đúng lúc. Điều đó khác với tìm kiếm thông thường.
 
-### Ý nghĩa với độ dài khóa
+### AES có gặp nguy không?
 
-Tìm trong $2^{128}$ khóa cần khoảng $2^{64}$ vòng. Nghe đáng báo động, nhưng không khả thi trong thực tế:
+Dưới dấu căn, $2^{128}$ trở thành $2^{64}$. Thoạt nghe thì tệ, vì máy tính thường [làm được](#complexity) $2^{64}$ bước. Nhưng có hai cái vướng:
 
-- Các vòng phải chạy **nối tiếp nhau**. Với $M$ cỗ máy, thời gian chỉ giảm $\sqrt M$ lần.
-- Mỗi vòng là một phép tính AES hoàn chỉnh trên các qubit đã sửa lỗi. Với một micro giây mỗi vòng, nhanh hơn dự kiến rất nhiều, $2^{64}$ vòng mất 580.000 năm.
-
-Vì vậy NIST vẫn coi AES-128 là chấp nhận được. AES-256 cần $2^{128}$ vòng và chấm dứt cuộc tranh luận.
-
-Người ta đã chứng minh rằng không thuật toán lượng tử nào làm tốt hơn với tìm kiếm không có cấu trúc. Muốn phá AES nhanh hơn, phải tìm ra một cấu trúc trong chính AES.
-
-| Thành phần | Tấn công cổ điển tốt nhất | Tấn công lượng tử tổng quát tốt nhất | Việc cần làm |
-|---|---|---|---|
-| AES-128 | $2^{126}$ | khoảng $2^{64}$ vòng nối tiếp | Ổn. Chọn 256 cho thiết kế mới |
-| AES-256 | $2^{254}$ | khoảng $2^{128}$ | Ổn |
-| SHA-256, tiền ảnh | $2^{256}$ | khoảng $2^{128}$ | Ổn |
-| RSA, đường cong | xem [logarit rời rạc](#dlog) và [phân tích thừa số](#factoring) | đa thức, nhờ Shor | Thay thế |
+- **Các vòng phải chạy nối tiếp nhau.** Với tìm kiếm thông thường, một nghìn máy nhanh gấp một nghìn lần. Ở đây chúng chỉ nhanh gấp $\sqrt{1000}\approx32$ lần.
+- **Mỗi vòng đều chậm.** Nó chứa cả một phép tính AES đầy đủ trên các qubit đã sửa lỗi. Ngay cả khi lạc quan cho rằng mỗi vòng mất một phần triệu giây, vẫn cần hơn nửa triệu năm:
 
 ```python
-import math
-for n in (128, 256):
-    print(n, round(math.log2(math.pi / 4 * 2 ** (n / 2)), 1))
-# 128 63.7
-# 256 127.7
 print(round(2 ** 64 * 1e-6 / 31557600))  # 584542
 ```
 
+Vậy AES-128 vẫn dùng được, còn AES-256 thì không có gì phải nghi ngờ. Người ta đã chứng minh rằng không máy tính lượng tử nào tìm kiếm tổng quát nhanh hơn Grover được.
+
+| Phương pháp | Bị ảnh hưởng bởi | Nên làm gì |
+|---|---|---|
+| AES-128 | Grover, chỉ trên lý thuyết | Ổn. Với thứ mới, hãy chọn 256 |
+| AES-256, SHA-256 | Thực tế là không gì cả | Giữ nguyên |
+| RSA, Diffie–Hellman, đường cong | Shor, hoàn toàn | Thay thế |
+
+Nếu bạn chỉ nhớ một bảng trong chặng này, hãy nhớ bảng này.
+
 :::check
-Tìm kiếm không cấu trúc trên $2^{40}$ khả năng cần khoảng bao nhiêu vòng Grover, viết dưới dạng lũy thừa của hai? Cho số mũ làm tròn.
-Lấy căn bậc hai.
-$\frac\pi4\cdot2^{20}$, tức khoảng $2^{20}$.
+Bạn tìm trong $2^{40}$ khả năng bằng Grover. Số vòng khoảng 2 mũ mấy?
+Chia đôi số mũ. Thừa số $\frac\pi4$ hầu như không đáng kể.
+Khoảng $2^{20}$, một triệu.
 20
 
 :::exercise
-Vì sao dừng Grover ở giữa chừng, đo, rồi làm tiếp nếu kết quả sai lại không giúp được gì?
-Phép đo làm gì với trạng thái?
-Nó phá hủy chồng chập, và bạn phải bắt đầu lại từ đầu. Sau một nửa số vòng, góc vào khoảng 45 độ, nên xác suất thành công là một nửa, và trung bình bạn cần hai lần thử. Tổng cộng chẳng được lợi gì.
+Một ý tưởng để tiết kiệm thời gian: dừng ở giữa chừng, đo, và nếu sai thì làm tiếp. Vì sao không được?
+Phép đo làm gì với các biên độ?
+Nó phá hủy chúng. Nếu kết quả sai, bạn bắt đầu lại từ đầu. Không có chuyện "làm tiếp". Sau nửa số vòng, cơ hội khoảng 50%, nên trung bình bạn cần hai lần thử. Tính tổng lại, bạn chẳng được lợi gì.
 
 ## Điều gì bị đe dọa, và khi nào | threat | What is threatened, and when? | Current
 
-Hôm nay chưa có máy tính lượng tử nào phá được khóa thật. Dù vậy, với một số dữ liệu thì đã quá muộn.
+Ngày nay chưa có máy tính lượng tử nào mở được một khóa thật. Vậy ta chờ được không? Với một số thứ thì được. Với những thứ khác thì đã quá muộn. Khác biệt nằm ở một câu hỏi đơn giản: nó phải được giữ bí mật *trong bao lâu*?
 
-### Thu thập bây giờ, giải mã sau
+### Ghi lại bây giờ, mở ra sau
 
-Kẻ tấn công có thể ghi lại lưu lượng đã mã hóa hôm nay và giải mã sau mười năm. Vì vậy trao đổi khóa là việc khẩn cấp ngay khi **dữ liệu** phải giữ bí mật lâu dài. Chữ ký thì khác. Một chữ ký giả mạo năm 2036 không thay đổi được kết nối thực hiện năm 2026. Nhưng các khóa ký được cài sẵn trong thiết bị và có hiệu lực 15 năm cũng khẩn cấp.
+Hôm nay Eve lưu lại lưu lượng mã hóa của một bệnh viện. Eve không đọc được. Eve cất ổ đĩa vào tủ. Mười hay mười lăm năm nữa, Eve thuê giờ trên một máy tính lượng tử, tính ra các khóa rồi đọc hồ sơ bệnh án. Nhiều bệnh nhân khi đó vẫn còn sống.
 
-### Bất đẳng thức Mosca
+Vì vậy **trao đổi khóa** là việc gấp *ngay bây giờ*, dù cỗ máy đó chưa tồn tại.
 
-:::theorem Quy tắc ước lượng của Mosca
-Gọi $x$ là số năm dữ liệu của bạn phải giữ bí mật, $y$ là số năm cần để chuyển đổi, và $z$ là số năm cho đến khi có cỗ máy phá được khóa của bạn. Nếu $x+y>z$, bạn có vấn đề.
+**Chữ ký** thì thong thả hơn. Nếu năm 2036 Eve giả được một chữ ký, điều đó không thay đổi việc kết nối của Alice năm 2026 là thật. Không ai quay về quá khứ để lừa người khác được. Tuy vậy có một ngoại lệ: những khóa không thay được, chẳng hạn trong một vệ tinh hay một chiếc xe phải chạy 15 năm.
+
+### Một phép tính đơn giản
+
+Michele Mosca đã gói nó vào một dòng:
+
+:::theorem Quy tắc kinh nghiệm của Mosca
+Gọi $x$ là số năm dữ liệu của bạn phải được giữ bí mật, $y$ là số năm bạn cần để chuyển đổi, và $z$ là số năm cho đến khi có máy tính lượng tử. Nếu $x+y>z$, bạn đã trễ rồi.
 
 ```lab
 mosca
 ```
 
-Bạn biết $x$ và ước tính được $y$. Không ai biết $z$. Các tổ chức lớn đã cần hơn mười năm cho những thay đổi đơn giản hơn, như bỏ SHA-1.
+Bạn biết $x$. Bạn ước lượng được $y$, và người ta thường đoán quá thấp: các công ty lớn mất hơn mười năm mới bỏ được SHA-1 lỗi thời. Không ai biết $z$. Hãy thử thay đổi nó và xem nó quyết định nhiều đến đâu.
 
-### Cái gì sẽ hỏng
+### Cái gì phải thay
 
-| Dùng trong | Bị Shor phá | Thay bằng |
+| Ở đâu | Hiện nay | Sau này |
 |---|---|---|
-| Trao đổi khóa của TLS, SSH, VPN | RSA, DH, ECDH, X25519 | [ML-KEM](#mlkem), kết hợp với X25519 |
-| Chứng chỉ, ký mã | RSA, ECDSA, Ed25519 | [ML-DSA](#mldsa), [SLH-DSA](#hashsignatures) |
-| Mã hóa dữ liệu | Không. AES, ChaCha20 | Giữ lại, ưu tiên 256 bit |
-| Hàm băm, HMAC, mật khẩu | Không | Giữ lại |
-| Bitcoin, Ethereum | Chữ ký trên secp256k1 | Cần loại chữ ký mới |
+| Trao đổi khóa trong web, VPN, SSH | X25519, ECDH, RSA | [ML-KEM](#mlkem) cùng với X25519 |
+| Chứng chỉ, chương trình có chữ ký | RSA, ECDSA, Ed25519 | [ML-DSA](#mldsa) hoặc [SLH-DSA](#hashsignatures) |
+| Mã hóa dữ liệu | AES, ChaCha20 | Giữ nguyên |
+| Mật khẩu, giá trị băm | Argon2id, SHA-256 | Giữ nguyên |
+
+Vậy hoàn toàn không phải vứt đi tất cả. Chuyện này liên quan đến phần *khóa công khai*.
 
 :::claim Các thời hạn tính đến tháng 12 năm 2026
-Báo cáo IR 8547 của NIST, bản chính thức từ ngày 27 tháng 10 năm 2026, khuyến cáo ngừng dùng RSA và đường cong elliptic sau năm 2030 và cấm sau năm 2035. Ngày 3 tháng 12, NIST thông báo một lịch trình nhanh hơn mà không nêu ngày. Tại Mỹ, các hệ thống an ninh quốc gia mới phải hỗ trợ các thuật toán CNSA 2.0 từ ngày 1 tháng 1 năm 2027. EU yêu cầu các nước thành viên bảo vệ các hệ thống rủi ro cao trước cuối năm 2030. Cloudflare dự định hoàn tất việc chuyển đổi của chính mình trong năm 2027.
+Cơ quan tiêu chuẩn Mỹ NIST muốn khuyên không dùng RSA và đường cong elliptic sau năm 2030 và không cho phép chúng nữa sau năm 2035 (IR 8547, bản chính thức từ tháng 10 năm 2026). Ngày 3 tháng 12 năm 2026, cơ quan này thông báo một lịch trình nhanh hơn, đến nay chưa có ngày cụ thể. Với các hệ thống an ninh quốc gia mới ở Mỹ, các phương pháp mới là bắt buộc từ ngày 1 tháng 1 năm 2027. EU đề nghị các nước thành viên bảo vệ những hệ thống đặc biệt quan trọng trước cuối năm 2030.
 
-### Còn các cuộc tấn công thông thường?
+### Đừng quên những cách tấn công thông thường
 
-Máy tính lượng tử không phải là rủi ro duy nhất. Mọi hệ đều dựa trên các giả thiết chưa được chứng minh, và những phương pháp **cổ điển** tốt hơn cũng có thể xuất hiện. Bài [Tháng 12/2026](#december) cho thấy lúc này người ta xem trọng điều đó đến mức nào.
+Máy tính lượng tử không phải là điều duy nhất có thể xảy ra. Chưa ai chứng minh được rằng RSA hay đường cong không thể bị phá bằng một máy tính thường và một ý tưởng hay. Bài [Tháng 12 năm 2026](#december) cho thấy hiện nay người ta coi trọng chuyện này đến mức nào.
 
 :::check
-Dữ liệu y tế phải giữ bí mật 25 năm và việc chuyển đổi mất 6 năm. Máy tính lượng tử phải còn cách ít nhất bao nhiêu năm thì bạn mới an toàn?
-Làm phép cộng.
-31 năm.
+Dữ liệu y tế phải được giữ bí mật 25 năm. Bệnh viện cần 6 năm để chuyển đổi. Máy tính lượng tử phải còn cách ít nhất bao nhiêu năm thì mọi chuyện mới ổn?
+$x+y$.
+$25+6=31$ năm.
 31
 
 :::exercise
-Xếp các việc sau theo mức khẩn cấp: trao đổi khóa của VPN một bệnh viện, chứng chỉ của một trang bán hàng, chữ ký firmware của một vệ tinh có tuổi thọ 15 năm.
-Với mỗi việc hãy hỏi: điều gì xảy ra nếu hệ mã sụp đổ sau 10 năm?
-Trước hết là VPN, vì dữ liệu bệnh nhân đã ghi lại có thể bị đọc về sau, và việc chuyển sang trao đổi khóa lai hôm nay rất dễ. Vệ tinh cũng khẩn cấp không kém, vì khóa kiểm tra của nó gần như không thay được sau khi phóng. Chứng chỉ trang web đứng cuối: nó sống vài tháng và sẽ được thay nhiều lần trước lúc đó.
+Hãy sắp xếp, việc gấp nhất đứng đầu: (a) chứng chỉ của một cửa hàng trực tuyến, (b) VPN của một bệnh viện, (c) khóa mà một vệ tinh dùng để kiểm tra các bản cập nhật. Vệ tinh sẽ bay 15 năm.
+Chuyện gì xảy ra với từng thứ nếu phương pháp bị phá sau mười năm nữa?
+Đầu tiên là (b): mọi thứ ghi lại hôm nay khi đó sẽ đọc được, mà thay đổi phép trao đổi khóa thì dễ. (c) cũng gấp ngang như vậy: sau khi phóng, không ai với tới cái khóa đó nữa, và mười năm nữa bất kỳ ai cũng gửi được bản cập nhật giả cho vệ tinh. Cuối cùng là (a): chứng chỉ chỉ sống vài tháng và sẽ được thay nhiều lần trước lúc đó.
