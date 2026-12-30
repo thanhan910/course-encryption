@@ -1,148 +1,177 @@
-# 10. Xử lý sự cố chứng chỉ | Một phương pháp, các lỗi thường gặp, các lệnh và một bài thực hành
+# 10. Xử lý sự cố chứng chỉ | Một phương pháp, các lỗi thường gặp, các lệnh và một phòng thực hành
 
 ## Phương pháp xử lý lỗi chứng chỉ | method | A method for certificate errors | Established
 
-Lỗi chứng chỉ trông bí ẩn vì thông báo nêu triệu chứng chứ không nêu nguyên nhân. Một thứ tự câu hỏi cố định tìm ra gần như mọi nguyên nhân trong vài phút.
+Tám giờ sáng thứ hai. Điện thoại reo. "Cửa hàng ngừng chạy rồi, có gì đó về chứng chỉ!" Đa số mọi người lúc này bắt đầu sửa lung tung: gia hạn chứng chỉ, khởi động lại máy chủ, xóa bộ nhớ đệm. Một giờ sau có ba vấn đề thay vì một.
 
-### Sáu câu hỏi, theo đúng thứ tự này
+Mọi chuyện dễ hơn nhiều nếu bạn hỏi sáu câu theo một thứ tự cố định. Gần như mọi lỗi chứng chỉ đều được tìm ra ở một trong các câu đó.
+
+### Sáu câu hỏi
+
+Hãy nghĩ lại đến nhân viên kiểm soát hộ chiếu. Họ cũng đi theo một danh sách.
 
 ```mermaid
 flowchart TD
-  A["1. Tôi có đến đúng máy chủ không?"] --> B["2. Nó gửi chứng chỉ nào?"]
-  B --> C["3. Ngày còn hiệu lực không, và đồng hồ của tôi có đúng không?"]
-  C --> D["4. Tên có trong danh sách SAN không?"]
-  D --> E["5. Chuỗi có đầy đủ không?"]
-  E --> F["6. Máy khách này có tin chứng chỉ gốc không?"]
-  F --> G["Sau đó: phiên bản giao thức, hệ mã, mục đích khóa, chứng chỉ máy khách"]
+  A["1. Tôi có đang nói chuyện với đúng máy chủ?"] --> B["2. Nó đưa ra chứng chỉ nào?"]
+  B --> C["3. Hôm nay nó còn hiệu lực?"]
+  C --> D["4. Tên tôi cần có trên đó?"]
+  D --> E["5. Chuỗi có đầy đủ?"]
+  E --> F["6. Tôi có tin gốc này?"]
 ```
 
-| Câu hỏi | Lệnh |
-|---|---|
-| 1 | `dig +short example.com`, `curl -v` cho thấy địa chỉ |
-| 2 đến 4 | `openssl s_client … \| openssl x509 -noout -subject -issuer -dates -ext subjectAltName` |
-| 5 | `openssl s_client -showcerts …` liệt kê những gì máy chủ gửi |
-| 6 | Thử một máy khách khác trên cùng máy và cùng máy khách đó trên một máy khác |
+1. **Đúng máy chủ chưa?** Có thể DNS vẫn trỏ đến máy cũ. Khi đó mọi sửa chữa trên máy mới đều uổng công.
+2. **Chứng chỉ nào?** Không phải cái bạn *nghĩ* là đã cài, mà là cái máy chủ *thật sự* gửi.
+3. **Hôm nay còn hiệu lực không?** Và đồng hồ trên máy của chính bạn có đúng không?
+4. **Đúng tên chưa?** Hãy nhìn vào [danh sách SAN](#xfields), đừng nhìn Common Name.
+5. **Chuỗi thì sao?** Máy chủ có gửi [chứng chỉ trung gian](#chains) không?
+6. **Gốc thì sao?** Nó có trong kho tin cậy của *chương trình này* không?
 
-### Một lệnh trả lời gần hết các câu hỏi
+### Một lệnh cho năm câu hỏi
 
 ```bash
-H=example.com
+H=shop.example.com
+dig +short $H
 openssl s_client -connect $H:443 -servername $H -verify_hostname $H </dev/null 2>/dev/null \
-  | grep -E 's:|i:|a:|v:|Verify return code'
+  | grep -E 's:|i:|v:|Verify return code'
 ```
 
-Các dòng `s:` và `i:` cho biết subject và issuer của mỗi chứng chỉ, `a:` là khóa và thuật toán, và `v:` là ngày tháng. Trong một chuỗi lành mạnh, mỗi `i:` bằng `s:` tiếp theo.
+`dig` hiện địa chỉ, đó là câu hỏi 1. Lệnh thứ hai ghé thăm máy chủ như một trình duyệt và in ra:
 
-### Ai gặp vấn đề?
+- `s:` là *subject*: chứng chỉ này của ai?
+- `i:` là *issuer*: ai đã ký nó?
+- `v:` là *validity*: từ khi nào đến khi nào?
+- `Verify return code`: phán quyết. `0 (ok)` là thứ bạn muốn thấy.
 
-| Chạy được với | Lỗi với | Nghi ngờ |
+Trong một chuỗi khỏe mạnh, `i:` của chứng chỉ này là `s:` của chứng chỉ kế tiếp. Nếu chỉ có một chứng chỉ và `i:` của nó chẳng dẫn đến đâu, bạn đã tìm ra chứng chỉ trung gian bị thiếu.
+
+### Ai gặp vấn đề, và ai thì không?
+
+Trước khi gõ bất cứ lệnh nào, hãy hỏi qua điện thoại: "Có ai vào được không?" Câu trả lời thường dẫn thẳng đến nguyên nhân.
+
+| Chạy được với | Hỏng với | Nghi ngờ |
 |---|---|---|
-| Không ai | Mọi người | Hết hạn, sai tên, máy chủ chưa nạp lại |
-| Trình duyệt | Script, curl, điện thoại | Thiếu chứng chỉ trung gian |
-| Ở nhà | Ở văn phòng | Proxy công ty kiểm tra lưu lượng |
-| Thiết bị mới | Thiết bị cũ | Kho tin cậy cũ không biết chứng chỉ gốc, hoặc do phiên bản TLS |
-| Hầu hết mọi người | Một người | Đồng hồ sai, phần mềm diệt virus, thiếu chứng chỉ gốc riêng |
-| Một số yêu cầu | Các yêu cầu khác | Một trong các máy chủ sau bộ cân bằng tải có chứng chỉ cũ |
+| Không ai | Tất cả mọi người | Hết hạn, sai tên, hoặc chưa tải lại |
+| Trình duyệt | Ứng dụng và chương trình | Thiếu chứng chỉ trung gian |
+| Ở nhà | Ở văn phòng | Công ty kiểm tra lưu lượng |
+| Thiết bị mới | Thiết bị cũ | Chúng không biết gốc này |
+| Gần như mọi người | Một người | Đồng hồ của người đó sai |
+| Lúc được | Lúc không | Một trong nhiều máy chủ khác với các máy còn lại |
 
-Với trường hợp cuối, hãy kiểm tra riêng từng địa chỉ. Nếu một trong $n$ máy chủ bị sai, một lần kiểm tra bỏ sót nó với xác suất $1-\frac1n$.
+### Trường hợp khó chịu: "lúc được lúc không"
+
+Bốn máy chủ chia nhau công việc. Ba máy có chứng chỉ mới, một máy bị bỏ quên. Mỗi người ghé thăm được đưa đến một máy ngẫu nhiên. Bạn thử một lần và thấy: mọi thứ đều ổn. Với xác suất $\frac34=75\%$, bạn vừa bỏ lỡ lỗi.
+
+Vì vậy đừng thử cái tên, hãy thử riêng từng địa chỉ:
 
 ```bash
-for ip in $(dig +short example.com); do
-  echo | openssl s_client -connect $ip:443 -servername example.com 2>/dev/null \
+for ip in $(dig +short shop.example.com); do
+  echo | openssl s_client -connect $ip:443 -servername shop.example.com 2>/dev/null \
     | openssl x509 -noout -enddate -fingerprint -sha256
 done
 ```
 
-:::warning Đừng tắt việc kiểm tra
-`curl -k`, `verify=False` và `NODE_TLS_REJECT_UNAUTHORIZED=0` làm thông báo biến mất cùng với sự bảo vệ. Khi đó bất kỳ ai trên đường truyền đều đọc được mọi thứ. Chỉ dùng chúng để chẩn đoán, không bao giờ dùng trong chương trình.
+:::warning Sai lầm cám dỗ nhất
+Trên mạng, bạn sẽ gặp lời khuyên tắt việc kiểm tra: `curl -k`, `verify=False`, `NODE_TLS_REJECT_UNAUTHORIZED=0`. Khi đó thông báo biến mất, và sự bảo vệ cũng vậy. Giờ Eve có thể chen vào giữa mà không ai được báo. Để nhìn một lần trong lúc tìm lỗi thì được. Trong một chương trình thì không bao giờ.
 
 :::check
-Một trong 4 máy chủ sau bộ cân bằng tải có chứng chỉ hết hạn. Một yêu cầu ngẫu nhiên trông bình thường với xác suất bao nhiêu phần trăm?
-Ba trong bốn máy vẫn ổn.
-75%.
-75|75%
+Hai máy chủ chia nhau công việc, và một máy có chứng chỉ đã hết hạn. Bạn thử một lần. Xác suất bạn *không* nhận ra lỗi là bao nhiêu phần trăm?
+Trong hai trường hợp, một trường hợp bạn rơi vào máy tốt.
+$\frac12=50\%$.
+50
 
 :::exercise
-Một trang chạy được trong Chrome trên máy tính của bạn, nhưng curl trên cùng máy báo `unable to get local issuer certificate`. Bạn kiểm tra gì trước?
-Máy khách nào bù được lỗi của máy chủ?
-Kiểm tra máy chủ có gửi chứng chỉ trung gian không. Chrome có thể tải chứng chỉ còn thiếu từ địa chỉ ghi trong chứng chỉ, còn curl trên phần lớn hệ thống thì không. Nếu chuỗi đầy đủ, hãy so các kho tin cậy mà hai chương trình dùng.
+Cửa hàng chạy tốt trong Chrome trên máy tính của bạn. Cũng trên máy đó, `curl` báo `unable to get local issuer certificate`. Trong sáu câu hỏi, bạn xem câu nào trước, và vì sao?
+Cùng máy, cùng mạng, cùng đồng hồ. Chrome làm được gì mà curl không làm được?
+Câu 5. Chrome tự tải được chứng chỉ trung gian còn thiếu, còn curl thường thì không. Vậy có lẽ máy chủ gửi một chuỗi không đầy đủ. Nếu chuỗi đầy đủ thì đến câu 6: hai chương trình có thể dùng hai kho tin cậy khác nhau.
 
 ## Từ điển lỗi | errors | An error dictionary | Standard
 
-Tìm thông báo bạn thấy, đọc nguyên nhân và áp dụng cách sửa. Thí nghiệm trong bài [Chuỗi và kho tin cậy](#chains) cho bạn cố ý tạo ra phần lớn các lỗi này.
+`NET::ERR_CERT_COMMON_NAME_INVALID`. Trông như có ai lỡ tay trên bàn phím. Thật ra nó nói một điều đơn giản: "Sai tên rồi." Bài này dịch các thông báo sang lời thường. Khi nào gặp một thông báo, hãy quay lại đây.
 
-### Trình duyệt và công cụ nói gì
+### Bốn lỗi lớn
 
-| Chrome | Mã OpenSSL | Ý nghĩa | Cách sửa |
-|---|---|---|---|
-| `NET::ERR_CERT_DATE_INVALID` | 10 hết hạn, 9 chưa có hiệu lực | Ngoài thời hạn hiệu lực, hoặc đồng hồ của bạn sai | Gia hạn và nạp lại, hoặc chỉnh đồng hồ |
-| `NET::ERR_CERT_COMMON_NAME_INVALID` | 62 hostname mismatch | Tên không có trong danh sách SAN | Cấp lại với đúng tên, hoặc sửa thiết lập tên máy chủ |
-| `NET::ERR_CERT_AUTHORITY_INVALID` | 18, 19, 20 | Tự ký, hoặc chứng chỉ gốc không được tin | Dùng CA công cộng, hoặc cài chứng chỉ gốc riêng |
-| Thường không báo lỗi | 21 unable to verify the first certificate | Thiếu chứng chỉ trung gian | Gửi chuỗi đầy đủ |
-| `NET::ERR_CERT_REVOKED` | 23 | Đã bị thu hồi | Khóa mới, chứng chỉ mới |
-| `NET::ERR_CERT_WEAK_SIGNATURE_ALGORITHM` | 66 đến 68, khóa hoặc hàm băm quá yếu | SHA-1 hoặc khóa quá nhỏ | Cấp lại |
-| `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` | handshake failure | Không có phiên bản hay hệ mã chung, hoặc không có chứng chỉ cho tên này | Cho phép TLS 1.2 và 1.3 |
-| `ERR_SSL_PROTOCOL_ERROR` | wrong version number | Thường là HTTP không mã hóa ở cổng 443 | Sửa cổng hoặc proxy |
-| `ERR_BAD_SSL_CLIENT_AUTH_CERT` | alert bad certificate | Máy chủ từ chối chứng chỉ máy khách của bạn | Đúng CA, đúng mục đích, chưa hết hạn |
+**"Sai ngày."**
+Chrome: `NET::ERR_CERT_DATE_INVALID`. OpenSSL: mã 10 (đã hết hạn) hoặc 9 (chưa có hiệu lực).
+Chứng chỉ đã hết hạn, hoặc đồng hồ của chính bạn sai. *Cách sửa:* gia hạn **rồi tải lại**, hoặc chỉnh đồng hồ.
 
-Firefox dùng các tên khác: `SEC_ERROR_EXPIRED_CERTIFICATE`, `SSL_ERROR_BAD_CERT_DOMAIN`, `SEC_ERROR_UNKNOWN_ISSUER`.
+**"Sai tên."**
+Chrome: `NET::ERR_CERT_COMMON_NAME_INVALID`. OpenSSL: mã 62 (hostname mismatch).
+Địa chỉ không có trong danh sách SAN. *Cách sửa:* dùng chứng chỉ có đúng các tên. Hoặc máy chủ đang chọn nhầm một trong nhiều chứng chỉ.
 
-### Cùng một vấn đề qua nhiều ngôn ngữ
+**"Tôi không biết ai đã ký cái này."**
+Chrome: `NET::ERR_CERT_AUTHORITY_INVALID`. OpenSSL: các mã 18, 19 và 20.
+Chứng chỉ là loại tự ký, hoặc đến từ một CA nội bộ. *Cách sửa:* dùng chứng chỉ từ một CA công cộng, hoặc cài gốc nội bộ lên thiết bị này.
 
-Một máy chủ quên gửi chứng chỉ trung gian sẽ gây ra:
+**"Chuỗi bị đứt."**
+Chrome: thường chẳng báo lỗi gì. OpenSSL: mã 21 (unable to verify the first certificate).
+Thiếu chứng chỉ trung gian. *Cách sửa:* gửi `fullchain.pem`.
 
-| Máy khách | Thông báo |
+Bạn có thể tự gây ra cả bốn lỗi này mà không làm hỏng gì, trong thí nghiệm ở bài [Chuỗi và kho tin cậy](#chains).
+
+### Những lỗi hiếm hơn
+
+| Chrome nói | Nghĩa là | Cách sửa |
+|---|---|---|
+| `ERR_CERT_REVOKED` | Nó đã bị [tuyên bố vô hiệu](#revocation) | Khóa mới, chứng chỉ mới |
+| `ERR_CERT_WEAK_SIGNATURE_ALGORITHM` | Được ký bằng phương pháp lỗi thời như SHA-1 | Xin cấp lại |
+| `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` | Hai bên không tìm được ngôn ngữ chung | Cho phép TLS 1.2 và 1.3 |
+| `ERR_SSL_PROTOCOL_ERROR` | Đó hoàn toàn không phải TLS | Thường là sai cổng |
+| `ERR_BAD_SSL_CLIENT_AUTH_CERT` | Máy chủ từ chối chứng chỉ của *bạn* | Xem [TLS hai chiều](#mutual) |
+
+### Một sai lầm, bảy thông báo
+
+Bob quên chứng chỉ trung gian. Các chương trình khác nhau nói thế này:
+
+| Chương trình | Thông báo |
 |---|---|
-| curl | `SSL certificate problem: unable to get local issuer certificate` |
-| Python | `CERTIFICATE_VERIFY_FAILED … unable to get local issuer certificate` |
+| curl, Git | `unable to get local issuer certificate` |
+| Python | `CERTIFICATE_VERIFY_FAILED` |
 | Node.js | `UNABLE_TO_VERIFY_LEAF_SIGNATURE` |
-| Java | `PKIX path building failed: … unable to find valid certification path to requested target` |
+| Java | `PKIX path building failed` |
 | Go | `x509: certificate signed by unknown authority` |
-| .NET | `The remote certificate is invalid … PartialChain` |
-| Git | `SSL certificate problem: unable to get local issuer certificate` |
+| .NET | `PartialChain` |
 
-Lỗi bên cấp cũng có thể do máy khách không tin **gốc**. Chỉ nhận một chứng chỉ đầu cuối chưa đủ để kết luận thiếu trung gian. Xác định bên cấp dự kiến và đối chiếu với các CA máy chủ gửi và mốc tin cậy cục bộ. Nếu gốc ký trực tiếp chứng chỉ đầu cuối thì có thể không cần trung gian.
+Tất cả đều có nghĩa: "Tôi không tìm được đường từ chứng chỉ này đến một gốc mà tôi tin." Có hai lý do có thể. Hoặc thiếu *đoạn giữa* (lỗi của máy chủ), hoặc thiếu *điểm cuối* (kho tin cậy của bạn không biết gốc đó). Chỉ riêng thông báo thì không phân biệt được. Bạn phải xem máy chủ gửi những gì.
 
-### Tính ngày tháng
+### Cái bẫy đồng hồ
 
-Một chứng chỉ có hiệu lực tại thời điểm $t$ nếu $\texttt{notBefore}\le t\le\texttt{notAfter}$. Cả hai đều theo giờ **UTC**. Vào mùa đông, khi Melbourne lệch 10 giờ, một chứng chỉ kết thúc lúc 23:59 UTC sẽ hết hạn lúc 09:59 sáng hôm sau ở Melbourne. Một chứng chỉ mới cũng có thể “chưa có hiệu lực” với thiết bị có đồng hồ chạy chậm. Vì vậy nhiều CA đặt thời điểm bắt đầu lùi về trước một giờ.
+Thời gian trong chứng chỉ được ghi theo **UTC**, giờ quốc tế. Nếu ghi "có hiệu lực đến 23:59 ngày 5 tháng 6" thì ở Melbourne, vào mùa đông sớm hơn 10 giờ, nó ngừng lúc 9:59 sáng ngày 6 tháng 6. Không phải lúc nửa đêm, mà ngay giữa cuộc họp đầu tiên.
+
+Chuyện ngược lại cũng xảy ra. Một chứng chỉ mới tinh là "chưa có hiệu lực" với một thiết bị có đồng hồ chạy chậm. Vì vậy nhiều CA đặt thời điểm bắt đầu lùi về quá khứ một giờ.
+
+Bản thân quy tắc thì đơn giản. Với cả ba thời điểm đều tính theo UTC, điều này phải đúng:
+
+$$\text{notBefore}\le\text{bây giờ}\le\text{notAfter}$$
 
 :::check
-Mã trả về nào của OpenSSL verify ứng với chứng chỉ hết hạn?
-Xem hàng đầu của bảng.
-10. Mã 9 nghĩa là chưa có hiệu lực.
-10
+OpenSSL báo `Verify return code: 10`. Chứng chỉ bị làm sao? Trả lời ngắn gọn là đủ.
+Xem lỗi đầu tiên trong bốn lỗi lớn.
+Nó đã hết hạn.
+hết hạn|het han|đã hết hạn|da het han|quá hạn|qua han|expired
 
 :::exercise
-Sau khi gia hạn, mọi thứ đều chạy, trừ một chương trình Java báo `PKIX path building failed`. Chứng chỉ nay đến từ một chứng chỉ trung gian mới và một chứng chỉ gốc mới. Hãy giải thích.
+Bob đã gia hạn chứng chỉ. Mọi thứ đều chạy, trừ một chương trình Java cũ: `PKIX path building failed`. Chứng chỉ mới đến từ một gốc mới. Chuyện gì đang xảy ra?
 Java dùng kho tin cậy nào?
-Java có tệp `cacerts` riêng. Phiên bản Java cũ không biết chứng chỉ gốc mới. Hãy cập nhật Java, hoặc nhập chứng chỉ gốc bằng `keytool`. Cũng kiểm tra xem chương trình có ghim chứng chỉ cũ hoặc có kho tin cậy riêng không.
+Java có danh sách riêng. Phiên bản Java cũ không biết gốc mới. Bob cập nhật Java, hoặc thêm gốc đó bằng `keytool`. Máy chủ thì không sao cả. Vì vậy với mọi người khác nó vẫn chạy.
 
 ## Đọc máy chủ từ dòng lệnh | commands | Reading a server from the command line | Standard
 
-Đây là một bộ sưu tập để dùng trong công việc. Hãy học kỹ ba lệnh đầu và tra cứu các lệnh còn lại.
+Trình duyệt nói "không bảo mật" và hầu như không nói gì thêm. Chỉ với một lệnh, bạn thấy được máy chủ thật sự gửi gì. Bài này chỉ cách đọc câu trả lời. Bạn cần một cửa sổ dòng lệnh có OpenSSL. Trên Linux và macOS nó đã có sẵn, trên Windows nó đi kèm với Git.
 
-### Hỏi một máy chủ
+### Lệnh quan trọng nhất
 
 ```bash
-# Chuỗi, kết quả, giao thức và hệ mã
 openssl s_client -connect example.com:443 -servername example.com </dev/null
-
-# Chỉ những điều cốt yếu của chứng chỉ lá
-openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null \
-  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
-
-# Các giao thức khác bắt đầu khi chưa có TLS
-openssl s_client -connect mail.example.com:587 -starttls smtp </dev/null
-openssl s_client -connect db.example.com:5432 -starttls postgres </dev/null
-
-# Thử máy chủ mới trước khi đổi DNS
-curl -v --resolve example.com:443:203.0.113.7 https://example.com/
 ```
 
-### Đọc kết quả
+Từng phần một:
 
-Đây là câu trả lời của một máy chủ thử nghiệm nhỏ có chuỗi đầy đủ:
+- `s_client`: hãy làm như một trình duyệt đang ghé thăm máy chủ.
+- `-connect example.com:443`: hãy đến máy này. 443 là cánh cửa dành cho HTTPS.
+- `-servername example.com`: nói rõ bạn muốn trang web nào. Không có nó, bạn có thể nhận [chứng chỉ của hàng xóm](#tls).
+- `</dev/null`: đừng chờ tôi gõ gì cả.
+
+Câu trả lời rất dài. Đây là phần quan trọng, lấy từ một máy chủ thử nghiệm nhỏ:
 
 ```text
 Certificate chain
@@ -156,40 +185,60 @@ Certificate chain
 Verify return code: 0 (ok)
 ```
 
-Số 0 là lá. Bên phát hành của nó bằng subject của số 1. Chứng chỉ gốc không có trong danh sách, và như vậy là đúng.
+Hãy đọc nó từ trên xuống dưới như một cây gia phả:
 
-:::warning Mặc định `s_client` không kiểm tra tên
-Mã trả về 0 khi không có `-verify_hostname` chỉ nói rằng chuỗi hợp lệ. Chứng chỉ có thể thuộc về một trang hoàn toàn khác.
+- Số 0 thuộc về `localhost` và do `Lab Intermediate CA` ký.
+- Số 1 *chính là* `Lab Intermediate CA` và do `Lab Root CA` ký.
+- Bản thân gốc không có trong danh sách. Như vậy là đúng, vì người ghé thăm đã có nó rồi.
+- `a:` cho biết loại khóa: một đường cong elliptic 384 bit.
+
+:::warning Mã 0 không kiểm tra tên
+Không có `-verify_hostname example.com`, `s_client` chỉ kiểm tra chuỗi. Bạn có thể nhận được một chuỗi hoàn hảo của một trang web hoàn toàn khác, và nó vẫn nói `0 (ok)`.
+
+### Chỉ những điều cốt lõi
+
+Nếu bạn chỉ muốn cái tên, bên cấp, ngày tháng và danh sách SAN, hãy chuyển câu trả lời sang một lệnh thứ hai:
+
+```bash
+openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+```
+
+### Cho các tình huống đặc biệt
+
+```bash
+# A mail server or a database, which only switch to TLS after a greeting
+openssl s_client -connect mail.example.com:587 -starttls smtp </dev/null
+openssl s_client -connect db.example.com:5432 -starttls postgres </dev/null
+
+# Test a new server before the DNS points to it
+curl -v --resolve example.com:443:203.0.113.7 https://example.com/
+```
 
 ### Đọc một tệp
 
 ```bash
-openssl x509 -in cert.pem -noout -text               # mọi thứ
-openssl x509 -in cert.pem -noout -fingerprint -sha256
-openssl req  -in request.csr -noout -text -verify    # một CSR
-openssl pkcs12 -in site.pfx -info -nokeys            # một PFX, không hiện khóa
-openssl storeutl -noout -text -certs fullchain.pem | grep -E 'Subject:|Issuer:|Public-Key'
+openssl x509 -in cert.pem -noout -text
+openssl req -in request.csr -noout -text -verify
+openssl pkcs12 -in site.pfx -info -nokeys
+openssl storeutl -noout -text -certs fullchain.pem | grep -E 'Subject:|Issuer:'
 ```
 
-`openssl x509` chỉ đọc chứng chỉ **đầu tiên** của tệp. Dùng `storeutl` để xem tất cả.
+Bốn dòng này lần lượt đọc một chứng chỉ, một [đơn xin](#issuing), một tệp PFX (không hiện khóa) và một tệp chứa nhiều chứng chỉ. Dòng cuối quan trọng: `openssl x509` chỉ hiện chứng chỉ **đầu tiên** của tệp. Nếu xem `fullchain.pem` theo cách đó, bạn không thấy được chứng chỉ trung gian có nằm trong đó không.
 
-### Khi không có OpenSSL
+### Không có OpenSSL
+
+Trên Windows, PowerShell liệt kê các chứng chỉ đã cài cùng ngày hết hạn của chúng:
 
 ```powershell
-# Windows PowerShell
 Get-ChildItem Cert:\LocalMachine\My | Select-Object Subject, NotAfter, Thumbprint
-certutil -verify -urlfetch server.crt
 ```
 
-```bash
-nmap --script ssl-cert,ssl-enum-ciphers -p 443 example.com
-testssl.sh example.com
-keytool -list -v -keystore keystore.p12
-```
+Với các trang web mở cho công chúng, công cụ kiểm tra miễn phí SSL Labs trên mạng đưa ra một báo cáo chi tiết.
 
-Với trang công khai, bài kiểm tra máy chủ của SSL Labs cho một báo cáo kỹ lưỡng.
+### Để chương trình xem giúp mỗi ngày
 
-### Theo dõi nhiều trang
+Tốt nhất là đừng để bị bất ngờ. Chương trình này tính xem còn bao nhiêu ngày:
 
 ```python
 import socket, ssl
@@ -200,7 +249,7 @@ def days_left(not_after, now):
     return (end - now).days
 
 def check(host, port=443):
-    context = ssl.create_default_context()  # verifies chain, date and name
+    context = ssl.create_default_context()  # checks chain, date and name
     with socket.create_connection((host, port), timeout=5) as raw:
         with context.wrap_socket(raw, server_hostname=host) as tls:
             return days_left(tls.getpeercert()["notAfter"], datetime.now(timezone.utc))
@@ -208,114 +257,130 @@ def check(host, port=443):
 print(days_left("Mar 15 00:00:00 2027 GMT", datetime(2026, 12, 27, tzinfo=timezone.utc)))  # 78
 ```
 
-Nếu một chứng chỉ còn $r$ ngày trong thời hạn $T$, hãy cảnh báo khi $r<T/4$. Khi đó ngưỡng tự điều chỉnh khi thời hạn ngắn lại.
+Hãy gọi `check("shop.example.com")` mỗi ngày một lần và báo động nếu chỉ còn dưới một phần tư thời hạn $T$, tức là $r<\frac T4$. Đến lúc đó, việc gia hạn tự động đáng ra đã xong từ lâu. Nếu chuông reo thì nghĩa là nó đã thất bại.
 
 :::check
-Tùy chọn nào của `openssl s_client` gửi tên máy chủ, để máy chủ dùng chung chọn đúng chứng chỉ?
-SNI là viết tắt của server name indication.
-Tùy chọn là `-servername`.
+Nhiều trang web dùng chung một máy chủ. Tùy chọn nào của `s_client` cho nó biết bạn muốn trang nào?
+Nó có trong lệnh đầu tiên.
+`-servername`. Nó gửi kèm cái tên (SNI).
 -servername|servername
 
 :::exercise
-`openssl s_client -connect 203.0.113.7:443` hiện chứng chỉ của một khách hàng khác. Trình duyệt hiện đúng chứng chỉ. Máy chủ có bị cấu hình sai không?
-Lệnh đó đã thiếu gì?
-Có lẽ không. Không có tên, máy chủ không biết bạn muốn trang nào và gửi chứng chỉ mặc định của nó. Hãy thêm `-servername www.example.com` rồi thử lại.
+Bạn gọi `openssl s_client -connect 203.0.113.7:443` và thấy chứng chỉ của một công ty bạn không biết. Trong trình duyệt thì mọi thứ đều đúng. Máy chủ có bị cài đặt sai không?
+Bạn đã không nói cho máy chủ biết điều gì?
+Có lẽ không. Bạn chỉ đưa một địa chỉ, không đưa tên. Khi đó máy chủ đưa ra chứng chỉ mặc định của nó. Thêm `-servername www.example.com` thì bạn thấy đúng cái cần xem.
 
 ## Vấn đề theo nền tảng | platforms | Problems by platform | Established
 
-Cùng một chứng chỉ gặp những quy tắc khác nhau trên các hệ thống khác nhau. Bài này gom lại những khác biệt làm người ta mất nhiều thời gian nhất.
+"Máy tôi chạy được mà." Với chứng chỉ, câu đó thường đúng mà vẫn chẳng giúp được gì, vì hệ thống nào cũng có quy tắc riêng. Bài này gom những cái bẫy khiến người ta mất nhiều thời gian nhất. Hãy đọc những phần liên quan đến bạn.
 
-### Mạng công ty
+### Ở văn phòng: có người bóc thư
 
-Nhiều công ty giải mã lưu lượng tại một proxy để tìm mã độc. Proxy tạo một chứng chỉ cho mỗi trang, do CA của chính công ty ký. Bạn nhận ra nó qua **bên phát hành**: nếu chứng chỉ của một trang nổi tiếng do công ty bạn hoặc một hãng tường lửa cấp, đó là nguyên nhân. Trình duyệt tin nó vì phòng IT đã cài chứng chỉ gốc. Các công cụ của bạn thì cần được báo:
+Ở nhà, mọi thứ đều chạy. Ở văn phòng, Git, Python và Docker bỗng than phiền về bên cấp không rõ. Trình duyệt thì không.
 
-| Công cụ | Thiết lập |
+Lý do: nhiều công ty nhìn vào lưu lượng mã hóa để tìm phần mềm độc hại. Một máy tính của công ty ngồi ở giữa, đúng như [Eve trong quán cà phê](#keyexchange), nhưng được phép. Với mỗi trang web, nó tự cấp một chứng chỉ, do CA của công ty ký. Trình duyệt tin nó vì bộ phận IT đã cài gốc. Git và Python có danh sách riêng và không biết gì về chuyện đó.
+
+Bạn nhận ra điều này qua **bên cấp**. Nếu chứng chỉ của `github.com` do công ty bạn cấp thì đúng là nó. Hãy xin bộ phận IT cái gốc đó và báo cho các công cụ của bạn:
+
+| Công cụ | Cách đặt |
 |---|---|
-| Git | `git config --global http.sslCAInfo company-root.pem`, trên Windows `http.sslBackend schannel` |
+| Git | `git config --global http.sslCAInfo company-root.pem` |
 | pip | `pip config set global.cert company-root.pem` |
-| Python `requests` | `REQUESTS_CA_BUNDLE` |
-| npm, Node.js | `NODE_EXTRA_CA_CERTS` |
-| Docker | Chép chứng chỉ gốc vào image, chạy `update-ca-certificates` |
+| Python `requests` | `REQUESTS_CA_BUNDLE=company-root.pem` |
+| Node.js, npm | `NODE_EXTRA_CA_CERTS=company-root.pem` |
 | Java | Nhập bằng `keytool` |
 
-### Container
+### Trong container: một phòng hộ chiếu trống không
 
-Các image tối giản hoàn toàn không chứa chứng chỉ gốc nào, nên **mọi** kết nối HTTPS đều lỗi “unknown authority”. Hãy cài gói `ca-certificates`.
+Một ảnh container tí hon chỉ chứa những thứ cần thiết nhất. Danh sách các gốc thường không nằm trong đó. Khi đó *mọi* kết nối HTTPS đều thất bại, kể cả đến Google. Giải pháp là một gói duy nhất: `ca-certificates`.
 
-### Điện thoại
+### Trên điện thoại
 
-Ứng dụng Android bỏ qua chứng chỉ gốc do người dùng cài, trừ khi ứng dụng cho phép. Trên iPhone, cài hồ sơ là chưa đủ. Bạn còn phải bật tin cậy hoàn toàn trong Settings, General, About, Certificate Trust Settings.
+Ứng dụng Android bỏ qua những gốc do bạn tự cài, trừ khi ứng dụng cho phép rõ ràng. Trên iPhone, cài thôi chưa đủ. Bạn còn phải bật sự tin cậy trong Cài đặt, Cài đặt chung, Giới thiệu, Cài đặt tin cậy chứng chỉ.
 
-### CDN và bộ cân bằng tải
+### Đằng sau một CDN
 
-```mermaid
-flowchart LR
-  U["Trình duyệt"] -->|"chứng chỉ 1, ở CDN"| C["CDN"] -->|"chứng chỉ 2, ở máy chủ của bạn"| O["Máy chủ của bạn"]
-```
+Nếu có một nhà cung cấp như Cloudflare đứng trước máy chủ của bạn thì có [hai kết nối và hai chứng chỉ](#proxy). Ở đó lỗi 526 nghĩa là chứng chỉ *thứ hai*, cái trên máy chủ của chính bạn, không hợp lệ. Người ghé thăm không thấy gì về nó, chỉ thấy trang báo lỗi.
 
-Có hai kết nối TLS và hai chứng chỉ. Lỗi 526 của Cloudflare nghĩa là chứng chỉ số 2 không hợp lệ. Một trang cứ chuyển hướng về chính nó thường có nghĩa là CDN nói HTTP với một máy chủ đòi hỏi HTTPS.
+### `localhost` và các tên nội bộ
 
-### Localhost và tên nội bộ
+Không CA công cộng nào cấp chứng chỉ cho `localhost` hay `server1`. Khi phát triển phần mềm, công cụ `mkcert` tạo cho bạn một CA nhỏ riêng và cài gốc của nó lên máy. Trong công ty, bạn dùng CA nội bộ, hoặc tên thật với [DNS-01](#issuing).
 
-Không CA công cộng nào cấp cho `localhost`, `server1` hay `db.internal`. Khi phát triển phần mềm, công cụ `mkcert` tạo một CA riêng và cài nó vào máy bạn. Với công ty, hãy chạy một CA riêng hoặc dùng tên miền con thật với [DNS-01](#issuing).
+### Hai cách bảo vệ có ý tốt nhưng nhốt bạn ở ngoài
 
-### Ghim chứng chỉ
+**Ghim khóa (pinning).** Một ứng dụng chỉ chấp nhận một khóa nhất định. Nghe rất an toàn. Nhưng khi máy chủ có khóa mới, ứng dụng ngừng chạy, và không gì trên máy chủ giúp được. Bạn phải chờ đến khi mọi người dùng cập nhật ứng dụng. Nếu buộc phải làm vậy, hãy cài sẵn khóa dự phòng. Nếu mỗi khóa bị mất với xác suất $p$ thì khi có một khóa dự phòng, xác suất mất cả hai chỉ là $p^2$.
 
-Một số ứng dụng chỉ chấp nhận đúng một khóa cụ thể. Sau khi gia hạn với khóa mới, chúng ngừng hoạt động, và không thiết lập nào ở máy chủ giúp được cho đến khi ứng dụng được cập nhật. Tối đa chỉ nên ghim CA, và luôn kèm một khóa dự phòng. Với $k$ khóa dự phòng độc lập, mỗi khóa mất với xác suất $p$, bạn bị khóa ngoài với xác suất $p^{k+1}$.
-
-### HSTS
-
-Một trang có thể yêu cầu trình duyệt chỉ dùng HTTPS. Khi đó không có nút “vẫn tiếp tục” nếu chứng chỉ bị hỏng. Đó là chủ ý.
+**HSTS.** Một trang web nói với trình duyệt: "Chỉ được ghé thăm tôi bằng HTTPS." Nếu khi đó chứng chỉ hỏng thì không có nút "Vẫn tiếp tục". Đó không phải là lỗi. Nó được làm ra để như vậy.
 
 :::check
-Một chương trình Python trong container tí hon không mở được địa chỉ HTTPS nào. Có lẽ đang thiếu gói Debian nào?
-Nó chứa các chứng chỉ gốc được tin.
-Gói đó là `ca-certificates`.
+Trong một container Debian tí hon, không địa chỉ HTTPS nào dùng được. Có lẽ thiếu gói nào?
+Nó chứa danh sách các gốc.
+`ca-certificates`.
 ca-certificates
 
 :::exercise
-`git clone` lỗi ở văn phòng với thông báo về bên phát hành và chạy được ở nhà. Một đồng nghiệp gợi ý `git config --global http.sslVerify false`. Cách nào tốt hơn?
-Tìm xem ai cấp chứng chỉ mà Git thấy ở văn phòng.
-Xem bên phát hành bằng `openssl s_client`. Nếu đó là proxy công ty, hãy lấy chứng chỉ gốc của nó từ phòng IT và đặt `http.sslCAInfo`. Tắt kiểm tra sẽ cho phép bất kỳ ai trên bất kỳ mạng nào tuồn cho bạn mã nguồn đã bị sửa.
+Ở văn phòng, `git clone` thất bại với lỗi về bên cấp. Một đồng nghiệp nói: "Cứ gõ `git config --global http.sslVerify false` là xong." Vì sao đó là ý tồi, và bạn làm gì thay thế?
+Khi đó ai chen vào giữa được?
+Từ lúc đó, Git chấp nhận bất kỳ chứng chỉ nào, kể cả trong quán cà phê. Eve có thể tuồn cho bạn mã nguồn đã bị sửa, và bạn sẽ chạy nó. Tốt hơn: xem ai đã cấp chứng chỉ mà Git nhìn thấy. Nếu là công ty, hãy xin gốc từ bộ phận IT và đặt `http.sslCAInfo`.
 
 ## Phòng thực hành chứng chỉ với bốn ca lỗi | clinic | Certificate clinic: four failed connections | Established
 
-Phiếu hỗ trợ ghi “chứng chỉ không hợp lệ”. Trước khi sửa, hãy ghi máy khách gặp lỗi, tên máy chủ, cổng và thời điểm. Dùng [lệnh chẩn đoán](#commands) để thu chuỗi từ đúng kết nối đó. Trình duyệt trên máy bạn có thể dùng kho tin cậy khác hoặc đã lưu chứng chỉ trung gian.
+Giờ đến lượt bạn. Bốn phiếu yêu cầu đang chờ, và phiếu nào cũng nói cùng một câu: "Chứng chỉ không hợp lệ." Phiếu yêu cầu là vậy đó. Bạn nhận các dữ kiện và đưa ra chẩn đoán.
 
-### Bốn phiếu, một dịch vụ
+### Bình thường thì trông như thế nào
 
-Máy khách cần `api.example.test` ngày 15 tháng 6 năm 2026 UTC. Mỗi phiếu có đúng một lỗi. Chữ ký, mục đích dùng khóa, ngày bắt đầu và thời hạn CA đều hợp lệ. Chứng chỉ đầu cuối **L** do CA trung gian **I** cấp, còn I do gốc **R** cấp. **Z** không liên quan. Máy khách không lưu sẵn chứng chỉ trung gian, không tải thêm và không có đường dẫn khác. Máy chủ chỉ gửi các chứng chỉ được liệt kê. Chọn chẩn đoán trước khi sang phiếu tiếp.
+Trong cả bốn ca, máy khách muốn đến `api.example.test`. Hôm nay là **15 tháng 6 năm 2026**. Chuỗi khỏe mạnh trông như thế này:
+
+$$L\to I\to R$$
+
+**L** là chứng chỉ của máy chủ (đầu cuối), **I** là trung gian, **R** là gốc. **Z** là một gốc nào đó khác, không liên quan gì. Máy khách không lưu sẵn chứng chỉ trung gian nào và cũng không tự tải.
+
+Mỗi ca có đúng **một** lỗi. Với mỗi dòng dữ kiện, hãy hỏi: nó có như đáng phải như vậy không?
+
+- **SAN**: có `api.example.test` trong đó không?
+- **notAfter**: có sau ngày 15 tháng 6 năm 2026 không?
+- **Đã gửi**: có đủ cả L và I không?
+- **Gốc tin cậy**: có R không?
 
 ```lab
 clinic
 ```
 
-### Phân biệt hai lỗi về bên cấp
+Hãy quyết định trước khi mở danh sách lựa chọn. Nếu bạn sai, thí nghiệm sẽ cho biết, và không có gì bị hỏng cả.
 
-Ở ca 1, máy khách tin R nhưng thiếu I. Ở ca 3, máy khách nhận I nhưng không có đường tin cậy đến R. Cả hai đều có thể báo lỗi bên cấp. Gửi thêm bản sao R không làm máy khách tin nó. Hãy kiểm tra riêng chuỗi được gửi và các mốc tin cậy đã cấu hình.
+### Hai ca trông giống nhau
 
-Với lỗi tên, đối chiếu tên yêu cầu với các tên DNS trong phần mở rộng SAN. Xem [quy tắc xác minh danh tính dịch vụ](https://www.rfc-editor.org/rfc/rfc9525). Chữ ký hợp lệ chưa đủ để xác nhận tên.
+Ca 1 và ca 3 cho gần như cùng một thông báo lỗi: "không rõ bên cấp". Nguyên nhân thì ngược nhau.
 
-### Đóng phiếu
+- Ở ca 1, *máy chủ* mắc lỗi. Nó không gửi chứng chỉ trung gian. Bạn sửa máy chủ.
+- Ở ca 3, máy chủ làm đúng mọi thứ. *Máy khách* không biết gốc đó. Bạn sửa máy khách, với điều kiện gốc đó đúng là cái nó nên tin.
 
-Thử lại từ máy gặp lỗi với chế độ xác minh bình thường. Ghi tên, số sê-ri chứng chỉ đầu cuối, chuỗi đã xác minh và hạn dùng. Nếu ba điểm cuối mỗi nơi phục vụ hai tên, hãy kiểm tra $3\cdot2=6$ tổ hợp với đúng tên máy chủ.
+Nếu có người đề nghị: "Vậy cho máy chủ gửi luôn cả gốc đi"? Cách đó vô ích. Một gốc do người lạ mang đến không chứng minh được gì. Nếu không thì Eve cũng mang gốc của mình đến được.
+
+### Đóng một phiếu
+
+"Chạy lại rồi" là chưa đủ. Hãy kiểm tra từ *chính* máy khách đã gặp vấn đề, với mọi phép kiểm tra đều bật. Rồi ghi lại: tên nào, số sê-ri nào, chuỗi nào, có hiệu lực đến khi nào. Nếu ba máy chủ, mỗi máy phục vụ hai tên, thì bạn phải xem $3\cdot2=6$ lần.
 
 :::check
-Ca nào có đúng chứng chỉ trung gian nhưng thiếu mốc tin cậy cần thiết?
-Tìm máy khách tin Z.
-Ca 3 nhận L và I nhưng chỉ tin Z.
+Ở ca nào chuỗi đầy đủ nhưng máy khách không tin gốc?
+Máy khách nào chỉ tin Z?
+Ca 3.
 3
 
 :::exercise
-Cùng URL chạy trong trình duyệt nhưng dịch vụ Java báo lỗi. Có nên nhập chứng chỉ đầu cuối vào kho tin cậy Java?
-So sánh hai đường dẫn trước khi đổi chính sách.
-Trước hết đối chiếu đích thực tế, proxy, chứng chỉ trung gian đã gửi và các gốc đã cấu hình. Sửa chuỗi thiếu hoặc triển khai mốc được phê duyệt theo chính sách khi thích hợp. Kiểm tra lại từ Java với xác minh được bật.
+Một trang web chạy trong trình duyệt nhưng không chạy trong một chương trình Java. Một đồng nghiệp muốn nhập chứng chỉ *đầu cuối* của trang web vào kho tin cậy của Java. "Thế là chạy ngay!" Điều đó thậm chí còn đúng. Vì sao đây vẫn là ý tồi?
+Chuyện gì xảy ra ở lần gia hạn kế tiếp?
+Nó chạy cho đến khi chứng chỉ được gia hạn, có thể là 60 ngày nữa. Rồi nó lại hỏng, và không ai còn nhớ vì sao. Hơn nữa, nguyên nhân thật vẫn còn đó: thiếu chứng chỉ trung gian hoặc một gốc chưa biết. Tốt hơn: tìm ra là cái nào trong hai cái đó rồi sửa.
 
 ## Thực hành: tự lập một CA | ownca | Practice: run your own CA | Standard
 
-Dùng Bash với OpenSSL 3 và curl trong thư mục mới. Các khóa thực hành dùng một lần này không được mã hóa. Giữ chúng riêng tư, chỉ dùng kết nối cục bộ và không cài CA gốc này. Chỉ tiếp tục nếu bước trước thành công.
+Bạn hiểu chứng chỉ rõ nhất khi đã tự làm vài cái. Trong nửa giờ tới, bạn sẽ đóng mọi vai cùng lúc: cái gốc trong két, chứng chỉ trung gian, Bob với máy chủ, và Alice với trình duyệt. Tất cả trên máy tính của chính bạn.
 
-### Bước 1: chứng chỉ gốc
+Bạn cần một cửa sổ dòng lệnh với Bash, OpenSSL 3 và curl. Mọi thứ diễn ra trong một thư mục mới tên `lab`. Các khóa chỉ để luyện tập: đừng cài gốc này ở bất cứ đâu, và đừng bao giờ dùng các khóa này cho việc thật.
+
+### Bước 1: một gốc
+
+Đây là tổ chức mà ai cũng tin. Trước hết là một khóa riêng, rồi một chứng chỉ tự ký lấy chính nó. `CA:TRUE` nghĩa là: cái này được phép ký cho người khác.
 
 ```bash
 umask 077
@@ -326,7 +391,11 @@ openssl req -x509 -new -key root.key -sha384 -days 3650 -subj "/CN=Lab Root CA" 
   -addext "keyUsage=critical,keyCertSign,cRLSign" -out root.crt
 ```
 
-### Bước 2: chứng chỉ trung gian
+Giờ bạn có `root.key` (tuyệt mật) và `root.crt` (cho mọi người).
+
+### Bước 2: một chứng chỉ trung gian
+
+Bên trung gian tự tạo khóa và viết một [đơn xin](#issuing), tức CSR. Gốc ký vào đó. Tệp `inter.ext` chứa [những dòng chữ nhỏ](#xfields): nó được phép ký, nhưng `pathlen:0` nói rằng bên dưới nó không được có thêm CA nào nữa.
 
 ```bash
 openssl ecparam -name secp384r1 -genkey -noout -out inter.key
@@ -341,7 +410,9 @@ openssl x509 -req -in inter.csr -CA root.crt -CAkey root.key -CAcreateserial \
   -sha384 -days 1825 -extfile inter.ext -out inter.crt
 ```
 
-### Bước 3: chứng chỉ máy chủ
+### Bước 3: một chứng chỉ cho máy chủ
+
+Lại y như vậy, thấp hơn một tầng. Lần này là `CA:FALSE`, vì máy chủ không được ký cho người khác. Trong danh sách SAN là các tên: `localhost` và địa chỉ `127.0.0.1`, tức là máy tính của chính bạn.
 
 ```bash
 openssl ecparam -name secp384r1 -genkey -noout -out server.key
@@ -359,13 +430,17 @@ openssl x509 -req -in server.csr -CA inter.crt -CAkey inter.key -CAcreateserial 
 openssl verify -CAfile root.crt -untrusted inter.crt server.crt     # server.crt: OK
 ```
 
-### Bước 4: phục vụ và kiểm tra
+Nếu dòng cuối nói `server.crt: OK` thì chuỗi của bạn đã đầy đủ.
+
+### Bước 4: chạy một máy chủ rồi ghé thăm nó
+
+Giờ bạn là Bob. Lệnh này chạy một máy chủ web nhỏ. Nó sẽ chạy mãi, nên hãy để cửa sổ này mở.
 
 ```bash
 openssl s_server -accept 127.0.0.1:8443 -cert server.crt -key server.key -cert_chain inter.crt -www
 ```
 
-Mở cửa sổ Bash thứ hai và vào cùng thư mục `lab`. Hai máy khách chỉ tin CA gốc này trong phạm vi từng lệnh. Tìm phản hồi HTTP thành công và dòng `Verification: OK`.
+Còn giờ bạn là Alice. Mở một cửa sổ thứ hai và vào cùng thư mục đó. Cả hai lệnh đều được dặn: hãy tin gốc này, chỉ một lần này thôi.
 
 ```bash
 curl --noproxy '*' --resolve localhost:8443:127.0.0.1 --cacert root.crt https://localhost:8443/
@@ -373,9 +448,11 @@ openssl s_client -connect 127.0.0.1:8443 -servername localhost -CAfile root.crt 
   -verify_hostname localhost -verify_return_error -brief </dev/null
 ```
 
-### Bước 5. Tách riêng từng lỗi
+`Verification: OK` chứ? Chúc mừng. Bạn vừa đi qua mọi thứ của chặng trước: chuỗi, tên, ngày, chữ ký.
 
-Chạy từng phép thử độc lập. Hai lệnh đầu dự kiến thất bại. Lệnh cuối phải in `server.crt: OK`. Đọc mô tả lỗi trước khi tra mã trong [từ điển](#errors).
+### Bước 5: cố ý làm hỏng
+
+Ba phép kiểm tra. Trước khi nhấn Enter, hãy đoán xem chuyện gì sẽ xảy ra.
 
 ```bash
 openssl verify -CAfile root.crt server.crt
@@ -383,21 +460,23 @@ openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname other.test
 openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname localhost -purpose sslserver server.crt
 ```
 
-Thiếu chứng chỉ trung gian khiến máy khách không tìm được bên cấp. Khi sai tên, máy khách dựng được đường dẫn nhưng từ chối danh tính. Lệnh cuối đáp ứng cả hai điều kiện. Dừng máy chủ bằng Ctrl+C.
+1. Không có chứng chỉ trung gian: thiếu đường đến gốc. Báo lỗi.
+2. Sai tên: chuỗi thì ổn, nhưng chứng chỉ không dành cho `other.test`. Báo lỗi.
+3. Mọi thứ đều đúng: `server.crt: OK`.
 
-Trong đường dẫn hợp lệ, `pathlen:0` không cho phép bên dưới có thêm CA trung gian không tự cấp. Giới hạn $\ell$ đếm các CA trung gian như vậy, không tính chứng chỉ lá.
+Hãy so các thông báo với [từ điển lỗi](#errors). Lần sau gặp chúng ở chỗ làm, bạn sẽ nhận ra ngay.
 
 ### Dọn dẹp
 
-Sau phần [bắt tay lai](#mlkem) tùy chọn, chỉ xóa tệp tạm của bài thực hành. Không dùng lại các khóa này. Nếu đã cài chứng chỉ gốc thực hành thì hãy gỡ khỏi kho tin cậy.
+Dừng máy chủ bằng Ctrl+C. Nếu muốn, hãy giữ thư mục lại cho [thí nghiệm với trao đổi khóa mới](#mlkem). Sau đó thì xóa nó đi.
 
 :::check
-Đường dẫn hợp lệ có thể chứa thêm một CA trung gian không tự cấp dưới CA có `pathlen:0` không? Trả lời có hoặc không.
-Dưới nó được phép có không tầng CA nào nữa.
-Không. CA trung gian này vượt giới hạn. Máy khách kiểm tra ràng buộc trong quá trình xác minh.
+Chứng chỉ trung gian có `pathlen:0`. Bên dưới nó có được có thêm một CA nữa không? Trả lời có hoặc không. (Con số này đếm số CA còn được phép theo sau, ở đây là $0$.)
+Còn được phép có bao nhiêu CA theo sau?
+Không. Trình duyệt sẽ từ chối một chuỗi như vậy.
 không|khong|no
 
 :::exercise
-Ở bước 3, chứng chỉ máy chủ có `CA:FALSE`. Chủ của `server.key` làm được gì nếu nó ghi `CA:TRUE` cùng với `keyCertSign`, và điều gì vẫn ngăn họ ở đây?
-Nghĩ đến bước 2.
-Họ có thể ký chứng chỉ cho bất kỳ tên nào, chẳng hạn một ngân hàng. Trong chuỗi này, `pathlen:0` của chứng chỉ trung gian vẫn sẽ ngăn họ, vì không CA nào được theo sau nó. Hai giới hạn độc lập tốt hơn một.
+Hãy tưởng tượng ở bước 3 lỡ ghi `CA:TRUE`. Khi đó Bob làm được gì? Và trong chuỗi này, điều gì vẫn ngăn được Bob?
+Hãy nghĩ đến việc chứng chỉ trung gian làm ở bước 2.
+Bob có thể ký chứng chỉ cho tên bất kỳ, chẳng hạn cho một ngân hàng. Nhưng chứng chỉ trung gian có `pathlen:0`: không CA nào được đứng sau nó. Trình duyệt sẽ từ chối một chứng chỉ ngân hàng do Bob ký. Vì vậy mới có hai ổ khóa chứ không chỉ một.

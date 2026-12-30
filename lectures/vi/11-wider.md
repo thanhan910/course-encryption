@@ -1,27 +1,46 @@
-# 11. Đại gia đình mật mã | Chia nhỏ bí mật, tính trên dữ liệu ẩn, chứng minh mà không tiết lộ, và mã hóa chuyên dụng
+# 11. Họ hàng rộng hơn | Chia nhỏ bí mật, tính toán với số bị giấu, chứng minh mà không kể ra, và mã hóa chuyên dụng
 
 ## Chia sẻ bí mật và khóa ngưỡng | sharing | Secret sharing and threshold keys | Proved here
 
-Một công ty không muốn chỉ một người giữ khóa chủ, cũng không muốn mất khóa khi người đó nghỉ việc. Chia sẻ bí mật phát ra các mảnh sao cho 3 người bất kỳ trong 5 người khôi phục được khóa, còn 2 người bất kỳ thì không biết gì.
+Công ty của Bob có một khóa chính. Nếu chỉ Bob có nó và Bob gặp tai nạn thì mất hết. Nếu cả năm quản lý đều có bản sao thì ai trong số đó cũng lạm dụng được. Điều Bob muốn là: **bất kỳ ba trong năm người cùng nhau** mở được két, còn hai người thì không.
 
-### Đường thẳng và điểm
+Nghe như một bản hợp đồng pháp lý. Thật ra làm được bằng một cây thước.
 
-Hai điểm xác định một đường thẳng. Một điểm thì không.
+### Hai điểm tạo thành một đường thẳng
+
+Hãy bắt đầu với trường hợp nhỏ hơn: hai người, và cần cả hai.
+
+Bí mật là 13. Hãy vẽ một điểm ở độ cao 13 trên mép trái, nơi $x=0$. Giờ kẻ một đường thẳng *bất kỳ* qua đó, ví dụ một đường mà mỗi bước đi lên 2:
+
+- Tại $x=1$ nó ở độ cao 15. Alice nhận điểm này.
+- Tại $x=2$ nó ở độ cao 17. Bob nhận điểm này.
+
+Nếu cả hai góp điểm của mình lại, họ đặt cây thước qua hai điểm và đọc được ở mép trái: 13.
+
+Còn một mình Alice thì biết gì? Một điểm. Qua một điểm, bạn kẻ được đường thẳng theo mọi hướng. Nó có thể bắt đầu ở 13, nhưng cũng có thể ở 6 hay ở 100. Alice *không biết gì* về bí mật.
 
 ```lab
 shamir
 ```
 
-:::definition Hệ Shamir
-Chọn số nguyên tố $p$ lớn hơn bí mật $s$. Với ngưỡng $t$, chọn ngẫu nhiên $a_1,\dots,a_{t-1}$ và đặt $f(x)=s+a_1x+\dots+a_{t-1}x^{t-1}\pmod p$. Người thứ $i$ nhận $(i,f(i))$.
+Hãy di chuyển phỏng đoán của kẻ tấn công. Dù bạn chọn thế nào, đường nét đứt vẫn đi qua mảnh 1. Phỏng đoán nào cũng khớp.
+
+### Ba trong năm
+
+Với ba người, ta cần một đường cong chỉ được xác định khi có ba điểm. Đó là một parabol, $y=s+a_1x+a_2x^2$. Bí mật $s$ lại nằm ở mép trái. Các số $a_1$ và $a_2$ là ngẫu nhiên. Mỗi người trong năm quản lý nhận một điểm trên đó. Ba điểm xác định parabol, hai điểm thì không.
+
+:::definition Chia sẻ bí mật Shamir
+Để cần $t$ người, hãy chọn một đa thức ngẫu nhiên $f$ bậc $t-1$ với $f(0)=s$. Người số $i$ nhận $f(i)$. Mọi phép tính đều làm [trên đồng hồ](#fields) với một số nguyên tố lớn.
+
+Có đồng hồ là để không ai đoán được gì từ độ lớn của các con số. Adi Shamir, chữ S trong RSA, công bố cách này năm 1979.
 
 :::theorem
-Bất kỳ $t$ mảnh nào cũng xác định $s$. Bất kỳ $t-1$ mảnh nào cũng phù hợp với mọi bí mật có thể có, mỗi bí mật theo đúng một cách.
+Bất kỳ $t$ mảnh nào cũng cho ra bí mật. Với $t-1$ mảnh, mọi bí mật vẫn có khả năng như nhau.
 
 :::proof
-Hai đa thức khác nhau có bậc nhỏ hơn $t$ trên một trường trùng nhau ở tối đa $t-1$ điểm, vì hiệu của chúng có tối đa $t-1$ nghiệm. Vậy $t$ điểm xác định $f$ và do đó $s=f(0)$. Khi chỉ có $t-1$ mảnh và một ứng viên $s'$ bất kỳ, $t$ điểm gồm $(0,s')$ và các mảnh xác định đúng một đa thức. Vì các hệ số được chọn ngẫu nhiên đều, mọi ứng viên có khả năng như nhau.
+Hai đa thức khác nhau có bậc nhỏ hơn $t$ gặp nhau tại nhiều nhất $t-1$ điểm. Vậy $t$ điểm chỉ để lại một đa thức. Nếu chỉ biết $t-1$ mảnh, hãy lấy một ứng viên bất kỳ cho bí mật làm thêm một điểm tại $x=0$. Tổng cộng có $t$ điểm, và đúng một đa thức đi qua chúng. Vậy với mỗi ứng viên có đúng một đường cong, và mọi đường cong đều có khả năng được vẽ ra như nhau.
 
-Tính bí mật ở đây là hoàn hảo, như với [sổ khóa dùng một lần](#onetimepad). Không sức mạnh tính toán nào giúp được.
+Đó là bí mật tuyệt đối, như với [sổ khóa dùng một lần](#onetimepad). Máy tính nhanh đến đâu cũng không giúp được.
 
 ```python
 import secrets
@@ -42,175 +61,207 @@ def join(shares):
     return total
 
 shares = split(20261227, 3, 5)
-print(join(shares[:3]), join([shares[0], shares[2], shares[4]]))  # 20261227 20261227
+print(join(shares[:3]))  # 20261227
+print(join([shares[0], shares[2], shares[4]]))  # 20261227
 print(join(shares[:2]) == 20261227)  # False
 ```
 
-### Không bao giờ ghép khóa lại
+`join` tìm đường cong đi qua các điểm rồi đọc giá trị của nó tại 0.
 
-Khi các mảnh được ghép, khóa đầy đủ tồn tại ở một nơi trong chốc lát. **Mật mã ngưỡng** tránh cả điều đó. Mỗi người tham gia tính một phần chữ ký, và các phần kết hợp thành một chữ ký thông thường. Một số nhà cung cấp chứng chỉ và nhiều đơn vị lưu ký tiền mã hóa làm việc theo cách này. **Tính toán nhiều bên** mở rộng ý tưởng cho mọi phép tính trên các đầu vào riêng tư.
+### Không bao giờ ghép lại
+
+Vẫn còn một khoảnh khắc yếu: khi ba quản lý ghép các mảnh, toàn bộ khóa nằm ở một chỗ. **Chữ ký ngưỡng** tránh được cả điều đó. Mỗi người trong ba người dùng mảnh của mình tính ra một phần của chữ ký. Các phần được kết hợp thành một chữ ký bình thường. Khóa đầy đủ không bao giờ tồn tại ở bất cứ đâu.
 
 :::check
-Trong hệ 3 trên 5, bao nhiêu người có thể làm mất mảnh của mình mà bí mật vẫn còn?
+Với "3 trong 5", bao nhiêu người có thể làm mất mảnh của mình mà bí mật vẫn chưa mất?
 Phải còn lại ba người.
 $5-3=2$.
 2
 
 :::exercise
-Có người cắt một khóa 256 bit làm hai nửa và đưa mỗi người một nửa. Hãy so cách này với chia sẻ 2 trên 2 đúng nghĩa.
-Một nửa làm lộ bao nhiêu?
-Ai có một nửa chỉ cần $2^{128}$ lần đoán thay vì $2^{256}$, và với khóa 128 bit thì chỉ còn $2^{64}$. Chia sẻ 2 trên 2 đúng nghĩa đưa cho một người $r$ ngẫu nhiên và người kia $k\oplus r$. Mỗi mảnh riêng lẻ không làm lộ gì.
+Một đồng nghiệp có ý đơn giản hơn: cắt đôi khóa 256 bit rồi đưa cho hai người mỗi người một nửa. Vì sao cách đó tệ hơn?
+Giờ một người biết được bao nhiêu?
+Nửa cái khóa. Người đó chỉ còn phải thử $2^{128}$ khả năng thay vì $2^{256}$. Với khóa 128 bit thì chỉ còn $2^{64}$, và chừng đó thì làm được. Cách tốt hơn cho hai người: một người nhận số ngẫu nhiên $r$, người kia nhận khóa $\oplus\,r$. Khi đó mỗi người chỉ có toàn nhiễu.
 
 ## Tính toán trên dữ liệu mã hóa | homomorphic | Computing on encrypted data | Established
 
-Một dịch vụ đám mây có thể cộng tiền lương của các bạn mà không nhìn thấy chúng không? Với mã hóa đồng cấu thì có.
+Năm đồng nghiệp muốn biết mức lương trung bình của họ, nhưng không ai muốn nói ra lương của mình. Một dịch vụ đám mây có thể tính giúp. Nhưng khi đó dịch vụ biết hết các mức lương. Có ai tính toán được với những con số mà không nhìn thấy chúng không?
 
-:::definition Mã hóa đồng cấu
-Một hệ mã trong đó một phép toán trên các bản mã tương ứng với một phép toán trên các bản rõ, chẳng hạn $D\big(E(a)\odot E(b)\big)=a+b$.
+Hãy tưởng tượng chiếc hộp găng tay của thợ kim hoàn: một hộp kính khóa kín có găng tay gắn sẵn bên trong. Người thợ thò tay vào và gia công được miếng vàng. Người thợ không lấy nó ra được. Ta đang tìm một hộp găng tay cho các con số.
 
-### Đồng cấu một phần
+### Bạn đã thấy một cái rồi
 
-RSA sách giáo khoa có tính nhân: $a^eb^e=(ab)^e$. Khi [mã hóa](#rsa-practice), đó là một điểm yếu. **Hệ Paillier** có tính cộng. Với $n=pq$ và một $r$ ngẫu nhiên nguyên tố cùng nhau với $n$,
+Trong bài về [các lỗ hổng của RSA sách giáo khoa](#rsa-practice), Eve nhân hai số đã khóa, và Bob mở tích đó ra. Eve khóa số 2 thành 8, lấy số 4 mà Alice đã khóa thành 31, rồi nhân. Kết quả mở ra là $2\cdot4=8$. Ở đó, nó là một điểm yếu. Ở đây, nó đúng là thứ ta muốn. Chỉ có điều ta cần nó cho phép *cộng*.
 
-$$E(m)=(1+n)^m\,r^n\bmod n^2,\qquad E(a)E(b)=(1+n)^{a+b}(r_ar_b)^n=E(a+b).$$
+### Mẹo của Paillier
+
+Năm 1999, Pascal Paillier tìm ra một phương pháp cho phép cộng. Cốt lõi của nó viết vừa một dòng. Lấy $n=15$ và tính trên đồng hồ $n^2=225$:
+
+$$16^2=256\equiv31=1+2\cdot15$$
+
+$$16^3=4096\equiv46=1+3\cdot15$$
+
+Bạn thấy không? Số 2 được giấu trong 31, số 3 trong 46. Giờ hãy nhân hai con số giấu đó: $31\cdot46=1426$, trên đồng hồ 225 còn dư $76=1+5\cdot15$. Bên trong là $2+3=5$. Có người đã *nhân*, và nhờ vậy đã *cộng*, mà không cần biết số 2 hay số 3.
+
+Dĩ nhiên đến đây thì ai cũng nhìn ra con số bị giấu. Vì vậy mỗi số còn được nhân với một lớp ngụy trang ngẫu nhiên $r^n$, mà chỉ người có các số nguyên tố của $n$ mới gỡ được:
+
+$$E(m)=(1+n)^m\cdot r^n\bmod n^2$$
+
+$$E(a)\cdot E(b)=E(a+b)$$
 
 ```lab
 paillier
 ```
 
-Giải mã dùng $(1+n)^m\equiv1+mn\pmod{n^2}$, vì mọi số hạng tiếp theo của khai triển nhị thức đều chứa $n^2$.
+Người nhân hai số lớn trong thí nghiệm không hề thấy 20 hay 31. Với chuyện lương, điều đó nghĩa là: ai cũng mã hóa lương của mình, dịch vụ nhân cả năm số, và chỉ tổng số được giải mã. Chia cho năm thì ra mức trung bình.
 
-### Đồng cấu hoàn toàn
+### Bất kỳ phép tính nào
 
-Nếu một hệ cho phép cộng **và** nhân bao nhiêu lần cũng được, thì mọi chương trình đều viết được theo cách đó. Craig Gentry tìm ra hệ đầu tiên như vậy năm 2009. Các phiên bản ngày nay dựa trên [lưới có nhiễu](#lwe). Mỗi phép toán làm nhiễu tăng lên, phép nhân tăng nhiều nhất. Một bước gọi là **bootstrapping** giải mã bản mã ngay bên trong lớp mã hóa và nhờ đó làm mới nó.
+Nếu làm được cả phép cộng *lẫn* phép nhân, bạn dựng được mọi chương trình từ đó. Suốt một thời gian dài không ai biết có phương pháp nào cho cả hai không. Năm 2009, Craig Gentry tìm ra phương pháp đầu tiên. Nó gọi là **mã hóa đồng cấu toàn phần**, viết tắt là FHE.
 
-| Hệ | Giỏi về |
-|---|---|
-| BFV, BGV | Số nguyên chính xác, nhiều số cùng lúc |
-| CKKS | Số thực gần đúng, thống kê, học máy |
-| TFHE | Từng bit và số nhỏ, bootstrapping nhanh |
+Các phương pháp ngày nay giấu con số dưới một chút [nhiễu](#lwe). Mỗi phép tính làm nhiễu to lên. Nếu nhiễu quá to thì con số bị mất. Vì vậy thỉnh thoảng phải làm giảm nhiễu, và bước này tốn kém.
 
-Cái giá vẫn cao. Tùy công việc, một phép tính chậm hơn hàng nghìn đến hàng triệu lần so với tính trên dữ liệu rõ, và bản mã thì lớn. Nó được dùng cho các việc hẹp như tra cứu kín và thống kê kín.
+Đó là cái giá: những phép tính như vậy chậm hơn bình thường hàng nghìn đến hàng triệu lần. Không ai chạy trò chơi điện tử theo cách đó. Nhưng nó được dùng cho những câu hỏi nhỏ mà quan trọng: "Mật khẩu này có trong danh sách mật khẩu bị đánh cắp không?" mà không tiết lộ mật khẩu.
 
-:::warning
-Bản mã đồng cấu vốn được thiết kế để có thể biến đổi. Nó không thể an toàn trước [tấn công bản mã chọn trước](#models), nên tính toàn vẹn cần được bảo vệ riêng. Nó cũng không che giấu phép tính nào đang được thực hiện, trừ khi bạn chú ý đến điều đó.
+:::warning Cố ý cho phép thay đổi
+Ai cũng thay đổi được một bản mã như vậy, mục đích của nó là thế. Vì vậy nó không thể bảo vệ khỏi [việc sửa đổi](#aead). Bạn cần thêm thứ khác cho việc đó.
 
 :::check
-Trong hệ Paillier, phép toán nào trên hai bản mã sẽ cộng hai thông điệp?
-Xem công thức.
-Phép nhân modulo $n^2$.
-nhân|phép nhân|nhan|phep nhan|multiplication
+Hai số được mã hóa bằng phương pháp của Paillier. Dịch vụ phải làm gì với hai bản mã để các số bên trong được cộng lại?
+Xem phép tính với 31 và 46.
+Nhân chúng với nhau.
+nhân|nhan|phép nhân|phep nhan|nhân chúng|nhan chung|multiply|multiplication|product
 
 :::exercise
-Bạn có $E(m)$ theo Paillier và muốn có $E(5m)$ mà không giải mã. Làm thế nào?
-Nhân với 5 là cộng lặp lại.
-Nhân bản mã với chính nó năm lần: $E(m)^5=E(5m)$. Nói chung $E(m)^k=E(km)$ với $k$ đã biết. Không thể tính tích của hai số **đã mã hóa** theo cách này.
+Bạn có con số đã mã hóa $E(m)$ và muốn có dạng mã hóa của số gấp năm lần, $E(5m)$. Bạn không giải mã được. Bạn làm thế nào?
+Gấp năm lần là cộng năm lần.
+Nhân bản mã với chính nó sao cho nó xuất hiện năm lần: $E(m)^5=E(m+m+m+m+m)=E(5m)$. Cách này chỉ dùng được vì bạn biết số 5. Với Paillier thì không nhân được hai số *đã mã hóa*. Muốn vậy bạn cần FHE.
 
 ## Chứng minh không tiết lộ | zeroknowledge | Zero-knowledge proofs | Established
 
-Bạn có thể chứng minh mình biết mật khẩu mà không nói ra. Bạn có thể chứng minh mình trên 18 tuổi mà không đưa ngày sinh. Một chứng minh không tiết lộ tri thức thuyết phục người kiểm tra rằng một mệnh đề là đúng và không để lộ gì khác.
+Ở cửa một quán bar, bạn phải chứng minh mình đã trên 18 tuổi. Bạn đưa thẻ căn cước. Giờ người gác cửa cũng biết tên, địa chỉ và ngày sinh của bạn. Người đó chỉ cần một chữ "rồi".
 
-:::definition
-Một giao thức giữa người chứng minh và người kiểm tra là **chứng minh không tiết lộ tri thức** nếu nó **đầy đủ** (người chứng minh trung thực thuyết phục được), **vững chắc** (khẳng định sai chỉ thành công với xác suất không đáng kể) và **không tiết lộ tri thức** (người kiểm tra có thể tự tạo ra toàn bộ cuộc trò chuyện một mình).
+Có thể chứng minh một điều là đúng mà không tiết lộ gì khác không? Nghe như không thể. Một cái hang cho thấy là được.
 
-### Giao thức Schnorr
+### Cái hang
 
-Người chứng minh biết $x$ với $y=g^x$ trong một [nhóm](#groups) cấp nguyên tố $q$.
+Một cái hang có lối đi vòng tròn. Ở giữa vòng có một cánh cửa khóa. Peggy nói mình biết câu thần chú mở được cửa. Victor không tin. Peggy thì không muốn nói câu đó ra.
 
 ```mermaid
-sequenceDiagram
-  participant P as Người chứng minh, biết x
-  participant V as Người kiểm tra, biết y
-  P->>V: t = g^r với r ngẫu nhiên
-  V->>P: thử thách ngẫu nhiên c
-  P->>V: s = r + c·x mod q
-  Note over V: chấp nhận nếu g^s = t·y^c
+flowchart TD
+  E["Lối vào, nơi Victor đứng chờ"] --> L["Lối bên trái"]
+  E --> R["Lối bên phải"]
+  L --> D["Cửa khóa"]
+  R --> D
 ```
 
-Nó hoạt động vì $g^s=g^{r+cx}=t\,y^c$.
+1. Peggy đi vào và chọn trái hoặc phải. Victor chờ bên ngoài và không thấy Peggy chọn bên nào.
+2. Victor đến chỗ rẽ và gọi: "Hãy ra bằng lối bên trái!" hoặc "bên phải!", tùy thích.
+3. Peggy đi ra ở phía Victor muốn.
 
-**Vì sao nó vững chắc.** Giả sử người chứng minh trả lời được hai thử thách $c\ne c'$ cho cùng một $t$. Khi đó $s-s'=(c-c')x$, nên $x=(s-s')(c-c')^{-1}$. Ai trả lời được nhiều hơn một thử thách thì biết $x$.
+Nếu biết câu thần chú, lần nào Peggy cũng làm được. Nếu cần thì đi xuyên qua cửa. Nếu không biết, Peggy phải may mắn đang ở đúng phía. Điều đó xảy ra trong một nửa số lần. Sau 20 lượt, kẻ gian dối chỉ còn cơ hội $1/2^{20}$, chưa đến một phần triệu. Victor bị thuyết phục.
 
-**Vì sao không có gì rò rỉ.** Ai cũng có thể chọn $s$ và $c$ trước rồi tính $t=g^sy^{-c}$. Cách này cho một cuộc trò chuyện trông giống hệt cuộc thật. Thứ bạn tự làm ra được thì không dạy bạn điều gì.
+Victor biết được gì về câu thần chú? Không gì cả. Victor thậm chí có thể dàn dựng cả cảnh đó thành phim với một người bạn chẳng biết gì: chỉ cần hẹn trước các phía. Một thứ mà bạn tự làm ra được thì không dạy bạn điều gì.
+
+:::definition Chứng minh không tiết lộ
+Một cuộc trò chuyện thuyết phục được bên kia rằng một khẳng định là đúng, mà kẻ nói dối chỉ qua được với xác suất cực nhỏ, và bên kia không biết thêm gì ngoài việc khẳng định đó đúng.
+
+### Cũng việc đó với con số
+
+Peggy biết khóa riêng $x$, và ai cũng biết khóa công khai $y=g^x$ trên một đồng hồ. Peggy muốn cho thấy mình biết $x$. Đây là phương pháp của Claus Schnorr.
+
+Hãy lấy đồng hồ 23 và $g=2$. Ở đó các lũy thừa của 2 lặp lại sau 11 bước, nên số mũ được tính trên đồng hồ 11. Bí mật của Peggy là $x=7$, nên $y=2^7\bmod23=13$.
+
+1. Peggy chọn một số ngẫu nhiên, $r=5$, và gửi $t=2^5\bmod23=9$.
+2. Victor chọn một thử thách: $c=3$.
+3. Peggy gửi $s=r+c\cdot x=5+21=26$, tức là 4 trên đồng hồ 11.
+4. Victor kiểm tra xem $g^s=t\cdot y^c$ không. Vế trái $2^4=16$. Vế phải $9\cdot13^3\bmod23=16$. Đúng rồi.
+
+$$g^s=g^{r+cx}=g^r\cdot(g^x)^c=t\cdot y^c$$
+
+Victor thấy $s=4$. Nhưng số ngẫu nhiên $r$ đã trộn vào đó, và Victor không biết $r$. Vì vậy $x$ vẫn được giấu kín.
 
 ```python
 import secrets
-p, q, g = 2039, 1019, 4  # p = 2q + 1, g has order q
+p, q, g = 2039, 1019, 4  # the powers of 4 repeat after q steps
 x = 777
 y = pow(g, x, p)
 r, c = secrets.randbelow(q), secrets.randbelow(q)
-t, s = pow(g, r, p), 0
+t = pow(g, r, p)
 s = (r + c * x) % q
 print(pow(g, s, p) == t * pow(y, c, p) % p)  # True
 ```
 
-### Từ trò chuyện đến chữ ký
+### Vì sao kẻ nói dối thất bại
 
-Thay thử thách của người kiểm tra bằng một giá trị băm, $c=H(t\,\|\,\text{thông điệp})$. Khi đó không cần trò chuyện nữa, và kết quả là một **chữ ký**. Bước này gọi là **phép biến đổi Fiat–Shamir**. Ed25519 và [ML-DSA](#mldsa) được xây theo cách này. Hãy để ý rằng dùng lại $r$ sẽ làm lộ $x$, cùng một sai lầm như trong [ECDSA](#signatures).
+Giả sử Peggy trả lời được hai thử thách khác nhau, $c$ và $c'$, cho cùng một $t$. Khi đó $s-s'=(c-c')\cdot x$, và ai cũng tính được $x$ từ đó. Vậy ai trả lời được nhiều hơn một thử thách thì biết $x$. Kẻ nói dối chỉ chuẩn bị trước được nhiều nhất một thử thách.
 
-### Các ứng dụng hiện đại
+### Và bỗng nhiên nó thành chữ ký
 
-**SNARK** và **STARK** chứng minh rằng cả một chương trình đã chạy đúng, với một chứng minh ngắn và kiểm tra nhanh. Chúng được dùng trong blockchain và định danh số. STARK chỉ dựa vào hàm băm và được coi là an toàn trước máy tính lượng tử. SNARK dựa trên phép ghép cặp thì không.
+Việc duy nhất của Victor là chọn một con số không đoán trước được. Một [hàm băm](#hashes) cũng làm được việc đó. Hãy để Peggy tự tính thử thách: $c=H(t\,\|\,\text{thông điệp})$. Peggy không tác động được đến kết quả. Giờ không cần ai trả lời nữa, và Peggy viết được mọi thứ ra giấy. Đây là một **chữ ký số**. Ed25519 và [ML-DSA](#mldsa) mới được xây theo cách này. Mẹo này gọi là **phép biến đổi Fiat–Shamir**.
+
+### Nó dùng để làm gì
+
+Các phiên bản hiện đại chứng minh được rằng cả một chương trình đã chạy đúng, và việc kiểm tra chỉ mất vài mili giây. Bạn sẽ gặp các tên **SNARK** và **STARK**. Chúng được dùng trong tiền kỹ thuật số và trong thẻ căn cước số: "trên 18 tuổi: đúng", và không gì hơn.
 
 :::check
-Một người chứng minh gian lận chỉ trả lời được một trong $2^{k}$ thử thách. $k$ nhỏ nhất là bao nhiêu để cơ hội của họ dưới một phần triệu?
-So các lũy thừa của 2 với $10^6$.
-$2^{20}=1048576$, nên $k=20$.
-20
+Trong cái hang, kẻ gian dối qua được mỗi lượt với xác suất $\frac12$. Ít nhất bao nhiêu lượt thì cơ hội của kẻ đó dưới một phần nghìn?
+So $2,4,8,16,\dots$ với 1000.
+$2^{10}=1024$, nên cần 10 lượt.
+10
 
 :::exercise
-Một người kiểm tra luôn gửi cùng một thử thách $c=7$. Kẻ gian lận làm được gì?
-Xem lại lập luận về tính không tiết lộ tri thức.
-Họ chọn $s$ ngẫu nhiên và tính $t=g^sy^{-7}$ trước khi bắt đầu. Phép kiểm tra thành công dù họ không biết $x$. Thử thách phải không đoán trước được.
+Victor lười nên lúc nào cũng gửi thử thách $c=3$. Kẻ nói dối không biết $x$ thuyết phục Victor bằng cách nào?
+Kẻ nói dối biết trước cái gì sắp đến. Hãy làm ngược từ cuối.
+Trước hết kẻ đó chọn $s$ ngẫu nhiên rồi tính $t$ cho khớp: $t=g^s\cdot y^{-3}$. Kẻ đó gửi $t$ này, nhận số 3 như dự kiến, rồi trả lời bằng $s$. Phép kiểm tra đúng. Trong cái hang, điều đó tương đương với việc Victor luôn gọi "bên trái". Vậy thử thách phải không đoán trước được.
 
 ## Mã hóa chuyên dụng | specialised | Special-purpose encryption | Established
 
-Bài này hoàn tất [tấm bản đồ](#families). Bạn hiếm khi tự xây những hệ này, nhưng có thể gặp tên của chúng trong sản phẩm và tiêu chuẩn.
+Đa số công việc được giải quyết bằng [AES-GCM và trao đổi khóa](#hybrid). Một số việc có điểm oái oăm riêng, và có những phương pháp riêng cho chúng. Bạn không cần biết chế tạo chúng. Nhưng nếu một sản phẩm hứa hẹn "mã hóa giữ nguyên định dạng", bạn nên biết điều đó nghĩa là gì và phải hỏi gì.
 
-### Mã hóa ổ đĩa
+### Không còn chỗ trên ổ đĩa
 
-Một sector đĩa có 4.096 byte và sau khi mã hóa vẫn phải có 4.096 byte, nên không có chỗ cho nonce hay thẻ. **AES-XTS** làm mỗi khối phụ thuộc vào vị trí của nó. Kẻ tấn công có ổ đĩa không biết được gì ngoài việc sector nào đã thay đổi. Họ có thể thay sector bằng rác hoặc bằng phiên bản cũ mà không bị phát hiện.
+Máy tính xách tay của bạn mã hóa ổ đĩa. Ổ đĩa lưu dữ liệu theo từng cung, chẳng hạn 4.096 byte. Sau khi mã hóa, cung đó vẫn phải có đúng 4.096 byte. Không có chỗ cho [thẻ hay nonce](#aead).
 
-### Mã hóa giữ định dạng
+Vì vậy phương pháp **AES-XTS** dùng *vị trí* thay thế: cùng dữ liệu nhưng ở cung 5 trông khác với ở cung 6. Cách này bảo vệ tốt khi máy bị đánh cắp. Nhưng không có thẻ thì thay đổi không bị phát hiện. Nếu có người đặt lại một cung cũ, máy tính không nhận ra.
 
-Một trường trong cơ sở dữ liệu cũ chỉ nhận 16 chữ số. **FF1** mã hóa một số 16 chữ số thành một số 16 chữ số khác bằng [mạng Feistel](#blockciphers) trên các chữ số thập phân. Nếu miền giá trị nhỏ, có thể dò hết. Vì vậy NIST yêu cầu ít nhất một triệu giá trị có thể có. Hệ họ hàng FF3 đã bị rút lại sau các cuộc tấn công.
+### Một ô có 16 chữ số
 
-### Mã hóa tất định và tìm kiếm được
+Một hệ thống ngân hàng cũ có ô cho số thẻ: đúng 16 chữ số. Các byte đã mã hóa không vừa vào đó. **Mã hóa giữ nguyên định dạng** biến 16 chữ số thành 16 chữ số *khác*. Nó hoạt động như [mẹo của Feistel](#blockciphers), chỉ là với chữ số thập phân.
 
-Nếu cơ sở dữ liệu phải tìm các giá trị bằng nhau, nó có thể mã hóa tất định. Khi đó đầu vào giống nhau cho đầu ra giống nhau, và [tần suất](#frequency) bị rò rỉ như ở Baghdad 1.100 năm trước. Chỉ dùng nó cho các cột có giá trị hầu như đều khác nhau.
+Hãy cẩn thận với những ô nhỏ: mã PIN 4 chữ số chỉ có 10.000 khả năng, và Eve cứ thế thử hết. Tiêu chuẩn đòi hỏi ít nhất một triệu.
 
-### Tên và chính sách làm khóa
+### Tìm kiếm mà không đọc
 
-| Loại | Khóa công khai là | Điểm yếu |
-|---|---|---|
-| **Dựa trên danh tính** (IBE) | Một địa chỉ email | Một trung tâm tính được mọi khóa riêng |
-| **Dựa trên thuộc tính** (ABE) | Một chính sách như “bác sĩ VÀ tim mạch” | Như trên, và khó rút lại quyền |
-| **Mã hóa phát sóng** | Danh sách người nhận được phép | Truyền hình trả tiền, Blu-ray |
-| **Mã hóa lại qua ủy nhiệm** | Đổi được từ Alice sang Bob mà không giải mã | Phải tin bên ủy nhiệm |
+Một cơ sở dữ liệu phải tìm mọi khách hàng ở Sydney, dù tên thành phố đã được mã hóa. Điều này làm được nếu cùng đầu vào luôn cho cùng đầu ra. Nhưng khi đó Eve đếm được. Giá trị mã hóa xuất hiện nhiều nhất có lẽ là thành phố lớn nhất. Đó là [cách tấn công bảng chữ cái xáo trộn](#frequency), sau 1.100 năm.
 
-### Ứng dụng nhắn tin
+### Địa chỉ thư làm khóa công khai
 
-Signal, WhatsApp và các ứng dụng khác dùng **mã hóa đầu cuối**: chỉ các thiết bị có khóa. **Double ratchet** tạo khóa mới cho mỗi tin nhắn bằng
+Sẽ ra sao nếu bạn chẳng cần tra khóa công khai của Bob, vì nó đơn giản là `bob@example.com`? Có thứ như vậy, gọi là **mã hóa dựa trên danh tính**. Cái giá: một văn phòng trung tâm tạo ra mọi khóa riêng, nên đọc được tất cả. Nó hợp với một công ty, không hợp với cả thế giới.
 
-$$(K_{i+1},\,M_i)=\mathrm{KDF}(K_i)$$
+### Ứng dụng nhắn tin: mỗi tin một khóa mới
 
-và liên tục trộn vào một giá trị Diffie–Hellman mới. Tin nhắn cũ vẫn bí mật sau khi khóa bị trộm (bí mật chuyển tiếp), và tin nhắn tương lai lại trở nên bí mật (an toàn sau xâm phạm). Cho nhóm chat có tiêu chuẩn **MLS**. Signal đã thêm các phương pháp hậu lượng tử vào năm 2023 và 2025.
+Signal và WhatsApp mã hóa **đầu cuối**: chỉ các điện thoại có khóa, công ty thì không. Ngoài ra, khóa thay đổi theo từng tin nhắn. Khóa kế tiếp $K_{i+1}$ và khóa cho tin nhắn $M_i$ được tính từ khóa hiện tại bằng một hàm một chiều:
+
+$$K_i\ \longrightarrow\ K_{i+1},\ M_i$$
+
+Sau đó khóa cũ bị xóa. Nếu ai đó đánh cắp điện thoại của bạn, kẻ đó không tính ngược lại để đọc những tin đã xóa được. Thêm nữa, một lần [trao đổi khóa](#keyexchange) mới cứ liên tục được trộn vào, nên sau một thời gian kẻ trộm bị đẩy ra ngoài. Đây gọi là **bánh cóc kép** (double ratchet), vì giống như bánh cóc, nó chỉ quay theo một chiều.
 
 ### Phân phối khóa lượng tử
 
-**QKD** gửi từng hạt ánh sáng. Việc nghe lén làm nhiễu chúng và bị phát hiện. Nó cần cáp quang đặc biệt hoặc vệ tinh, có tầm hoạt động hạn chế và vẫn đòi hỏi một kênh đã được xác thực, nên không thay thế được chữ ký. Một số cơ quan an ninh, trong đó có NSA và NCSC của Anh, khuyên dùng [mật mã hậu lượng tử](#lattices) thay cho nó. Đừng nhầm hai thứ: QKD là phần cứng, mật mã hậu lượng tử là phần mềm cho máy tính thông thường.
+**QKD** gửi từng hạt ánh sáng đơn lẻ qua cáp quang. Ai nghe lén thì làm chúng thay đổi, và điều đó bị phát hiện. Nghe thật hoàn hảo. Nhưng nó cần thiết bị và đường truyền đặc biệt, chỉ hoạt động trong khoảng cách giới hạn, và không trả lời được câu hỏi "ai đang ở đầu bên kia?" Vì vậy các cơ quan an ninh ở Mỹ và Anh khuyên dùng [mật mã hậu lượng tử](#lattices) thay thế. Đó là phần mềm bình thường cho máy tính bình thường.
 
-### Giấu tin
+### Giấu đi thay vì mã hóa
 
-Kỹ thuật giấu tin (steganography) che giấu chính sự tồn tại của thông điệp, chẳng hạn trong các bit thấp nhất của một bức ảnh. Nó không phải là mã hóa. Nếu dùng nó, hãy mã hóa trước.
+**Kỹ thuật giấu tin** che giấu *việc có* một thông điệp, chẳng hạn trong những bit cuối của các điểm ảnh trên một tấm ảnh du lịch. Đó không phải là mã hóa. Ai biết phải nhìn vào đâu thì đọc được hết. Nếu làm vậy, hãy mã hóa trước rồi mới giấu.
 
 :::check
-Loại mật mã nào cần phần cứng quang học đặc biệt: QKD hay PQC?
+Trong hai thứ này, cái nào cần thiết bị quang học đặc biệt: QKD hay mật mã hậu lượng tử?
 Một trong hai chỉ là phần mềm.
 QKD.
 QKD
 
 :::exercise
-Một nhà cung cấp bán giải pháp “mã hóa cột có tìm kiếm” cho cột “nhóm máu”. Vì sao dùng mã hóa tất định ở đây là ý tưởng tồi?
-Có bao nhiêu giá trị, và mỗi giá trị xuất hiện thường xuyên ra sao?
-Chỉ có 8 nhóm máu với tần suất đã được biết rõ. Ai thấy cột đã mã hóa chỉ việc đếm các giá trị rồi ghép chúng lại. Việc mã hóa làm lộ gần như mọi thứ.
+Một nhà cung cấp quảng cáo: "Cột mã hóa có chức năng tìm kiếm!" Bệnh viện muốn dùng nó cho nhóm máu. Bạn nói gì?
+Có bao nhiêu nhóm máu, và mỗi nhóm phổ biến đến đâu?
+Chỉ có 8 nhóm, và ai cũng tra được mỗi nhóm phổ biến đến mức nào. Nếu cùng đầu vào luôn cho cùng đầu ra, người ta chỉ cần đếm các giá trị đã mã hóa rồi ghép lại. Việc mã hóa hầu như không che giấu được gì. Kiểu tìm kiếm này chỉ hợp với những cột mà gần như mọi giá trị đều khác nhau.

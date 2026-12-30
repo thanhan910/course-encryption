@@ -1,27 +1,46 @@
-# 11. The wider family | Splitting secrets, computing on hidden data, proving without revealing, and special-purpose encryption
+# 11. The wider family | Splitting secrets, calculating with hidden numbers, proving without telling, and special-purpose encryption
 
 ## Secret sharing and threshold keys | sharing | Chia sẻ bí mật và khóa ngưỡng | Proved here
 
-A company does not want one person to hold the master key, nor to lose it when that person leaves. Secret sharing gives out pieces so that any 3 of 5 people can restore the key and any 2 learn nothing.
+Bob's company has one main key. If only Bob has it and he has an accident, everything is lost. If all five managers have a copy, any one of them can misuse it. What he would like: **any three of the five together** can open the safe, but two cannot.
 
-### Lines and points
+It sounds like a legal contract. It can be done with a ruler.
 
-Two points determine a line. One point does not.
+### Two points make a line
+
+Let us start with the smaller case: two people, and both are needed.
+
+The secret is 13. Draw a point at height 13 on the left edge, where $x=0$. Now draw *any* straight line through it, for example one that rises by 2 with every step:
+
+- At $x=1$ it is at 15. Alice gets this point.
+- At $x=2$ it is at 17. Bob gets this one.
+
+If both put their points together, they lay a ruler against them and read off the left edge: 13.
+
+And what does Alice know on her own? One point. Through one point you can draw a line in every direction. It could start at 13, but just as well at 6 or at 100. She knows *nothing* about the secret.
 
 ```lab
 shamir
 ```
 
-:::definition Shamir's scheme
-Choose a prime $p$ larger than the secret $s$. For a threshold $t$, choose random $a_1,\dots,a_{t-1}$ and set $f(x)=s+a_1x+\dots+a_{t-1}x^{t-1}\pmod p$. Person $i$ receives $(i,f(i))$.
+Move "Attacker's guess". The dashed line goes through share 1 whatever you choose. Every guess fits.
+
+### Three out of five
+
+For three people, we need a curve that is fixed only by three points. That is a parabola, $y=s+a_1x+a_2x^2$. The secret $s$ is again at the left edge. The numbers $a_1$ and $a_2$ are random. Each of the five managers gets one point on it. Three points fix the parabola, two do not.
+
+:::definition Shamir's secret sharing
+To need $t$ people, choose a random polynomial $f$ of degree $t-1$ with $f(0)=s$. Person number $i$ gets $f(i)$. All calculations are done [on a clock](#fields) with a large prime.
+
+The clock is there so that nobody can guess anything from the size of the numbers. Adi Shamir, the S in RSA, published this in 1979.
 
 :::theorem
-Any $t$ shares determine $s$. Any $t-1$ shares are consistent with every possible secret, each in exactly one way.
+Any $t$ shares give the secret. With $t-1$ shares, every secret is still equally possible.
 
 :::proof
-Two different polynomials of degree below $t$ over a field agree in at most $t-1$ points, since their difference has at most $t-1$ roots. So $t$ points fix $f$ and with it $s=f(0)$. Given only $t-1$ shares and any candidate $s'$, the $t$ points consisting of $(0,s')$ and the shares fix exactly one polynomial. Since the coefficients were chosen uniformly, all candidates are equally likely.
+Two different polynomials of degree less than $t$ meet in at most $t-1$ points. So $t$ points leave only one polynomial. If only $t-1$ shares are known, take any candidate for the secret as an additional point at $x=0$. Together that is $t$ points, and exactly one polynomial goes through them. So there is exactly one curve for every candidate, and all were equally likely to be drawn.
 
-The secrecy is perfect, as with the [one-time pad](#onetimepad). No computing power helps.
+That is perfect secrecy, as with the [one-time pad](#onetimepad). No computer, however fast, can help.
 
 ```python
 import secrets
@@ -42,175 +61,207 @@ def join(shares):
     return total
 
 shares = split(20261227, 3, 5)
-print(join(shares[:3]), join([shares[0], shares[2], shares[4]]))  # 20261227 20261227
+print(join(shares[:3]))  # 20261227
+print(join([shares[0], shares[2], shares[4]]))  # 20261227
 print(join(shares[:2]) == 20261227)  # False
 ```
 
-### Without ever joining the key
+`join` finds the curve through the points and reads off its value at 0.
 
-When the shares are joined, the full key exists in one place for a moment. **Threshold cryptography** avoids even that. The participants each compute a partial signature, and the parts combine into an ordinary signature. Some certificate authorities and many cryptocurrency custodians work this way. **Multi-party computation** extends the idea to arbitrary calculations on private inputs.
+### Never put it together at all
+
+One weak moment remains: when three managers join their shares, the whole key is in one place. **Threshold signatures** avoid that, too. Each of the three calculates part of a signature with their share. The parts are combined into one ordinary signature. The complete key never exists anywhere.
 
 :::check
-In a 3-of-5 scheme, how many people can lose their share before the secret is lost?
-Three must remain.
+With "3 out of 5", how many people may lose their share without the secret being lost?
+Three must be left.
 $5-3=2$.
 2
 
 :::exercise
-Someone cuts a 256-bit key into two halves and gives one to each of two people. Compare this with a real 2-of-2 sharing.
-How much does one half reveal?
-Whoever has one half needs only $2^{128}$ guesses instead of $2^{256}$, and with a 128-bit key it would be $2^{64}$. A real 2-of-2 sharing gives one person a random $r$ and the other $k\oplus r$. Each alone reveals nothing.
+A colleague has a simpler idea: cut a 256-bit key in the middle and give each of two people one half. Why is that worse?
+How much does one person know now?
+Half the key. They only have to try $2^{128}$ possibilities instead of $2^{256}$. With a 128-bit key it would be just $2^{64}$, and that is feasible. Better for two people: one gets a random number $r$, the other gets key $\oplus\,r$. Then each has nothing but noise.
 
 ## Computing on encrypted data | homomorphic | Tính toán trên dữ liệu mã hóa | Established
 
-Can a cloud service add up your salaries without seeing them? With homomorphic encryption it can.
+Five colleagues want to know their average salary, but nobody wants to tell theirs. A cloud service could calculate it. But then the service would know all the salaries. Can someone calculate with numbers without seeing them?
 
-:::definition Homomorphic encryption
-A scheme in which an operation on ciphertexts corresponds to an operation on the plaintexts, for example $D\big(E(a)\odot E(b)\big)=a+b$.
+Imagine a jeweller's glove box: a locked glass box with gloves built into it. A worker can put their hands in and work on the gold. They cannot take it out. We are looking for a glove box for numbers.
 
-### Partially homomorphic
+### You have already seen one
 
-Textbook RSA is multiplicative: $a^eb^e=(ab)^e$. In [encryption](#rsa-practice) that was a weakness. **Paillier's scheme** is additive. With $n=pq$ and a random $r$ coprime to $n$,
+In the lesson on [holes in textbook RSA](#rsa-practice), Eve multiplied two locked numbers, and Bob opened the product. She locked 2 as 8, took Alice's locked 4, which was 31, and multiplied. The result opened to $2\cdot4=8$. There it was a weakness. Here it is exactly what we want. We only need it for *adding*.
 
-$$E(m)=(1+n)^m\,r^n\bmod n^2,\qquad E(a)E(b)=(1+n)^{a+b}(r_ar_b)^n=E(a+b).$$
+### Paillier's trick
+
+In 1999, Pascal Paillier found a method for adding. Its core fits on one line. Take $n=15$ and calculate on the clock $n^2=225$:
+
+$$16^2=256\equiv31=1+2\cdot15$$
+
+$$16^3=4096\equiv46=1+3\cdot15$$
+
+Do you see it? The number 2 is hidden in 31, the 3 in 46. Now multiply the two hidden numbers: $31\cdot46=1426$, which leaves $76=1+5\cdot15$ on the clock 225. Inside is $2+3=5$. Somebody *multiplied* and thereby *added*, without knowing the 2 or the 3.
+
+So far, of course, everyone can see the hidden number. So each is also multiplied by a random disguise $r^n$, which only the owner of the primes of $n$ can remove:
+
+$$E(m)=(1+n)^m\cdot r^n\bmod n^2$$
+
+$$E(a)\cdot E(b)=E(a+b)$$
 
 ```lab
 paillier
 ```
 
-Decryption uses $(1+n)^m\equiv1+mn\pmod{n^2}$, because all further terms of the binomial expansion contain $n^2$.
+Whoever multiplied the two large numbers in the lab has seen neither 20 nor 31. For the salaries, this means: everyone encrypts theirs, the service multiplies all five, and only the sum is decrypted. Divided by five, that is the average.
 
-### Fully homomorphic
+### Any calculation at all
 
-If a scheme allows addition **and** multiplication any number of times, any program can be written that way. Craig Gentry found the first such scheme in 2009. Today's versions build on [noisy lattices](#lwe). Every operation increases the noise, multiplication most of all. A step called **bootstrapping** decrypts the ciphertext inside the encryption and thereby refreshes it.
+If you can add *and* multiply, you can build any program from that. For a long time, nobody knew whether there was a method for both. In 2009, Craig Gentry found the first. It is called **fully homomorphic encryption**, FHE for short.
 
-| Scheme | Good at |
-|---|---|
-| BFV, BGV | Exact integers, many at once |
-| CKKS | Approximate real numbers, statistics, machine learning |
-| TFHE | Single bits and small numbers, fast bootstrapping |
+Today's methods hide the number under a little [noise](#lwe). Every calculation makes the noise louder. If it gets too loud, the number is lost. So the noise has to be reduced from time to time, and this step is expensive.
 
-The cost is still high. Depending on the task, a calculation is thousands to millions of times slower than in the clear, and ciphertexts are large. It is used for narrow tasks such as private lookups and private statistics.
+That is the catch: such calculations are thousands to millions of times slower than normal ones. Nobody runs a computer game that way. But for small, important questions it is used: "Is this password in the list of stolen passwords?" without revealing the password.
 
-:::warning
-A homomorphic ciphertext can be changed by design. It cannot be secure against [chosen-ciphertext attacks](#models), so integrity needs separate protection. It also does not hide which calculation is performed, unless you take care.
+:::warning Changeable on purpose
+Anyone can change such a ciphertext, that is the whole point. So it cannot protect against [manipulation](#aead). You need something in addition for that.
 
 :::check
-In Paillier's scheme, which operation on two ciphertexts adds the messages?
-See the formula.
-Multiplication modulo $n^2$.
-multiplication|multiply|product|multiplying
+Two numbers are encrypted with Paillier's method. What does the service have to do with the two ciphertexts so that the numbers inside are added?
+Look at the calculation with 31 and 46.
+Multiply them.
+multiply|multiplication|multiplying|product|multiply them
 
 :::exercise
-You have $E(m)$ under Paillier and want $E(5m)$ without decrypting. How?
-Multiplication by 5 is repeated addition.
-Multiply the ciphertext with itself five times: $E(m)^5=E(5m)$. In general $E(m)^k=E(km)$ for a known $k$. The product of two **encrypted** numbers is not possible this way.
+You have the encrypted number $E(m)$ and want the encrypted fivefold of it, $E(5m)$. You cannot decrypt. How do you do it?
+Five times is adding five times.
+Multiply the ciphertext by itself so that it appears five times: $E(m)^5=E(m+m+m+m+m)=E(5m)$. This only works because you know the 5. Multiplying two *encrypted* numbers is not possible with Paillier. For that you need FHE.
 
 ## Zero-knowledge proofs | zeroknowledge | Chứng minh không tiết lộ | Established
 
-You can prove that you know a password without saying it. You can prove that you are over 18 without showing your date of birth. A zero-knowledge proof convinces the verifier that a statement is true and reveals nothing else.
+At the entrance to a bar, you have to prove that you are over 18. You show your identity card. Now the doorman also knows your name, your address and your birthday. He only needed a "yes".
 
-:::definition
-A protocol between a prover and a verifier is a **zero-knowledge proof** if it is **complete** (honest provers convince), **sound** (a false claim succeeds only with negligible probability) and **zero-knowledge** (the verifier could have produced the whole conversation alone).
+Can you prove that something is true without revealing anything else? It sounds impossible. A cave shows that it works.
 
-### Schnorr's protocol
+### The cave
 
-The prover knows $x$ with $y=g^x$ in a [group](#groups) of prime order $q$.
+A cave has a circular passage. In the middle of the circle, there is a locked door. Peggy claims to know the magic word that opens it. Victor does not believe her. She does not want to tell him the word.
 
 ```mermaid
-sequenceDiagram
-  participant P as Prover, knows x
-  participant V as Verifier, knows y
-  P->>V: t = g^r for a random r
-  V->>P: random challenge c
-  P->>V: s = r + c·x mod q
-  Note over V: accept if g^s = t·y^c
+flowchart TD
+  E["Entrance, where Victor waits"] --> L["Left passage"]
+  E --> R["Right passage"]
+  L --> D["Locked door"]
+  R --> D
 ```
 
-It works because $g^s=g^{r+cx}=t\,y^c$.
+1. Peggy goes in and picks left or right. Victor waits outside and does not see which.
+2. Victor comes to the fork and calls: "Come out on the left!" or "on the right!", as he likes.
+3. Peggy comes out where he wants.
 
-**Why it is sound.** Suppose a prover could answer two challenges $c\ne c'$ for the same $t$. Then $s-s'=(c-c')x$, so $x=(s-s')(c-c')^{-1}$. Whoever can answer more than one challenge knows $x$.
+If she knows the word, she always manages. If necessary, she walks through the door. If she does not know it, she must be on the right side by luck. That works in half of all cases. After 20 rounds, a cheat has a chance of $1/2^{20}$, less than one in a million. Victor is convinced.
 
-**Why nothing leaks.** Anyone can choose $s$ and $c$ first and compute $t=g^sy^{-c}$. This gives a conversation that looks exactly like a real one. Something you can make yourself teaches you nothing.
+What has he learned about the word? Nothing. He could even have staged a film of the whole thing with a friend who has no idea: agree on the sides beforehand. Something that you can produce yourself teaches you nothing.
+
+:::definition Zero-knowledge proof
+A conversation that convinces the other side that a claim is true, that a liar survives only with tiny probability, and from which the other side learns nothing but that the claim is true.
+
+### The same with numbers
+
+Peggy knows a private key $x$, and everyone knows the public key $y=g^x$ on a clock. She wants to show that she knows $x$. This is the method of Claus Schnorr.
+
+Let us take the clock 23 and $g=2$. The powers of 2 repeat there after 11 steps, so exponents are calculated on the clock 11. Peggy's secret is $x=7$, so $y=2^7\bmod23=13$.
+
+1. Peggy picks a random number, $r=5$, and sends $t=2^5\bmod23=9$.
+2. Victor picks a challenge: $c=3$.
+3. Peggy sends $s=r+c\cdot x=5+21=26$, which is 4 on the clock 11.
+4. Victor checks whether $g^s=t\cdot y^c$. On the left, $2^4=16$. On the right, $9\cdot13^3\bmod23=16$. It is right.
+
+$$g^s=g^{r+cx}=g^r\cdot(g^x)^c=t\cdot y^c$$
+
+Victor sees $s=4$. But the random $r$ is mixed into it, and he does not know $r$. So $x$ stays hidden.
 
 ```python
 import secrets
-p, q, g = 2039, 1019, 4  # p = 2q + 1, g has order q
+p, q, g = 2039, 1019, 4  # the powers of 4 repeat after q steps
 x = 777
 y = pow(g, x, p)
 r, c = secrets.randbelow(q), secrets.randbelow(q)
-t, s = pow(g, r, p), 0
+t = pow(g, r, p)
 s = (r + c * x) % q
 print(pow(g, s, p) == t * pow(y, c, p) % p)  # True
 ```
 
-### From conversation to signature
+### Why a liar fails
 
-Replace the verifier's challenge with a hash, $c=H(t\,\|\,\text{message})$. Then no conversation is needed, and the result is a **signature**. This step is called the **Fiat–Shamir transform**. Ed25519 and [ML-DSA](#mldsa) are built this way. Notice that reusing $r$ reveals $x$, the same mistake as in [ECDSA](#signatures).
+Suppose Peggy could answer two different challenges, $c$ and $c'$, for the same $t$. Then $s-s'=(c-c')\cdot x$, and anybody could work out $x$ from it. So whoever can answer more than one challenge knows $x$. A liar can prepare for one at most.
 
-### Modern uses
+### And suddenly it is a signature
 
-**SNARKs** and **STARKs** prove that a whole program ran correctly, with a proof that is short and quick to check. They are used in blockchains and in digital identity. STARKs rely only on hashes and are considered safe against quantum computers. SNARKs based on pairings are not.
+Victor's only job is to choose an unpredictable number. A [hash function](#hashes) can do that, too. Let Peggy calculate the challenge herself: $c=H(t\,\|\,\text{message})$. She cannot influence the result. Now nobody has to answer, and she can write everything down. This is a **digital signature**. Ed25519 and the new [ML-DSA](#mldsa) are built this way. The trick is called the **Fiat–Shamir transform**.
+
+### What it is used for
+
+Modern versions can prove that a whole program was executed correctly, and the check takes only milliseconds. You will meet the names **SNARK** and **STARK**. They are used in digital currencies and in digital identity cards: "over 18: yes", and nothing more.
 
 :::check
-A cheating prover can answer only one of $2^{k}$ challenges. What is the smallest $k$ that keeps their chance below one in a million?
-Compare powers of 2 with $10^6$.
-$2^{20}=1048576$, so $k=20$.
-20
+In the cave, a cheat survives a round with probability $\frac12$. What is the smallest number of rounds after which their chance is less than one in a thousand?
+Compare $2,4,8,16,\dots$ with 1000.
+$2^{10}=1024$, so 10 rounds.
+10
 
 :::exercise
-A verifier always sends the same challenge $c=7$. What can a cheater do?
-Look at the argument for zero-knowledge.
-They choose $s$ at random and compute $t=g^sy^{-7}$ before the start. The check succeeds although they do not know $x$. The challenge must be unpredictable.
+Victor is lazy and always sends the challenge $c=3$. How can a liar convince him, without knowing $x$?
+The liar knows in advance what is coming. Work backwards.
+They first choose $s$ at random and then calculate $t$ so that it fits: $t=g^s\cdot y^{-3}$. They send this $t$, receive the 3 as expected, and answer with $s$. The check is right. In the cave, that would be: Victor always calls "left". So the challenge must be unpredictable.
 
 ## Special-purpose encryption | specialised | Mã hóa chuyên dụng | Established
 
-This lecture completes the [map](#families). You will rarely build these schemes, but you may come across their names in products and standards.
+Most tasks are solved by [AES-GCM and key exchange](#hybrid). Some have a special catch, and there are special methods for them. You do not have to be able to build them. But if a product promises "format-preserving encryption", you should know what that means and what to ask.
 
-### Disk encryption
+### No room on the disk
 
-A disk sector has 4,096 bytes and must still have 4,096 bytes afterwards, so there is no room for a nonce or a tag. **AES-XTS** makes each block depend on its position. An attacker who has the disk learns nothing but which sectors changed. They can replace sectors with garbage or with older versions unnoticed.
+Your laptop encrypts its disk. A disk stores data in sectors of, for example, 4,096 bytes. After encryption, the sector must have exactly 4,096 bytes again. There is no room for a [tag or nonce](#aead).
 
-### Format-preserving encryption
+The method **AES-XTS** therefore uses the *position* as a replacement: the same data looks different in sector 5 and in sector 6. This protects well if the laptop is stolen. But without a tag, changes go unnoticed. If someone puts an old sector back, the computer does not notice.
 
-An old database field accepts only 16 digits. **FF1** encrypts a 16-digit number into another 16-digit number with a [Feistel network](#blockciphers) on decimal digits. If the domain is small, it can be searched. NIST therefore requires at least one million possible values. The related FF3 was withdrawn after attacks.
+### A field with 16 digits
 
-### Deterministic and searchable encryption
+An old bank system has a field for card numbers: exactly 16 digits. Encrypted bytes do not fit into it. **Format-preserving encryption** turns 16 digits into 16 *other* digits. It works like the [Feistel trick](#blockciphers), only with decimal digits.
 
-If a database must find equal values, it can encrypt deterministically. Then equal inputs give equal outputs, and [frequencies](#frequency) leak as in Baghdad 1,100 years ago. Use it only for columns whose values are nearly all different.
+Caution with small fields: with a 4-digit PIN there are only 10,000 possibilities, and Eve simply tries them. The standard requires at least a million.
 
-### Names and policies as keys
+### Searching without reading
 
-| Kind | Public key is | Weak point |
-|---|---|---|
-| **Identity-based** (IBE) | An email address | A central office can compute every private key |
-| **Attribute-based** (ABE) | A policy such as "doctor AND cardiology" | The same, and withdrawing rights is hard |
-| **Broadcast encryption** | A list of allowed receivers | Pay TV, Blu-ray |
-| **Proxy re-encryption** | Can be converted from Alice to Bob without decryption | Trust in the proxy |
+A database should find all customers from Sydney, although the cities are encrypted. This works if the same input always gives the same output. But then Eve can count. The most frequent encrypted value is probably the largest city. That is [the attack on the scrambled alphabet](#frequency), after 1,100 years.
 
-### Messengers
+### An e-mail address as public key
 
-Signal, WhatsApp and others use **end-to-end encryption**: only the devices have the keys. The **double ratchet** derives a new key for each message by
+What if you did not have to look up Bob's public key at all, because it is simply `bob@example.com`? That exists, and it is called **identity-based encryption**. The price: a central office creates all private keys and can therefore read everything. It suits a company, but not the whole world.
 
-$$(K_{i+1},\,M_i)=\mathrm{KDF}(K_i)$$
+### Messengers: a new key for every message
 
-and mixes in a new Diffie–Hellman value again and again. Old messages stay secret after a theft (forward secrecy), and future ones become secret again (post-compromise security). For groups there is the standard **MLS**. Signal added post-quantum methods in 2023 and 2025.
+Signal and WhatsApp encrypt **from end to end**: only the phones have the keys, not the company. In addition, the key changes with every message. The next key $K_{i+1}$ and the key for the message $M_i$ are calculated from the current one with a one-way function:
+
+$$K_i\ \longrightarrow\ K_{i+1},\ M_i$$
+
+After that, the old one is deleted. If someone steals your phone, they cannot calculate backwards and read deleted messages. In addition, a fresh [key exchange](#keyexchange) is mixed in again and again, so that a thief is shut out after some time. This is called the **double ratchet**, because, like a ratchet, it only turns in one direction.
 
 ### Quantum key distribution
 
-**QKD** sends single light particles. Eavesdropping disturbs them and is noticed. It needs special fibres or satellites, has limited range and still requires an authenticated channel, so it does not replace signatures. Several security agencies, among them the NSA and the British NCSC, recommend [post-quantum cryptography](#lattices) instead. Do not confuse the two: QKD is hardware, post-quantum cryptography is software for ordinary computers.
+**QKD** sends single particles of light through a fibre. Whoever eavesdrops changes them, and that is noticed. It sounds perfect. But it needs special equipment and lines, works only over limited distances, and does not solve the question "who is at the other end?" Security agencies in the USA and Britain therefore advise using [post-quantum cryptography](#lattices) instead. That is ordinary software for ordinary computers.
 
-### Steganography
+### Hiding instead of encrypting
 
-It hides that a message exists at all, for example in the lowest bits of a photo. It is not encryption. If you use it, encrypt first.
+**Steganography** hides *that* there is a message at all, for example in the last bits of the pixels of a holiday photo. That is not encryption. Whoever knows where to look reads everything. If you do it, encrypt first and then hide.
 
 :::check
-Which kind of cryptography needs special optical hardware: QKD or PQC?
-One of the two is only software.
+Which of the two needs special optical equipment: QKD or post-quantum cryptography?
+One of them is just software.
 QKD.
 QKD
 
 :::exercise
-A vendor sells "column encryption with search" for the column "blood type". Why is this a bad idea with deterministic encryption?
-How many values are there, and how often does each occur?
-There are only 8 blood types with well-known frequencies. Whoever sees the encrypted column counts the values and matches them. The encryption reveals nearly everything.
+A vendor advertises: "Encrypted column with search function!" The hospital wants to use it for blood groups. What do you say?
+How many blood groups are there, and how frequent is each?
+There are only 8, and everyone can look up how frequent each one is. If the same input always gives the same output, you count the encrypted values and assign them. The encryption would hide almost nothing. Such a search is only suitable for columns in which nearly every value is different.

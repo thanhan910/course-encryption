@@ -2,147 +2,176 @@
 
 ## A method for certificate errors | method | Phương pháp xử lý lỗi chứng chỉ | Established
 
-Certificate errors look mysterious because the message names the symptom and not the cause. A fixed order of questions finds nearly every cause within minutes.
+Monday, 8 a.m. The phone rings. "The shop is down, something about a certificate!" Most people now start changing things: renew the certificate, restart the server, clear the cache. An hour later there are three problems instead of one.
 
-### Six questions, in this order
+It is much easier if you ask six questions in a fixed order. Nearly every certificate error is found at one of them.
+
+### Six questions
+
+Think of the officer at passport control again. They also go through a list.
 
 ```mermaid
 flowchart TD
-  A["1. Do I reach the right server?"] --> B["2. Which certificate does it send?"]
-  B --> C["3. Is the date valid, and is my clock right?"]
-  C --> D["4. Is the name in the SAN list?"]
+  A["1. Am I talking to the right server?"] --> B["2. Which certificate does it show?"]
+  B --> C["3. Is it valid today?"]
+  C --> D["4. Is my name on it?"]
   D --> E["5. Is the chain complete?"]
-  E --> F["6. Does this client trust the root?"]
-  F --> G["Then: protocol versions, ciphers, key usage, client certificates"]
+  E --> F["6. Do I trust the root?"]
 ```
 
-| Question | Command |
-|---|---|
-| 1 | `dig +short example.com`, `curl -v` shows the address |
-| 2 to 4 | `openssl s_client … \| openssl x509 -noout -subject -issuer -dates -ext subjectAltName` |
-| 5 | `openssl s_client -showcerts …` lists what the server sends |
-| 6 | Try another client on the same machine and the same client on another machine |
+1. **The right server?** Perhaps the DNS still points to the old machine. Then all repairs on the new one are in vain.
+2. **Which certificate?** Not the one you *think* is installed, but the one the server *really* sends.
+3. **Valid today?** And is the clock of your own computer right?
+4. **The right name?** Look into the [SAN list](#xfields), not at the Common Name.
+5. **The chain?** Did the server send the [intermediate](#chains)?
+6. **The root?** Is it in the trust store of *this* program?
 
-### One command that answers most of them
+### One command for five questions
 
 ```bash
-H=example.com
+H=shop.example.com
+dig +short $H
 openssl s_client -connect $H:443 -servername $H -verify_hostname $H </dev/null 2>/dev/null \
-  | grep -E 's:|i:|a:|v:|Verify return code'
+  | grep -E 's:|i:|v:|Verify return code'
 ```
 
-The lines `s:` and `i:` show subject and issuer of each certificate, `a:` its key and algorithm, and `v:` its dates. In a healthy chain each `i:` equals the next `s:`.
+`dig` shows the address, that is question 1. The second command visits the server like a browser and prints:
 
-### Who has the problem?
+- `s:` for *subject*: whose certificate is it?
+- `i:` for *issuer*: who signed it?
+- `v:` for *validity*: from when until when?
+- `Verify return code`: the verdict. `0 (ok)` is what you want.
 
-| Works for | Fails for | Suspect |
+In a healthy chain, the `i:` of one certificate is the `s:` of the next. If there is only one certificate and its `i:` leads nowhere, you have found your missing intermediate.
+
+### Who has the problem, and who does not?
+
+Before you type a single command, ask on the phone: "Does it work for anyone?" The answer often leads straight to the cause.
+
+| It works for | It fails for | Suspicion |
 |---|---|---|
-| Nobody | Everybody | Expired, wrong name, server not reloaded |
-| Browsers | Scripts, curl, phones | Missing intermediate |
-| Home | Office | A company proxy that inspects traffic |
-| New devices | Old devices | Root unknown to the old trust store, or TLS version |
-| Most people | One person | Wrong clock, antivirus software, private root missing |
-| Some requests | Other requests | One of several servers behind the load balancer has the old certificate |
+| Nobody | Everyone | Expired, wrong name, or not reloaded |
+| Browsers | Apps and programs | Missing intermediate |
+| At home | In the office | The company inspects the traffic |
+| New devices | Old devices | They do not know the root |
+| Almost everyone | One person | Their clock is wrong |
+| Sometimes | Sometimes | One of several servers is different |
 
-For the last case test every address on its own. If one server out of $n$ is wrong, a single test misses it with probability $1-\frac1n$.
+### The nasty case: "sometimes"
+
+Four servers share the work. Three have the new certificate, one was forgotten. Each visitor is sent to one of them at random. You test once and see: all good. With a probability of $\frac34=75\%$, you just missed the fault.
+
+So do not test the name, test each address by itself:
 
 ```bash
-for ip in $(dig +short example.com); do
-  echo | openssl s_client -connect $ip:443 -servername example.com 2>/dev/null \
+for ip in $(dig +short shop.example.com); do
+  echo | openssl s_client -connect $ip:443 -servername shop.example.com 2>/dev/null \
     | openssl x509 -noout -enddate -fingerprint -sha256
 done
 ```
 
-:::warning Do not switch off the check
-`curl -k`, `verify=False` and `NODE_TLS_REJECT_UNAUTHORIZED=0` make the message disappear along with the protection. Anyone on the path can then read everything. Use them only for a diagnosis, never in a program.
+:::warning The most tempting mistake
+On the internet, you will find the advice to switch off the check: `curl -k`, `verify=False`, `NODE_TLS_REJECT_UNAUTHORIZED=0`. Then the message is gone, and so is the protection. Now Eve can put herself in the middle, and nobody will be told. For one look during the search, that is fine. In a program, never.
 
 :::check
-One of 4 servers behind a load balancer has an expired certificate. With what probability, in percent, does a single random request look healthy?
-Three of four are fine.
-75%.
-75
+Two servers share the work, and one of them has an expired certificate. You test once. With what probability, in percent, do you *not* notice the fault?
+You land on the good one in one of two cases.
+$\frac12=50\%$.
+50
 
 :::exercise
-A site works in Chrome on your laptop, but curl on the same laptop reports `unable to get local issuer certificate`. What do you check first?
-Which client can compensate for a server's mistake?
-Whether the server sends the intermediate. Chrome can fetch a missing one from the address in the certificate, and curl on most systems does not. If the chain is complete, compare the trust stores that the two programs use.
+The shop works in Chrome on your laptop. On the same laptop, `curl` says `unable to get local issuer certificate`. Which of the six questions do you look at first, and why?
+Same computer, same network, same clock. What can Chrome do that curl cannot?
+Question 5. Chrome can fetch a missing intermediate itself, curl usually cannot. So the server probably sends an incomplete chain. If the chain is complete, question 6 comes next: the two programs may use different trust stores.
 
 ## An error dictionary | errors | Từ điển lỗi | Standard
 
-Find the message you see, read the cause and apply the fix. The lab in [Chains and trust stores](#chains) lets you produce most of these on purpose.
+`NET::ERR_CERT_COMMON_NAME_INVALID`. That looks like an accident on the keyboard. In fact it says something simple: "The name is wrong." This lesson translates the messages into plain language. Come back here when you see one.
 
-### What browsers and tools say
+### The big four
 
-| Chrome | OpenSSL code | Meaning | Fix |
-|---|---|---|---|
-| `NET::ERR_CERT_DATE_INVALID` | 10 expired, 9 not yet valid | Outside the validity period, or your clock is wrong | Renew and reload, or set the clock |
-| `NET::ERR_CERT_COMMON_NAME_INVALID` | 62 hostname mismatch | The name is not in the SAN list | Reissue with the right names, or fix the server name setting |
-| `NET::ERR_CERT_AUTHORITY_INVALID` | 18, 19, 20 | Self-signed, or the root is not trusted | Public CA, or install the private root |
-| Often no error | 21 unable to verify the first certificate | Intermediate missing | Send the full chain |
-| `NET::ERR_CERT_REVOKED` | 23 | Revoked | New key, new certificate |
-| `NET::ERR_CERT_WEAK_SIGNATURE_ALGORITHM` | 66 to 68, key or digest too weak | SHA-1 or a too small key | Reissue |
-| `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` | handshake failure | No common version or cipher, or no certificate for this name | Allow TLS 1.2 and 1.3 |
-| `ERR_SSL_PROTOCOL_ERROR` | wrong version number | Often plain HTTP on port 443 | Fix port or proxy |
-| `ERR_BAD_SSL_CLIENT_AUTH_CERT` | alert bad certificate | The server rejects your client certificate | Right CA, right usage, not expired |
+**"The date is wrong."**
+Chrome: `NET::ERR_CERT_DATE_INVALID`. OpenSSL: code 10 (expired) or 9 (not yet valid).
+The certificate has expired, or your own clock is wrong. *Fix:* renew **and reload**, or set the clock.
 
-Firefox uses other names: `SEC_ERROR_EXPIRED_CERTIFICATE`, `SSL_ERROR_BAD_CERT_DOMAIN`, `SEC_ERROR_UNKNOWN_ISSUER`.
+**"The name is wrong."**
+Chrome: `NET::ERR_CERT_COMMON_NAME_INVALID`. OpenSSL: code 62 (hostname mismatch).
+The address is not in the SAN list. *Fix:* a certificate with the right names. Or the server picks the wrong one of several certificates.
 
-### The same problem in different languages
+**"I don't know who signed this."**
+Chrome: `NET::ERR_CERT_AUTHORITY_INVALID`. OpenSSL: codes 18, 19 and 20.
+The certificate is self-signed, or it comes from a private CA. *Fix:* a certificate from a public CA, or install the private root on this device.
 
-A server that forgets its intermediate produces:
+**"The chain has a hole."**
+Chrome: often no error at all. OpenSSL: code 21 (unable to verify the first certificate).
+The intermediate is missing. *Fix:* serve `fullchain.pem`.
 
-| Client | Message |
+You can trigger all four yourself, without breaking anything, in the lab in [Chains and trust stores](#chains).
+
+### The rarer ones
+
+| Chrome says | It means | Fix |
+|---|---|---|
+| `ERR_CERT_REVOKED` | It has been [declared invalid](#revocation) | New key, new certificate |
+| `ERR_CERT_WEAK_SIGNATURE_ALGORITHM` | Signed with an outdated method such as SHA-1 | Have it reissued |
+| `ERR_SSL_VERSION_OR_CIPHER_MISMATCH` | Both sides found no common language | Allow TLS 1.2 and 1.3 |
+| `ERR_SSL_PROTOCOL_ERROR` | That was not TLS at all | Usually the wrong port |
+| `ERR_BAD_SSL_CLIENT_AUTH_CERT` | The server rejects *your* certificate | See [mutual TLS](#mutual) |
+
+### One mistake, seven messages
+
+Bob forgets the intermediate. This is what the different programs say:
+
+| Program | Message |
 |---|---|
-| curl | `SSL certificate problem: unable to get local issuer certificate` |
-| Python | `CERTIFICATE_VERIFY_FAILED … unable to get local issuer certificate` |
+| curl, Git | `unable to get local issuer certificate` |
+| Python | `CERTIFICATE_VERIFY_FAILED` |
 | Node.js | `UNABLE_TO_VERIFY_LEAF_SIGNATURE` |
-| Java | `PKIX path building failed: … unable to find valid certification path to requested target` |
+| Java | `PKIX path building failed` |
 | Go | `x509: certificate signed by unknown authority` |
-| .NET | `The remote certificate is invalid … PartialChain` |
-| Git | `SSL certificate problem: unable to get local issuer certificate` |
+| .NET | `PartialChain` |
 
-An issuer error can also mean that the client does not trust the **root**. A server sending only a leaf is a clue. Identify its expected issuer and compare the presented intermediates with the local trust anchors. A leaf issued directly by a root may need no intermediate at all.
+They all mean: "I cannot find a way from this certificate to a root I trust." There are two possible reasons for that. Either the *middle* is missing (the server's fault), or the *end* is missing (your trust store does not know the root). The message alone does not distinguish between them. You have to look at what the server sends.
 
-### Date arithmetic
+### The clock trap
 
-A certificate is valid at time $t$ if $\texttt{notBefore}\le t\le\texttt{notAfter}$. Both are in **UTC**. A certificate that ends at 23:59 UTC ends at 09:59 the next morning in Melbourne in winter, when the difference is 10 hours. A fresh certificate can also be "not yet valid" for a device whose clock is slow. Many CAs therefore set the start an hour into the past.
+The times in a certificate are in **UTC**, world time. If it says "valid until 23:59 on 5 June", then in Melbourne, 10 hours ahead in winter, it stops at 9:59 a.m. on 6 June. Not at midnight, but during the first meeting.
+
+It also happens the other way round. A brand-new certificate is "not yet valid" for a device whose clock is slow. Many CAs therefore set the start one hour into the past.
+
+The rule itself is simple. With all three times in UTC, this must be true:
+
+$$\text{notBefore}\le\text{now}\le\text{notAfter}$$
 
 :::check
-Which OpenSSL verify return code stands for an expired certificate?
-See the first row of the table.
-10. Code 9 means that it is not yet valid.
-10
+OpenSSL reports `Verify return code: 10`. What is wrong with the certificate? One word is enough.
+Look at the first of the big four.
+It has expired.
+expired|expiry|date
 
 :::exercise
-After a renewal everything works, except that one Java program reports `PKIX path building failed`. The certificate now comes from a new intermediate and a new root. Explain.
+Bob has renewed his certificate. Everything works, except for one old Java program: `PKIX path building failed`. The new certificate comes from a new root. What is going on?
 Which trust store does Java use?
-Java has its own `cacerts` file. An old Java version does not know the new root. Update Java, or import the root with `keytool`. Also check whether the program pins the old certificate or has its own trust store.
+Java has its own list. The old Java version does not know the new root. Bob updates Java, or adds the root with `keytool`. The server is fine. That is why it works for everyone else.
 
 ## Reading a server from the command line | commands | Đọc máy chủ từ dòng lệnh | Standard
 
-This is a working collection. Learn the first three commands well and look up the others.
+A browser says "not secure" and little else. With one command, you can see what the server really sends. This lesson shows how to read the answer. You need a terminal with OpenSSL. On Linux and macOS it is there already, on Windows it comes with Git.
 
-### Ask a server
+### The most important command
 
 ```bash
-# Chain, result, protocol and cipher
 openssl s_client -connect example.com:443 -servername example.com </dev/null
-
-# Only the essentials of the leaf certificate
-openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null \
-  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
-
-# Other protocols that start without TLS
-openssl s_client -connect mail.example.com:587 -starttls smtp </dev/null
-openssl s_client -connect db.example.com:5432 -starttls postgres </dev/null
-
-# Test a new server before changing DNS
-curl -v --resolve example.com:443:203.0.113.7 https://example.com/
 ```
 
-### Read the output
+Word by word:
 
-This is what a small test server with a complete chain answers:
+- `s_client`: behave like a browser that visits a server.
+- `-connect example.com:443`: go to this computer. 443 is the door for HTTPS.
+- `-servername example.com`: say which website you want. Without it, you may get the [certificate of a neighbour](#tls).
+- `</dev/null`: do not wait for me to type anything.
+
+The answer is long. This is the important part, here from a small test server:
 
 ```text
 Certificate chain
@@ -156,40 +185,60 @@ Certificate chain
 Verify return code: 0 (ok)
 ```
 
-Number 0 is the leaf. Its issuer equals the subject of number 1. The root is missing from the list, and that is correct.
+Read it from top to bottom like a family tree:
 
-:::warning `s_client` does not check the name by default
-Return code 0 without `-verify_hostname` only says that the chain is good. The certificate may belong to a completely different site.
+- Number 0 belongs to `localhost` and was signed by `Lab Intermediate CA`.
+- Number 1 *is* `Lab Intermediate CA` and was signed by `Lab Root CA`.
+- The root itself is not in the list. That is correct, since the visitor has it already.
+- `a:` shows the kind of key: an elliptic curve with 384 bits.
 
-### Read a file
+:::warning Code 0 does not check the name
+Without `-verify_hostname example.com`, `s_client` only checks the chain. You could get a perfect chain for a completely different website, and it would still say `0 (ok)`.
+
+### Only the essentials
+
+If you want just the name, the issuer, the dates and the SAN list, send the answer on to a second command:
 
 ```bash
-openssl x509 -in cert.pem -noout -text               # everything
-openssl x509 -in cert.pem -noout -fingerprint -sha256
-openssl req  -in request.csr -noout -text -verify    # a CSR
-openssl pkcs12 -in site.pfx -info -nokeys            # a PFX, without showing the key
-openssl storeutl -noout -text -certs fullchain.pem | grep -E 'Subject:|Issuer:|Public-Key'
+openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
 ```
 
-`openssl x509` reads only the **first** certificate of a file. Use `storeutl` to see all.
+### For special situations
+
+```bash
+# A mail server or a database, which only switch to TLS after a greeting
+openssl s_client -connect mail.example.com:587 -starttls smtp </dev/null
+openssl s_client -connect db.example.com:5432 -starttls postgres </dev/null
+
+# Test a new server before the DNS points to it
+curl -v --resolve example.com:443:203.0.113.7 https://example.com/
+```
+
+### Reading a file
+
+```bash
+openssl x509 -in cert.pem -noout -text
+openssl req -in request.csr -noout -text -verify
+openssl pkcs12 -in site.pfx -info -nokeys
+openssl storeutl -noout -text -certs fullchain.pem | grep -E 'Subject:|Issuer:'
+```
+
+The four lines read a certificate, an [application](#issuing), a PFX (without showing the key) and a file with several certificates. The last one matters: `openssl x509` shows only the **first** certificate of a file. If you look at `fullchain.pem` that way, you do not see whether the intermediate is in there.
 
 ### Without OpenSSL
 
+On Windows, PowerShell lists the installed certificates with their expiry dates:
+
 ```powershell
-# Windows PowerShell
 Get-ChildItem Cert:\LocalMachine\My | Select-Object Subject, NotAfter, Thumbprint
-certutil -verify -urlfetch server.crt
 ```
 
-```bash
-nmap --script ssl-cert,ssl-enum-ciphers -p 443 example.com
-testssl.sh example.com
-keytool -list -v -keystore keystore.p12
-```
+For websites that are open to the public, the free SSL Labs test on the internet gives a detailed report.
 
-For public sites, the SSL Labs server test gives a thorough report.
+### Let a program look every day
 
-### Watching many sites
+Best of all is not to be surprised. This program calculates how many days are left:
 
 ```python
 import socket, ssl
@@ -200,7 +249,7 @@ def days_left(not_after, now):
     return (end - now).days
 
 def check(host, port=443):
-    context = ssl.create_default_context()  # verifies chain, date and name
+    context = ssl.create_default_context()  # checks chain, date and name
     with socket.create_connection((host, port), timeout=5) as raw:
         with context.wrap_socket(raw, server_hostname=host) as tls:
             return days_left(tls.getpeercert()["notAfter"], datetime.now(timezone.utc))
@@ -208,114 +257,130 @@ def check(host, port=443):
 print(days_left("Mar 15 00:00:00 2027 GMT", datetime(2026, 12, 27, tzinfo=timezone.utc)))  # 78
 ```
 
-If a certificate has $r$ days left of a lifetime $T$, alert when $r<T/4$. Then the threshold adjusts by itself as lifetimes shrink.
+Call `check("shop.example.com")` once a day and raise the alarm if less than a quarter of the lifetime $T$ is left, $r<\frac T4$. By then, the automatic renewal should have happened long ago. If the alarm rings, it has failed.
 
 :::check
-Which `openssl s_client` option sends the server name, so that a shared server picks the right certificate?
-SNI stands for server name indication.
-The option is `-servername`.
+Many websites share one server. Which option of `s_client` tells it which one you want?
+It is in the first command.
+`-servername`. It sends the name along (SNI).
 -servername|servername
 
 :::exercise
-`openssl s_client -connect 203.0.113.7:443` shows a certificate for a different customer. The browser shows the right one. Is the server misconfigured?
-What did the command leave out?
-Probably not. Without a name the server does not know which site you mean and sends its default certificate. Add `-servername www.example.com` and test again.
+You call `openssl s_client -connect 203.0.113.7:443` and see the certificate of a company you do not know. In the browser, everything is right. Is the server set up wrongly?
+What did you not tell the server?
+Probably not. You only gave an address, not a name. Then the server shows its default certificate. With `-servername www.example.com` you see the right one.
 
 ## Problems by platform | platforms | Vấn đề theo nền tảng | Established
 
-The same certificate meets different rules on different systems. This lecture collects the differences that cost people the most time.
+"It works on my computer." With certificates, that is often true and still no help, because every system has its own rules. This lesson collects the traps that cost people the most time. Read the parts that concern you.
 
-### Company networks
+### In the office: somebody opens the letters
 
-Many companies decrypt traffic at a proxy to look for malware. The proxy creates a certificate for each site, signed by the company's own CA. You can recognise it by the **issuer**: if the certificate of a well-known site was issued by your employer or by a firewall vendor, that is the cause. Browsers trust it because the IT department installed the root. Your tools must be told:
+At home, everything works. In the office, Git, Python and Docker suddenly complain about unknown issuers. The browser does not.
+
+The reason: many companies look into encrypted traffic to find malware. A company computer sits in the middle, exactly like [Eve in the café](#keyexchange), but with permission. For each website, it issues a certificate of its own, signed by the company's CA. The browser trusts it because the IT department has installed the root. Git and Python have their own lists and know nothing about it.
+
+You recognise it by the **issuer**. If the certificate of `github.com` was issued by your employer, that is it. Ask the IT department for the root and tell your tools:
 
 | Tool | Setting |
 |---|---|
-| Git | `git config --global http.sslCAInfo company-root.pem`, on Windows `http.sslBackend schannel` |
+| Git | `git config --global http.sslCAInfo company-root.pem` |
 | pip | `pip config set global.cert company-root.pem` |
-| Python `requests` | `REQUESTS_CA_BUNDLE` |
-| npm, Node.js | `NODE_EXTRA_CA_CERTS` |
-| Docker | Copy the root into the image, run `update-ca-certificates` |
+| Python `requests` | `REQUESTS_CA_BUNDLE=company-root.pem` |
+| Node.js, npm | `NODE_EXTRA_CA_CERTS=company-root.pem` |
 | Java | Import with `keytool` |
 
-### Containers
+### In a container: an empty passport office
 
-Minimal images contain no roots at all, so **every** HTTPS connection fails with "unknown authority". Install the package `ca-certificates`.
+A tiny container image contains only the most necessary things. The list of roots is often not among them. Then *every* HTTPS connection fails, even to Google. The solution is one package: `ca-certificates`.
 
-### Phones
+### On the phone
 
-Android apps ignore roots that a user installed, unless the app allows them. On an iPhone, installing a profile is not enough. You must also switch on full trust under Settings, General, About, Certificate Trust Settings.
+Android apps ignore roots that you have installed yourself, unless the app expressly allows them. On the iPhone, installing is not enough. You also have to switch on trust under Settings, General, About, Certificate Trust Settings.
 
-### CDNs and load balancers
+### Behind a CDN
 
-```mermaid
-flowchart LR
-  U["Browser"] -->|"certificate 1, at the CDN"| C["CDN"] -->|"certificate 2, at your server"| O["Your server"]
-```
+If a provider such as Cloudflare stands in front of your server, there are [two connections and two certificates](#proxy). Error 526 there means that the *second* certificate, the one on your own server, is invalid. The visitor sees nothing of it, only the error page.
 
-There are two TLS connections and two certificates. Error 526 at Cloudflare means that number 2 is invalid. A page that keeps redirecting to itself often means that the CDN speaks HTTP to a server that insists on HTTPS.
+### `localhost` and internal names
 
-### Localhost and internal names
+No public CA issues certificates for `localhost` or `server1`. For development, the tool `mkcert` creates a small CA of your own and installs its root on your computer. In a company, you use a private CA or real names with [DNS-01](#issuing).
 
-No public CA issues for `localhost`, `server1` or `db.internal`. For development the tool `mkcert` creates a private CA and installs it on your machine. For a company, run a private CA or use real subdomains with [DNS-01](#issuing).
+### Two well-meant protections that lock you out
 
-### Pinning
+**Pinning.** An app accepts only one particular key. That sounds very secure. But when the server gets a new key, the app stops working, and nothing on the server can help. You have to wait until all users have updated the app. If you must do it, put in spare keys. If each is lost with probability $p$, then with one spare both are lost with only $p^2$.
 
-Some apps accept only one particular key. After a renewal with a new key they stop working, and no server setting helps until the app is updated. Pin at most the CA, and always include a spare key. With $k$ independent spare keys, each lost with probability $p$, you are locked out with probability $p^{k+1}$.
-
-### HSTS
-
-A site can tell browsers to use HTTPS only. Then there is no "proceed anyway" button when the certificate is broken. That is intended.
+**HSTS.** A website tells the browser: "Only ever visit me with HTTPS." If the certificate is then broken, the button "Proceed anyway" is missing. That is not a fault. It is supposed to be like that.
 
 :::check
-A Python program in a tiny container cannot open any HTTPS address. Which Debian package is probably missing?
-It contains the trusted roots.
-The package is `ca-certificates`.
+In a tiny Debian container, no HTTPS address works at all. Which package is probably missing?
+It contains the list of roots.
+`ca-certificates`.
 ca-certificates
 
 :::exercise
-`git clone` fails at the office with an issuer error and works at home. A colleague suggests `git config --global http.sslVerify false`. What is better?
-Find out who issued the certificate that Git sees at the office.
-Look at the issuer with `openssl s_client`. If it is the company proxy, get its root from the IT department and set `http.sslCAInfo`. Switching off verification would let anyone on any network slip you manipulated source code.
+In the office, `git clone` fails with an issuer error. A colleague says: "Just type `git config --global http.sslVerify false`." Why is that a bad idea, and what do you do instead?
+Who could then put themselves in the middle?
+From then on, Git accepts any certificate, also in the café. Eve could slip you manipulated program code, and you would run it. Better: look at who issued the certificate that Git sees. If it is the company, get the root from the IT department and set `http.sslCAInfo`.
 
 ## Certificate clinic: four failed connections | clinic | Phòng thực hành chứng chỉ với bốn ca lỗi | Established
 
-The support ticket says “the certificate is invalid”. Before changing anything, write down the failing client, hostname, port and time. Collect the chain from that exact connection using the [diagnostic commands](#commands). A successful browser on your laptop may have a different trust store or a cached intermediate.
+Now it is your turn. Four tickets are waiting, and all of them say the same: "The certificate is invalid." That is what tickets are like. You get the evidence and make the diagnosis.
 
-### Four tickets, one service
+### What is normal here
 
-The client expects `api.example.test` on 15 June 2026 UTC. Each ticket has exactly one fault. All signatures, key usages, start dates and CA dates are valid. The leaf **L** is issued by intermediate **I**, which is issued by root **R**. **Z** is unrelated. The client has no cached intermediates, no issuer downloads and no alternate path. The server sends only the certificates listed. Select a diagnosis before moving to the next ticket.
+In all four cases, the client wants to go to `api.example.test`. Today is **15 June 2026**. The healthy chain looks like this:
+
+$$L\to I\to R$$
+
+**L** is the certificate of the server (leaf), **I** the intermediate, **R** the root. **Z** is some other root that has nothing to do with it. The client has no intermediates stored and does not fetch any.
+
+Each case has exactly **one** fault. For each line of the evidence, ask: is this as it should be?
+
+- **SAN**: is `api.example.test` in it?
+- **notAfter**: is that after 15 June 2026?
+- **Sent**: are both L and I there?
+- **Trusted roots**: is R there?
 
 ```lab
 clinic
 ```
 
-### What distinguishes the two issuer failures?
+Decide before you open the menu. If you are wrong, the lab tells you, and nothing breaks.
 
-In case 1 the client trusts R but lacks I. In case 3 the client receives I but has no approved path to R. Both can produce an issuer error. Sending an extra copy of R cannot confer trust. Compare the presented chain and the client's configured anchors independently.
+### The two that look alike
 
-For a name error, compare the requested hostname with the DNS names in the subject alternative name (SAN) extension. Check the [service identity rules](https://www.rfc-editor.org/rfc/rfc9525). A valid signature alone cannot settle that question.
+Cases 1 and 3 give almost the same error message: "issuer unknown". The causes are opposite.
 
-### Close the ticket
+- In case 1, the *server* made a mistake. It did not send the intermediate. You repair the server.
+- In case 3, the server did everything right. The *client* does not know the root. You repair the client, provided the root really is the one it should trust.
 
-Retest with normal verification from the affected client. Record the name, leaf serial, verified issuer path and expiry. If three listeners each serve two names, verify $3\cdot2=6$ combinations with the correct server name on each.
+What if somebody suggests: "Then let the server simply send the root as well"? That does not help. A root that a stranger brings along proves nothing. Otherwise Eve could bring hers.
+
+### Closing a ticket
+
+"Works again" is not enough. Check from the *same* client that had the problem, with all checks switched on. Then write down: which name, which serial number, which chain, valid until when. If three servers each serve two names, you have to look $3\cdot2=6$ times.
 
 :::check
-Which case has the correct intermediate but lacks the intended trust anchor?
-Find the client that trusts Z.
-Case 3 receives L and I but trusts only Z.
+In which case is the chain complete, but the client does not trust the root?
+Which client only trusts Z?
+Case 3.
 3
 
 :::exercise
-The same URL works in a browser but fails in a Java service. Should you import the website leaf into the Java trust store?
-Compare the two paths before changing policy.
-First compare the actual destination, proxy, sent intermediates and configured roots. Correct the missing chain or deploy an approved trust anchor through policy as appropriate. Retest from Java with verification enabled.
+A website works in the browser but not in a Java program. A colleague wants to import the website's *leaf* certificate into the Java trust store. "Then it works at once!" That is even true. Why is it still a bad idea?
+What happens at the next renewal?
+It works until the certificate is renewed, perhaps in 60 days. Then it fails again, and nobody remembers why. Moreover, the real cause stays: a missing intermediate or an unknown root. Better: find out which of the two it is and repair that.
 
 ## Practice: run your own CA | ownca | Thực hành: tự lập một CA | Standard
 
-Use Bash with OpenSSL 3 and curl in a new directory. These disposable keys are unencrypted. Keep them private, use only loopback and never install the lab root. Run each step only after the previous one succeeds.
+You understand certificates best when you have made some yourself. In the next half hour, you will be everybody at once: the root in the vault, the intermediate, Bob with his server, and Alice with her browser. All of it on your own computer.
+
+You need a terminal with Bash, OpenSSL 3 and curl. Everything happens in one new folder called `lab`. The keys are for practice only: do not install the root anywhere, and never use the keys for anything real.
 
 ### Step 1: a root
+
+Here is the authority that everybody trusts. First a private key, then a certificate that signs itself. `CA:TRUE` means: this one may sign others.
 
 ```bash
 umask 077
@@ -326,7 +391,11 @@ openssl req -x509 -new -key root.key -sha384 -days 3650 -subj "/CN=Lab Root CA" 
   -addext "keyUsage=critical,keyCertSign,cRLSign" -out root.crt
 ```
 
+You now have `root.key` (top secret) and `root.crt` (for everyone).
+
 ### Step 2: an intermediate
+
+The intermediate makes its own key and writes an [application](#issuing), a CSR. The root signs it. The file `inter.ext` contains the [fine print](#xfields): it may sign, but `pathlen:0` says that below it, there may be no further CA.
 
 ```bash
 openssl ecparam -name secp384r1 -genkey -noout -out inter.key
@@ -341,7 +410,9 @@ openssl x509 -req -in inter.csr -CA root.crt -CAkey root.key -CAcreateserial \
   -sha384 -days 1825 -extfile inter.ext -out inter.crt
 ```
 
-### Step 3: a server certificate
+### Step 3: a certificate for the server
+
+The same again, one level lower. Now `CA:FALSE`, because a server must not sign for others. In the SAN list are the names: `localhost` and the address `127.0.0.1`, that is, your own computer.
 
 ```bash
 openssl ecparam -name secp384r1 -genkey -noout -out server.key
@@ -359,13 +430,17 @@ openssl x509 -req -in server.csr -CA inter.crt -CAkey inter.key -CAcreateserial 
 openssl verify -CAfile root.crt -untrusted inter.crt server.crt     # server.crt: OK
 ```
 
-### Step 4: serve and check
+If the last line says `server.crt: OK`, your chain is complete.
+
+### Step 4: start a server and visit it
+
+Now you are Bob. This command starts a small web server. It will keep running, so leave this window open.
 
 ```bash
 openssl s_server -accept 127.0.0.1:8443 -cert server.crt -key server.key -cert_chain inter.crt -www
 ```
 
-In a second Bash terminal, enter the same `lab` directory. Both clients trust this root only for this command. Look for HTTP success and `Verification: OK`.
+And now you are Alice. Open a second window and go to the same folder. Both commands are told: trust this root, only this once.
 
 ```bash
 curl --noproxy '*' --resolve localhost:8443:127.0.0.1 --cacert root.crt https://localhost:8443/
@@ -373,9 +448,11 @@ openssl s_client -connect 127.0.0.1:8443 -servername localhost -CAfile root.crt 
   -verify_hostname localhost -verify_return_error -brief </dev/null
 ```
 
-### Step 5: isolate one failure at a time
+`Verification: OK`? Congratulations. You have just run through everything in the last stage: chain, name, date, signature.
 
-Run each test independently. The first two should fail. The last should print `server.crt: OK`. Read the error text before looking up the number in the [dictionary](#errors).
+### Step 5: break it on purpose
+
+Three checks. Before you press Enter, predict what will happen.
 
 ```bash
 openssl verify -CAfile root.crt server.crt
@@ -383,21 +460,23 @@ openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname other.test
 openssl verify -CAfile root.crt -untrusted inter.crt -verify_hostname localhost -purpose sslserver server.crt
 ```
 
-With no intermediate the verifier cannot find the issuer. With the wrong hostname it builds a path but rejects the identity. The last command supplies both missing pieces. Stop the server with Ctrl+C.
+1. No intermediate: the way to the root is missing. Error.
+2. Wrong name: the chain is fine, but the certificate is not for `other.test`. Error.
+3. Everything is right: `server.crt: OK`.
 
-In a validated path, `pathlen:0` permits zero additional non-self-issued intermediate CAs below this one. A limit of $\ell$ counts such intermediates, excluding the leaf.
+Compare the messages with the [error dictionary](#errors). Next time you see them at work, you will recognise them.
 
-### Clean up
+### Tidy up
 
-After the optional [hybrid handshake](#mlkem), remove only your disposable lab files. Never reuse these keys. If you installed the lab root, remove it from the trust store.
+Stop the server with Ctrl+C. If you want, keep the folder for the [experiment with the new key exchange](#mlkem). After that, delete it.
 
 :::check
-Can a valid path include another non-self-issued intermediate below a CA with `pathlen:0`? Answer yes or no.
-Zero further CA levels are allowed below it.
-No. The extra intermediate exceeds the limit. The constraint is enforced during validation.
+The intermediate has `pathlen:0`. May it have another CA below it? Answer yes or no. (The number counts the CAs that may still follow, $0$ here.)
+How many may still follow?
+No. The browser would reject such a chain.
 no
 
 :::exercise
-In step 3 the server certificate got `CA:FALSE`. What could the owner of `server.key` do if it said `CA:TRUE` with `keyCertSign`, and what would still stop them here?
-Think of step 2.
-They could sign certificates for any name, for example a bank. In this chain the `pathlen:0` of the intermediate would still stop them, since no CA may follow it. Two independent limits are better than one.
+Imagine that in step 3 it had said `CA:TRUE` by mistake. What could Bob do then? And what would still stop him in this chain?
+Think of what the intermediate does in step 2.
+He could sign certificates for any name, for example for a bank. But the intermediate has `pathlen:0`: no CA may come after it. Browsers would reject a bank certificate signed by Bob. That is why there are two locks and not just one.
