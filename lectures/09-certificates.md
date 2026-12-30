@@ -1,405 +1,467 @@
-# 9. Certificates | What they contain, how trust is built, and every type you will meet
+# 9. Certificates | What a certificate is, what is inside, who vouches for it, and how to get, install and renew one
 
 ## What is a certificate? | certificate | Chứng chỉ là gì | Established
 
-You receive a public key and the claim "this belongs to your bank". [Diffie–Hellman](#keyexchange) and signatures work with any key, including a criminal's. A certificate is the answer to one question: **whose key is this?**
+Alice opens Bob's shop in her browser. Bob's server sends its public key. Alice's browser could now [agree on a secret](#keyexchange) and encrypt everything perfectly. There is only one problem, and we have met it again and again: is this Bob's key, or Eve's?
 
-:::definition Certificate
-A **certificate** is a signed statement that binds a public key to a name. It contains the name, the public key, a period of validity and limits on use, and it is signed by an **issuer** that the reader already trusts.
+A public key is just a long number. It does not say whose it is. Somebody has to tell Alice, somebody she already trusts.
 
-In symbols, a CA with private key $sk_{CA}$ publishes
+### How you solve this in daily life
 
-$$\text{cert}=\big(\text{name},\,pk,\,\text{dates},\,\text{limits}\big)\ \|\ \mathrm{Sign}_{sk_{CA}}\big(\text{name},\,pk,\,\text{dates},\,\text{limits}\big).$$
+At the airport, an officer wants to know who you are. You could say it, but anyone could. So you show a passport. The officer has never seen you before. But they know the state that issued it, and they can check that the passport is genuine.
 
-### An everyday comparison
+A certificate is a passport for a public key.
 
 | Passport | Certificate |
 |---|---|
+| Your photo | A public key |
+| Your name | A name, such as `shop.example.com` |
+| Valid until | Valid until |
 | Issued by a state | Issued by a **certificate authority** (CA) |
-| Photo | Public key |
-| Name | Domain name, person or company |
-| Expiry date | `notAfter` |
-| Hologram | The CA's digital signature |
-| Your face proves that it is yours | The matching **private key** proves that it is yours |
+| Hologram against forgery | [Digital signature](#signatures) of the CA |
 
-A certificate is public. Every web server sends its own to everyone. Copying it is useless, because the holder must also sign a fresh challenge with the private key, and the private key is **not** in the certificate.
+:::definition Certificate
+A **certificate** is a signed statement: "This public key belongs to this name." A certificate authority signs it. Anyone who knows the authority's public key can check it.
 
-### Three separate checks
+In symbols, where $\|$ means "followed by":
+
+$$\text{certificate}=\text{statement}\ \|\ \text{signature of the CA on the statement}$$
+
+If Eve changes a single letter, the signature no longer fits. And she cannot make a new signature, because she lacks the private key of the authority.
+
+### Copying does not help
+
+A certificate is public. Bob's server gives it to every visitor. Can Eve simply copy it and show it herself?
+
+At the airport, a stolen passport fails because of the photo: the face does not match. With certificates, the *private key* takes the place of the face. Alice's browser says: "Sign this fresh message for me." Only Bob's server can do that. Eve has the certificate but not the private key that goes with it.
+
+So the browser asks three questions:
 
 ```mermaid
 flowchart TD
-  A["Server sends its certificate"] --> B{"Does a trusted CA vouch for it?"}
-  B -->|no| X["Error"]
-  B -->|yes| C{"Is it for this name, valid today, for this use?"}
-  C -->|no| X
+  A["Bob's server shows a certificate"] --> B{"Signed by an authority I trust?"}
+  B -->|yes| C{"For this name, and still valid?"}
   C -->|yes| D{"Can the server sign with the matching private key?"}
+  D -->|yes| E["This really is shop.example.com"]
+  B -->|no| X["Warning"]
+  C -->|no| X
   D -->|no| X
-  D -->|yes| E["Identity confirmed"]
 ```
 
-### What a certificate does not say
+All three must be answered with yes. Almost every certificate error you will ever see is a "no" to one of them.
 
-The padlock means that you are talking to the owner of the name in the address bar and that nobody in between is listening. It does not mean that the owner is honest. A criminal can obtain a perfectly valid certificate for `my-bank-login.example`.
+### What a certificate does not promise
 
-A certificate also does not encrypt your traffic. It proves identity during the handshake, and separate keys from [Diffie–Hellman](#tls) encrypt the data.
+**It does not say that Bob is honest.** It says that you are talking to the owner of `shop.example.com`. A fraudster can register the name `my-bank-login.example` and get a perfectly valid certificate for it. That is why you must read the name in the address bar.
+
+**It does not encrypt anything.** It only proves who is there. The encryption keys come from the [key exchange](#keyexchange). How both work together is shown in the lesson on [TLS](#tls).
+
+### Have a look
+
+Click the symbol to the left of the address of any website, and then on the information about the connection. Your browser will show you the certificate: the name, the authority, the dates. In the next lesson we go through the fields.
 
 :::check
-Is the server's private key contained in its certificate? Answer yes or no.
-The certificate goes to every visitor.
-No. If the private key were inside, every visitor could impersonate the server.
+Is Bob's private key inside his certificate? Answer yes or no.
+Who gets to see the certificate?
+No. Every visitor receives the certificate. The private key stays on Bob's server.
 no
 
 :::exercise
-Someone copies the certificate of your bank from the bank's website and installs it on their own server. What happens when you visit?
-Which of the three checks fails?
-The first two may succeed if you were redirected under the bank's name. The third fails, because the copied certificate comes without the private key and the server cannot sign the handshake.
+Eve copies the certificate of your bank and installs it on her own server. She also manages to redirect you there. Which of the three questions protects you?
+Go through them one by one.
+The third. The certificate is genuine, and the name fits. But the browser asks for a fresh signature, and without the bank's private key, Eve cannot produce one. The connection is broken off.
 
 ## The fields of an X.509 certificate | xfields | Các trường của chứng chỉ X.509 | Standard
 
-**X.509** is the format behind nearly all certificates on the internet. It comes from the telephone world of 1988. The internet's version is described in RFC 5280.
+A passport looks alike everywhere, so that any officer in the world can read it. The same is true of certificates for websites. The agreed form is called **X.509**. It dates from 1988, from the world of telephone companies, and that explains some of its odd corners.
 
-### Look at one
+### What is written in it
+
+This is what Bob's certificate might contain:
+
+| Field | Example | What it says |
+|---|---|---|
+| Subject | `CN = shop.example.com` | Whose key it is |
+| Issuer | `CN = Example CA` | Who signed |
+| Not Before, Not After | 1 March to 29 May | When it is valid, in world time (UTC) |
+| Public key | P-384, a long number | What it is all about |
+| Serial number | `67:4c:93:…` | A number by which the CA finds it again |
+| Extensions | several | The fine print, see below |
+| Signature | a long number | Covers everything above |
+
+With this command you can see it for any certificate file:
 
 ```bash
 openssl x509 -in server.crt -noout -text
 ```
 
-| Field | Example | Meaning |
-|---|---|---|
-| Version | 3 | Version 3 introduced extensions |
-| Serial number | `67:4c:93:…` | Unique for each issuer, at least 64 random bits |
-| Issuer | `CN = Example CA` | Who signed |
-| Validity | Not Before, Not After | The period, in UTC |
-| Subject | `CN = www.example.test` | The holder. Browsers ignore the name here |
-| Public key | P-384, 384 bit | The key that is being vouched for |
-| Extensions | see below | The rules |
-| Signature | algorithm and value | Covers everything above |
+### The fine print
 
-### The extensions that matter
+In 1988, nobody thought of websites. Later, important things had to be added, and they went into **extensions**. Four of them decide whether a certificate works:
 
-| Extension | What it decides |
-|---|---|
-| **Subject Alternative Name** (SAN) | The names it is valid for: DNS names, IP addresses, email addresses |
-| **Basic Constraints** | `CA:TRUE` allows it to sign other certificates. `pathlen` limits how many CA levels may follow |
-| **Key Usage** | `digitalSignature`, `keyCertSign`, `cRLSign` and so on |
-| **Extended Key Usage** | `serverAuth`, `clientAuth`, `codeSigning`, `emailProtection` |
-| **Authority / Subject Key Identifier** | Helps to find the issuer's certificate |
-| **Authority Information Access** | Where to download the issuer's certificate |
-| **CRL Distribution Points** | Where to check for [revocation](#revocation) |
-| **SCT list** | Proof of entry in [public logs](#revocation) |
+**Subject Alternative Name (SAN): for which names?** This is the list the browser really looks at. It ignores the name in the Subject field. If the address is not in the SAN list, there is an error, whatever else the certificate says.
 
-An extension can be marked **critical**. Software that does not understand a critical extension must reject the certificate.
+**Basic Constraints: may it sign others?** For Bob it says `CA:FALSE`. Without this line, Bob could use his certificate to issue one for `google.com`. Early versions of Internet Explorer and of the iPhone forgot to check it, and exactly that was possible.
 
-### Names and wildcards
+**Key Usage and Extended Key Usage: for what purpose?** `serverAuth` means "to identify a website", `clientAuth` "to identify a visitor", `codeSigning` "to sign programs".
 
-Browsers compare the address only with the SAN list. The Common Name has been ignored since 2017. A wildcard replaces exactly one label, at the far left.
+**Authority Information Access and CRL Distribution Points: where to ask?** These are web addresses where one can find the issuer's certificate and learn whether this certificate has been [declared invalid](#revocation).
+
+An extension can be marked "critical". That means: if you do not understand this, you must reject the certificate.
+
+### Names with a star
+
+Bob also has `mail.example.com` and `blog.example.com`. He can list all the names. Or he uses a **wildcard**: `*.example.com`. The star stands for exactly one part of the name, at the very front.
 
 ```lab
 san
 ```
 
-:::warning Basic Constraints is a security boundary
-Without checking `CA:TRUE`, any owner of an ordinary certificate could sign a certificate for `google.com`. Early versions of Internet Explorer and of iOS had this bug.
+Test these addresses one after another: `api.example.com`, `example.com`, `api.eu.example.com`. Why does the last one fail? Because the star would have to stand for two parts, `api` and `eu`. Now remove `example.com` from the list of names and test it again.
 
-### Fingerprints
+### The fingerprint is not inside
 
-A **fingerprint** is the hash of the whole certificate. It is computed by the viewer and is not a field inside. With SHA-256 it has $256/8=32$ bytes. Two certificates for the same key have different fingerprints.
+Certificate viewers also show a **fingerprint**. That is the [hash](#hashes) of the whole certificate, calculated by the viewer. With SHA-256, it has $256/8=32$ bytes. It is useful for checking whether two certificates are the same one.
 
 :::check
-Does `*.example.com` cover `example.com`? Answer yes or no.
-The star stands for exactly one label.
-No. That is why CAs usually put both names in the SAN list.
+Is `example.com` covered by `*.example.com`? Answer yes or no.
+The star stands for exactly one part. Is there one here?
+No. That is why most certificates contain both names.
 no
 
 :::exercise
-A certificate has `Extended Key Usage: clientAuth` only, and somebody installs it on a web server. Name, date and chain are fine. What happens?
-What must the browser find in this extension?
-Browsers require `serverAuth`, so they refuse with an error about an invalid purpose. The certificate is good for logging in to a server as a client.
+A certificate has the right name and the right date, and a trusted CA signed it. Under Extended Key Usage, it only says `clientAuth`. Somebody installs it on a website. What happens?
+What is the certificate allowed to be used for?
+The browser refuses. It requires `serverAuth`. The certificate is like a driving licence at a passport check: genuine, but not meant for this.
 
 ## ASN.1 and DER, byte by byte | der | ASN.1 và DER, từng byte một | Standard
 
-A signature covers exact bytes. Two programs must therefore write the same certificate in exactly the same way. This is the job of ASN.1 and DER.
+A signature covers exact bytes. If the CA's program writes the date in one way and Alice's browser reads and rewrites it slightly differently, the signature no longer fits, although both mean the same. So there has to be exactly **one** way of turning a certificate into bytes. You will understand it after a few minutes, and then you can read a certificate with the naked eye.
 
-**ASN.1** describes the structure, like a schema: "a certificate is a sequence of three things". **DER** says how each value turns into bytes, with only one permitted way.
+### Boxes with labels
 
-### Tag, length, value
+The rule is called **DER**. Everything is packed into boxes, and each box has three parts:
 
-Every element consists of a **tag** byte for the type, a **length**, and the **content**.
+1. A **tag**: one byte that says what is inside.
+2. A **length**: how many bytes the content has.
+3. The **content** itself.
 
-| Tag | Type |
+Take the bytes `02 01 05`. The tag `02` means whole number. The length `01` means one byte follows. The content is `05`. So this box says: the number 5.
+
+A second box: `0c 02 68 69`. The tag `0c` means text. Length 2. The content is `68 69`, and in [UTF-8](#bits) that is "hi".
+
+Boxes can contain boxes. The tag `30` means "a sequence of things". Let us pack both boxes into one:
+
+`30 07 02 01 05 0c 02 68 69`
+
+The 7 is the length of everything inside, $3+4$ bytes. A whole certificate is one big box with boxes in boxes.
+
+| Tag | Content |
 |---|---|
-| `02` | INTEGER |
-| `03` | BIT STRING |
-| `04` | OCTET STRING |
-| `06` | OBJECT IDENTIFIER |
+| `02` | A whole number |
+| `03`, `04` | Raw bits or bytes |
+| `06` | The identifier of a thing, see below |
 | `0c`, `13` | Text |
-| `17` | Time |
-| `30` | SEQUENCE, contains further elements |
-| `31` | SET |
+| `17` | A point in time |
+| `30`, `31` | A box with further boxes |
 
-A length below 128 is one byte. Otherwise the first byte is 128 plus the number of length bytes. So `30 82 02 5d` opens a sequence of $\texttt{025d}_{16}=605$ bytes. In Base64 a file that starts `30 82` begins with `MI`, and that is why PEM certificates look so similar.
+### Long contents
 
-### Explore a real certificate
+One byte for the length is not enough for more than 127. Then the first byte says how many length bytes follow. `82` means "the next two bytes are the length". A certificate may start with `30 82 02 5d`: a sequence whose length is $\texttt{025d}$ in hex, $2\cdot256+93=605$ bytes.
 
-This certificate was made for the course with OpenSSL. Move the slider and read it element by element.
+By the way, the bytes `30 82` turn into the letters `MII` or `MIH` or similar in [Base64](#bits). That is why nearly all certificate files begin with `MI`.
+
+### Walk through a real one
+
+This is a genuine certificate, made for this course. Go through it with the slider.
 
 ```lab
 der
 ```
 
-### Object identifiers
+Element 1 is the big outer box. Look for these: the serial number (a whole number), the name `www.example.test` (text), and two points in time. The text "2.5.4.3 = commonName" announces that a name follows.
 
-Algorithms and fields have worldwide numbers such as `2.5.4.3` for the common name. The first two numbers $a.b$ are packed into one byte as $40a+b$. The others are written in base 128, with the top bit set on all bytes except the last.
+### Numbers for things
+
+What is that 2.5.4.3? Every algorithm and every kind of field has a worldwide number, an **object identifier** or OID. It works like an address: first the country, then the city, then the street. So nobody has to argue about spelling or language.
+
+In bytes, 2.5.4.3 is written `55 04 03`. The first two numbers share a byte: $2\cdot40+5=85$, and that is 55 in hex. Numbers over 127 take several bytes. The program shows how:
 
 ```python
 def oid(content):
     parts, n = [content[0] // 40, content[0] % 40], 0
     for byte in content[1:]:
         n = n * 128 + (byte & 127)
-        if byte < 128:
+        if byte < 128:  # the last byte of this number
             parts.append(n)
             n = 0
     return ".".join(map(str, parts))
 
 print(oid(bytes.fromhex("550403")))  # 2.5.4.3
-print(oid(bytes.fromhex("2a8648ce3d0403" "03")))  # 1.2.840.10045.4.3.3
+print(oid(bytes.fromhex("2a8648ce3d040303")))  # 1.2.840.10045.4.3.3
 ```
 
-The second one means ECDSA with SHA-384. For your own files:
+The second one means "ECDSA with SHA-384". For your own files, OpenSSL lists all the boxes:
 
 ```bash
 openssl asn1parse -in server.crt -i
 ```
 
+You will also read the term **ASN.1**. That is the language for the blueprint: "a certificate consists of these three boxes in this order". DER is the rule for turning it into bytes.
+
 :::check
-A DER element starts with `04 20`. How many bytes of content follow?
+A box starts with `04 20`. How many bytes of content follow? Give the answer in decimal.
 `20` is hexadecimal.
-$2\cdot16=32$ bytes, for example a 256-bit key.
+$2\cdot16=32$ bytes. That could be a 256-bit key.
 32
 
 :::exercise
-Why is it dangerous if a program accepts several encodings of the same value, such as a length with extra zero bytes?
-Think of two programs reading the same certificate.
-They can read different things in the same bytes, or accept a changed encoding as the same certificate with a different fingerprint. Loose parsing of the padding in RSA signatures once allowed forgeries (BERserk, 2014). DER allows only one encoding to prevent this.
+Suppose a program is generous and also accepts the length 5 written as `82 00 05`. What could go wrong?
+Think of two programs that read the same bytes, or of the same certificate written in two ways.
+There would then be several byte forms of the same certificate, each with a different fingerprint. A block list by fingerprint could be evaded. It gets worse when two programs read different contents out of the same bytes. In 2014, sloppy reading of such lengths allowed forged RSA signatures. That is why DER permits exactly one form.
 
 ## File formats | formats | Định dạng tệp | Standard
 
-Much of the trouble with certificates is trouble with files. The same certificate can appear as `.pem`, `.crt`, `.cer` or `.der`, and the ending does not tell you reliably what is inside. Look at the content.
+Bob has bought a certificate and receives an e-mail with attachments: `shop.crt`, `shop.p7b`, `ca-bundle.pem`. His web server asks for a `.pfx`. Half of all trouble with certificates looks like this. The good news: there are only a handful of formats, and they mostly contain the same thing in different wrapping.
 
-### The containers
+### The two basic forms
 
-| Format | Looks like | Contains | Common endings |
-|---|---|---|---|
-| **DER** | Binary | One certificate or key | `.der`, `.cer` |
-| **PEM** | Text with `-----BEGIN …-----` | The same bytes in Base64, one or several objects | `.pem`, `.crt`, `.cer`, `.key` |
-| **PKCS#7** | Binary or PEM | Certificates only, never a private key | `.p7b`, `.p7c` |
-| **PKCS#12** (PFX) | Binary, often password protected | Can hold certificates and private keys. Check the contents | `.p12`, `.pfx` |
-| **JKS** | Binary, with password | Java's old key store. New versions use PKCS#12 | `.jks` |
-| **CSR** (PKCS#10) | PEM | A request, not a certificate | `.csr`, `.req` |
+**DER** is the pure form, the boxes from the [last lesson](#der). To the eye, it is unreadable binary data.
 
-PEM is DER in Base64 between two marker lines. The first line tells you what it is:
+**PEM** is the same in text form: the DER bytes in [Base64](#bits), between two marker lines. That way, a certificate can be copied and pasted.
 
-| First line | What it is |
-|---|---|
-| `BEGIN CERTIFICATE` | A certificate, public |
-| `BEGIN CERTIFICATE REQUEST` | A CSR, public |
-| `BEGIN PUBLIC KEY` | A bare public key |
-| `BEGIN PRIVATE KEY` | A private key in PKCS#8. Secret |
-| `BEGIN ENCRYPTED PRIVATE KEY` | The same with a passphrase |
-| `BEGIN RSA PRIVATE KEY`, `BEGIN EC PRIVATE KEY` | Older formats. Secret |
-| `BEGIN OPENSSH PRIVATE KEY` | An SSH key. Secret |
-
-### Which platform wants what
-
-| Platform | Wants |
-|---|---|
-| nginx, Apache, HAProxy | PEM. HAProxy wants certificate, chain and key in one file |
-| Windows, IIS, Azure | PFX |
-| Java, Tomcat | PKCS#12 or JKS |
-| Kubernetes | PEM in a secret of type `kubernetes.io/tls` |
-
-### Conversions
-
-```bash
-openssl x509 -inform DER -in a.cer -out a.pem                 # DER to PEM
-openssl x509 -in a.pem -outform DER -out a.der                # PEM to DER
-openssl pkcs12 -export -in server.crt -inkey server.key \
-        -certfile inter.crt -out site.pfx                      # PEM to PFX
-openssl pkcs12 -in site.pfx -out all.pem  # choose an output passphrase
-openssl pkcs7 -print_certs -in chain.p7b -out chain.pem       # PKCS#7 to PEM
+```text
+-----BEGIN CERTIFICATE-----
+MIICXTCCAeOgAwIBAgIUZ0yTqIGwMnUpU/SVuuFXeddg4RswCgYIKoZIzj0EAwMw
+...
+-----END CERTIFICATE-----
 ```
 
-If the third command produces a file that old Windows versions refuse, add `-legacy`. OpenSSL 3 uses newer encryption by default.
+A PEM file can contain several things one after the other. The first line of each block tells you what it is:
 
-### Size arithmetic
+| After `BEGIN` it says | It is | Secret? |
+|---|---|---|
+| `CERTIFICATE` | A certificate | No |
+| `CERTIFICATE REQUEST` | An [application](#issuing) for one | No |
+| `PUBLIC KEY` | Just a public key | No |
+| `PRIVATE KEY` | A private key | **Yes** |
+| `ENCRYPTED PRIVATE KEY` | A private key with a password | **Yes** |
+| `RSA PRIVATE KEY`, `EC PRIVATE KEY` | Private keys, older form | **Yes** |
+| `OPENSSH PRIVATE KEY` | A private key for SSH | **Yes** |
 
-Base64 turns $n$ bytes into $4\lceil n/3\rceil$ characters. A 1,200-byte certificate becomes 1,600 characters plus line breaks and marker lines.
+If you see the word PRIVATE, do not send the file to anyone.
+
+### The packages
+
+Sometimes you want to move several things in one file.
+
+- **PKCS#12**, also called **PFX** (`.p12`, `.pfx`): certificate, private key and intermediates in one file, protected by a password. Windows likes it.
+- **PKCS#7** (`.p7b`): only certificates, *never* a private key.
+- **JKS** (`.jks`): an old package used only by Java. New Java versions use PKCS#12.
+
+### The file ending is not reliable
+
+`.crt` and `.cer` can be PEM or DER. Open the file in a text editor. If you see `-----BEGIN`, it is PEM. If you see gibberish, it is probably DER or PKCS#12.
+
+Who wants what?
+
+| Program | Wants |
+|---|---|
+| nginx, Apache, HAProxy, Kubernetes | PEM |
+| Windows, IIS, Azure | PFX |
+| Java, Tomcat | PKCS#12 or JKS |
+
+### Converting
+
+OpenSSL turns everything into everything. You do not need to learn these lines by heart. Come back when you need one.
+
+```bash
+# DER to PEM, and back
+openssl x509 -inform DER -in a.cer -out a.pem
+openssl x509 -in a.pem -outform DER -out a.der
+
+# PEM files into one PFX for Windows
+openssl pkcs12 -export -in server.crt -inkey server.key -certfile inter.crt -out site.pfx
+
+# Unpack a PFX, or a P7B
+openssl pkcs12 -in site.pfx -out all.pem
+openssl pkcs7 -print_certs -in chain.p7b -out chain.pem
+```
+
+If an old Windows version refuses the PFX, add `-legacy` to the third command. New OpenSSL versions use an encryption that old Windows versions do not know.
 
 :::check
-You need to move a certificate together with its private key to a Windows server. Which format do you use?
-Only one common Windows format carries the key.
-PKCS#12, also called PFX.
-PFX|PKCS#12|PKCS12|.pfx|p12
+A DER certificate has 1,200 bytes. Base64 turns every 3 bytes into 4 characters. How many characters is that, without marker lines and line breaks?
+How many groups of three are there?
+400 groups with 4 characters each. $400\cdot4=1600$.
+1600
 
 :::exercise
-A colleague emails you `site.p7b` and says that the key is included. How do you know that they are wrong, and what do you ask for?
-What can PKCS#7 contain?
-A `.p7b` file holds only certificates. The private key is still where the CSR was created. Ask for a PFX file, sent over a safe channel with the password sent separately. Better still, create a new key on the target server and get a new certificate.
+A colleague sends you `site.p7b` and writes: "The private key is in there." How do you know that this is wrong? What do you ask for?
+What can a P7B contain?
+Only certificates. The private key is still on the computer where the application was created. You could ask for a PFX, with the password sent separately. Better: create a new key on the new server and have a new certificate issued for it. Then no private key has to travel at all.
 
 ## Chains and trust stores | chains | Chuỗi và kho tin cậy | Standard
 
-Who vouches for the CA? Another CA, and at the end a certificate that your device trusts without any further proof.
+A certificate is a passport for a key, and an authority signs it. But how does Alice's browser know that authority? It needs the authority's public key. And where does it get *that*?
 
-:::definition Chain of trust
-A **root certificate** is signed with its own key and is trusted because it is in the device's **trust store**. An **intermediate certificate** is signed by a root or another intermediate. The **leaf** or end-entity certificate belongs to the server. Each certificate is checked with the public key of the one above it.
+The question cannot go on for ever. Somewhere there has to be a start that you simply trust.
+
+### The list in your device
+
+The start is already on your phone. The maker put a list of about 150 authorities on it, each with its public key. This list is called the **trust store**. Its entries are called **root certificates**.
+
+Who gets onto the list? The authorities have to follow strict rules and be audited every year. Anyone who breaks the rules is removed, and that has happened to large companies.
+
+### Why there is a step in between
+
+A root key is terribly valuable. Whoever steals it can issue certificates for the whole world, and to replace it, all devices in the world would have to be updated. So it lies in a vault, on a computer without a network connection.
+
+For daily work, the root signs a second certificate, an **intermediate**. Its key does the routine work. If it is stolen, it is declared invalid and the root signs a new one. Bob's certificate at the end is called the **leaf**.
 
 ```mermaid
 flowchart TD
-  R["Root CA: in your trust store, key kept offline"] -->|signs| I["Intermediate CA: sent by the server"]
-  I -->|signs| L["www.example.com: sent by the server"]
-  L -->|"private key signs"| H["This connection"]
+  R["Root: on your device, key in a vault"] -->|signs| I["Intermediate: sent by Bob's server"]
+  I -->|signs| L["shop.example.com: sent by Bob's server"]
 ```
 
-### Why have intermediates?
+:::definition Certificate chain
+A chain leads from the leaf through one or more intermediates to a root. Every certificate is checked with the public key of the next one above. The root is not checked. It is trusted because it is in the trust store.
 
-A stolen root key would be a catastrophe, since replacing a root means updating every device in the world. So the root key stays offline in a vault and signs perhaps a few intermediates a year. If an intermediate is compromised, it can be revoked.
+### Climbing the chain
 
-### What the server must send
+Alice's browser starts at the bottom:
 
-The server sends its own certificate **and the intermediates**. It does not need to send the root, because a root that comes from a stranger proves nothing. Forgetting the intermediate is the most common mistake of all.
+1. The leaf says "issued by Intermediate X". Bob's server has sent X along. Does X's public key fit the signature on the leaf? Yes.
+2. X says "issued by Root Y". Is Y in my trust store? Yes. Does Y's public key fit the signature on X? Yes.
+3. At every step: is it valid today? Is the intermediate allowed to sign, with `CA:TRUE`? Has it been declared invalid?
+
+With $n$ intermediates, that is $n+1$ signatures to check.
+
+### The most common mistake of all
+
+Bob's server must send the leaf **and the intermediate**. If the intermediate is missing, there is a hole in the chain. The root does not need to be sent: Alice either has it or does not trust it anyway.
 
 ```lab
 chain
 ```
 
-### Path validation
+Go through all the cases. Pay special attention to "The intermediate is not sent". Many browsers know common intermediates or fetch the missing one. Then the website works in the browser, and an app or a program on a server fails. Bob says "It works for me!" and is wrong.
 
-For each step from the leaf upwards, the client checks:
-
-1. The issuer name matches the subject above, and the **signature** is correct.
-2. Each leaf and intermediate is within its **validity period**. Trust anchors are inputs to validation and follow local policy.
-3. Each intermediate has `CA:TRUE`, satisfies path length limits and permits `keyCertSign` if Key Usage is present.
-4. **Name constraints**, usage and policies are respected.
-5. None is **revoked**, as far as the client checks.
-6. The path ends at a certificate in the trust store.
-
-For a leaf with $n$ intermediates this takes $n+1$ signature checks.
-
-### Several paths
-
-A new root is not on old devices yet. A **cross-certificate** solves this: an older root signs the new root's key as well. So the same leaf can have two valid paths, and different devices may choose different ones. That is why "it works for me" proves little.
-
-### Who decides which roots are trusted?
+### Not every program uses the same list
 
 | Trust store | Used by |
 |---|---|
-| Windows (Microsoft) | Edge and most Windows programs |
-| Apple | Safari and all apps on Apple systems |
-| Chrome Root Store | Chrome on most platforms |
-| Mozilla (NSS) | Firefox, and through it most Linux distributions |
-| Java `cacerts` | Java programs, separate from the system |
+| Windows, Apple | Most programs on these systems |
+| Chrome Root Store | Chrome |
+| Mozilla | Firefox and most Linux systems |
+| Java `cacerts` | Java programs |
 | `certifi` | Many Python programs |
 
-A root you installed yourself may be known to the system but not to Java or Python. This explains a large share of all "works in the browser, fails in the script" problems.
+If your company has its own authority and its root is installed in Windows, then Java and Python still know nothing about it. This explains a large part of all cases of "works in the browser, fails in the program".
+
+There can also be two valid ways up. If a root is new and old devices do not know it yet, an old root signs its key as well. This is called a **cross-certificate**. Then different devices take different ways, and one of them can be broken while the other works.
 
 :::check
-Chain: leaf, two intermediates, root. How many certificates should the server send?
-The root is already on the client.
-The leaf and both intermediates.
+A chain consists of a leaf, two intermediates and a root. How many certificates should Bob's server send?
+Which one does Alice already have?
+The leaf and both intermediates, so 3.
 3
 
 :::exercise
-Why is a self-signed signature on a root certificate no evidence of anything?
-Who could create one?
-Anyone can create a certificate with any name and sign it with its own key. The signature only shows that the creator had the private key. Trust in a root comes from its place in the trust store, which was filled by the maker of the system after audits.
+A root certificate is signed with its own key. What does this signature prove?
+Could you make such a certificate for the name "Best Root CA of the World"?
+Almost nothing. Anyone can create a certificate with any name and sign it themselves. The signature only shows that the maker had the private key. A root is trusted because it is on the list in your device, and for no other reason.
 
 ## Types of certificates | certtypes | Các loại chứng chỉ | Standard
 
-"What type of certificate is this?" has several correct answers, because there are several independent ways to sort them.
+"What type of certificate do I need?" Ask three people and you will get three answers: "a wildcard", "an EV", "a client certificate". All three can be right, because they answer different questions. It is like asking what type of car it is: red, electric, or a van?
 
-### By position
+Here are the questions, one by one.
 
-Root, intermediate and leaf describe roles in a [chain](#chains). Equal subject and issuer names mean **self-issued**. A **self-signed** certificate also verifies with its own public key. Neither property grants trust. See [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html).
+### Question 1: Where in the chain?
 
-### By purpose
+Root, intermediate or leaf. We have [just seen that](#chains). When people say "I need a certificate", they mean a leaf.
 
-| Type | Names in it | Extended key usage | Used for |
-|---|---|---|---|
-| TLS server | Domain names, IP addresses | `serverAuth` | Websites, APIs, mail servers |
-| TLS client | Person, device or service | `clientAuth` | [mTLS](#mutual), VPN, Wi-Fi |
-| Code signing | Company | `codeSigning` | Programs, drivers |
-| S/MIME | Email address | `emailProtection` | Signed and encrypted email |
-| Document signing | Person or company | varies | PDF signatures, eIDAS in the EU |
-| Time stamping | Service | `timeStamping` | Proves when something was signed |
-| Smart card logon | User account | Microsoft-specific | Windows sign-in |
+### Question 2: What for?
 
-### By how carefully the identity was checked
-
-| Level | The CA checks | Shown to visitors |
+| Type | Belongs to | Used for |
 |---|---|---|
-| **DV**, domain validation | Control of the domain, automatically | Padlock |
-| **OV**, organisation validation | Also that the company exists | Same. Details only in the certificate |
-| **EV**, extended validation | More documents and calls | Same, since browsers dropped the green bar in 2019 |
+| TLS server | A website | The padlock in the browser |
+| TLS client | A person, device or program | Logging in without a password |
+| Code signing | A software company | Programs, apps, drivers |
+| E-mail (S/MIME) | An e-mail address | Signed and encrypted mail |
+| Document signing | A person or company | Signed PDF files |
+| Time stamping | A time service | Proof of when something was signed |
 
-The encryption is **identical** for all three. DV certificates are free from Let's Encrypt and others.
+The purpose is written in the certificate, in [Extended Key Usage](#xfields). You cannot use one for another.
 
-### By the names they cover
+### Question 3: How carefully was the owner checked?
 
-A single-name certificate, a **multi-domain** (SAN) certificate, or a **wildcard**. A wildcard is convenient, but the same private key then sits on many servers, and if one is broken into, all are affected. If each of $n$ servers is compromised with probability $p$, a shared key leaks with probability $1-(1-p)^n\approx np$.
+- **DV**, domain validation: a program checks that you control the domain. It takes seconds and is often free.
+- **OV**, organisation validation: a person also checks that the company exists.
+- **EV**, extended validation: more documents, more checks, more money.
 
-### By who trusts them
+And now the important part: **the encryption is exactly the same for all three.** The difference is only what is written in the certificate about the owner. Browsers used to show the company name in green for EV. They stopped in 2019, because hardly anyone noticed it. For almost every website, DV is the right choice.
 
-**Public** certificates come from a CA in the browsers' trust stores, must follow the rules of the CA/Browser Forum and appear in public logs. **Private** ones come from your own CA and are trusted only by devices on which you installed its root. For internal names such as `db.internal`, a public CA cannot issue at all.
+### Question 4: How many names?
 
-### By algorithm
+One name, a list of names, or a wildcard such as `*.example.com`. The wildcard is convenient, but often the same private key then lies on many servers. If one is broken into, all are affected. If each of $n$ servers is broken into with a small probability $p$, the key gets out with a probability of about $n\cdot p$.
 
-RSA, ECDSA or Ed25519 today, ML-DSA tomorrow. The algorithm of the key inside and the algorithm of the signature on it can differ: an RSA CA can certify an elliptic-curve key.
+### Question 5: Who is supposed to trust it?
+
+- **Public**: issued by a CA that is in every browser. For everything that strangers visit.
+- **Private**: issued by your own CA. Only devices on which you have installed its root trust it. For company servers with names such as `db.internal`, this is the only way, because public CAs may not issue for such names.
+- **Self-signed**: signed with its own key, without a CA. For a test on your own computer. Every visitor gets a warning.
+
+### Question 6: Which kind of key?
+
+RSA or an [elliptic curve](#curve-crypto) today, soon also [ML-DSA](#pqcerts) against quantum computers. The key inside and the signature on it may be of different kinds.
+
+### The questions put together
+
+Bob's shop: a leaf, for a TLS server, DV, for two names, public, with a curve key. That is one certificate, and all the terms fit at once.
 
 :::check
-Which of DV, OV and EV encrypts most strongly? Answer DV, OV, EV or same.
-Validation is about identity.
-All three use the same encryption.
-same
+Which protects best against eavesdropping: DV, OV, EV, or are they the same?
+What was checked more carefully, the encryption or the owner?
+They are the same. Only the check of the owner differs.
+same|the same
 
 :::exercise
-A salesperson claims that an EV certificate protects your shop's customers better against eavesdropping than a free DV certificate. What do you answer?
-Separate secrecy from identity checks.
-Protection against eavesdropping comes from TLS and the key exchange and is the same. EV documents that the company was checked. Hardly any visitor sees it, since browsers no longer highlight it.
+A salesperson tells Bob: "With our EV certificate for 400 dollars, your customers' data is better encrypted than with the free one." What does Bob answer?
+Where does the encryption come from?
+From the key exchange and AES, and that has nothing to do with the type of certificate. EV documents that somebody checked Bob's company papers. Customers hardly see that. If it matters to a business partner, it can be worth the money. It does not make the encryption better.
 
 ## Certificates that are not X.509 | beyondx | Chứng chỉ không theo X.509 | Standard
 
-**No, certificates come in several formats.** Browser HTTPS certificates use X.509. OpenSSH uses its own certificate format. An SSH user certificate can bind a key to several authorised names, called principals. Ask which program will verify the credential, what it must identify and which authority the program trusts.
+Do all certificates have the X.509 format? **No.** All certificates for websites do. But the idea, "someone signs the statement that this key belongs to this name", also exists in other forms. You carry some of them in your pocket.
 
-| Format | Who signs | Where it is used |
+| Format | Who signs | Where |
 |---|---|---|
-| **X.509** | A CA, in a hierarchy | Web, email, code, VPN, smart cards |
-| **OpenPGP** | Any user can sign any other's key | Encrypted email, Linux packages |
-| **SSH certificates** | One SSH CA, no chains | Logins to many servers |
-| **Card verifiable certificates** (CVC) | State or bank authorities | Passport readers, European ID cards |
-| **EMV certificates** | Card scheme, then bank, then card | Payment cards with chips |
-| **IEEE 1609.2** | Special vehicle authorities | Messages between cars |
-| **C509** | A CA. X.509 in a compact encoding | Small devices, still being standardised |
-| **Merkle Tree Certificates** | A CA signs a whole batch at once | The planned [post-quantum web](#pqcerts) |
+| X.509 | A CA | Web, e-mail, programs, VPN |
+| OpenPGP | Any user | Encrypted e-mail, Linux software |
+| SSH certificates | Your own SSH CA | Logging in to servers |
+| CVC | States | Readers for passports |
+| EMV | Card company, then bank | The chip on your bank card |
+| IEEE 1609.2 | Vehicle authorities | Cars that warn each other |
+| Merkle tree certificates | A CA, for many at once | Planned for the [web after quantum computers](#pqcerts) |
 
-### Identify a file before using it
+Two of them are worth a closer look, because they show different answers to the question "whom do I trust?"
 
-A certificate, a signing request and a private key can all arrive as text. A filename alone tells you very little. Here the samples are synthetic labels or parsed structures. Try all six. Never paste real keys into a web form.
+### OpenPGP: friends instead of authorities
 
-```lab
-credential
-```
+There is no authority here. Alice meets Bob, compares his key with him, and signs it. Carol does not know Bob, but she knows Alice and trusts her judgement. So Carol accepts Bob's key. This is called the **web of trust**.
 
-The [PEM label](https://www.rfc-editor.org/rfc/rfc7468) suggests what to parse. A [PKCS #12 container](https://www.rfc-editor.org/rfc/rfc7292) can hold several objects. Parsing checks structure. Deciding whether to trust a credential requires a separate verification step for its intended use.
+It is a beautiful idea: no central power. In practice, it demands a lot of its users, and most people never managed it.
 
-### OpenPGP: a web instead of a tree
+### SSH certificates: an authority of your own
 
-In OpenPGP there are no official authorities. Alice signs Bob's key after meeting him. Whoever trusts Alice's judgement can then trust Bob's key. This **web of trust** needs no central power, but it asks a lot of its users. Today many people instead look up keys at a provider or compare fingerprints.
+Bob now has 50 employees and 200 servers. To log in with [SSH](#families), the usual way is to store each employee's public key on each server. That makes $50\cdot200=10000$ entries. If somebody leaves, 200 lists have to be changed.
 
-### SSH certificates
+With certificates, it is easier. Bob creates one SSH CA. Each server gets a single line: "trust whatever this CA has signed". Every morning, employees receive a certificate that is valid for 8 hours. If someone leaves, they simply get no new one.
 
-SSH host keys authenticate servers. User keys authenticate users. With $u$ users and $s$ servers, distributing individual user keys may require $u\cdot s$ entries. A server can instead trust an SSH user CA through `TrustedUserCAKeys` and check the certificate principal against its local policy.
-
-Use a fresh private lab directory. Choose passphrases when prompted. These keys stay local. Inspect the principal and validity interval without changing any server settings.
+You can try this in an empty folder. Nothing on your system changes:
 
 ```bash
 umask 077
@@ -409,432 +471,552 @@ ssh-keygen -s ssh_ca -I alice -n alice -V +8h alice.pub
 ssh-keygen -L -f alice-cert.pub
 ```
 
-OpenSSL cannot read this file, because it is not X.509. It has its own simple binary layout with a list of names, a validity period and permissions.
+Line 2 makes the CA, line 3 Alice's key. Line 4 signs Alice's key for the user name `alice`, for 8 hours. Line 5 shows the finished certificate. OpenSSL cannot read it, because it is not X.509.
 
-### Things that resemble certificates
+### What do I have in front of me?
 
-- A **JSON Web Token** is a signed statement about a user, usually valid for minutes. It normally binds no key.
-- A **passkey** is a bare key pair registered with one website. It needs no CA, because the site remembers the public key.
-- **DANE** publishes keys in signed DNS records and uses DNSSEC as its hierarchy.
+Somebody hands you a file. Is it a certificate, an application, a private key? Practise with these six samples:
+
+```lab
+credential
+```
+
+Read the label in full, not only the first word. `CERTIFICATE REQUEST` is not a certificate.
+
+### Things that look similar but are something else
+
+- A **passkey** is just a key pair for one website. It needs no certificate, because the website itself remembers your public key when you register.
+- A **JSON Web Token** (JWT) is a signed statement such as "this user is logged in until 3 p.m." Usually there is no key in it.
 
 :::check
-With 50 users and 200 servers, how many user-key entries can classic SSH need, if everyone may log in everywhere?
-Multiply.
-$50\cdot200=10000$ entries, against 200 lines with an SSH CA.
-10000
+Bob has 50 employees and 200 servers. With an SSH CA, how many trust entries does he need in total, one per server?
+Each server only needs to know the CA.
+200 instead of 10,000.
+200
 
 :::exercise
-Compare how you remove a dismissed employee's access with plain SSH keys and with 8-hour SSH certificates.
-What has to be changed, and where?
-With plain keys you must find and delete the key on each server. With short-lived certificates you stop issuing new ones, and access ends within 8 hours everywhere. For immediate effect you also distribute a revocation list.
+An employee is dismissed at noon. How long can they still log in with their 8-hour SSH certificate from this morning? What if Bob cannot wait that long?
+When does the certificate run out?
+Until the 8 hours are over. For the usual case that is good enough. In an emergency, Bob distributes a list with the serial number of this certificate to all servers. SSH calls it a key revocation list.
 
 ## Getting a certificate: CSR and ACME | issuing | Xin chứng chỉ: CSR và ACME | Current
 
-How does a CA decide that you deserve a certificate for a domain? You prove that you control it, and today a program does this for you.
+Bob wants a certificate for `shop.example.com`. He goes to an authority and says: "This name belongs to me." Eve could say that, too. How does the authority check it, without knowing Bob, and within seconds?
 
-### The manual way
+### Prove that you control the name
+
+The authority sets Bob a small task: "Put a file with the content `x7Kq…` at `shop.example.com/.well-known/…`." Then it looks. If the file is there, the applicant controls the website. Eve cannot do this, because she has no access to Bob's server.
 
 ```mermaid
 sequenceDiagram
-  participant Y as You
-  participant C as Certificate authority
-  participant D as Your domain
-  Y->>Y: create a key pair
-  Y->>C: CSR with public key and names
-  C->>Y: put this token under the domain
-  Y->>D: publish the token
-  C->>D: look for the token from several places
-  C->>Y: signed certificate and intermediates
+  participant B as Bob
+  participant C as Authority
+  B->>B: makes a key pair
+  B->>C: application with public key and name
+  C->>B: "Put this file on your website"
+  B->>B: puts it there
+  C->>C: looks from several places in the world
+  C->>B: signed certificate and intermediate
 ```
 
-A **certificate signing request** (CSR) contains your public key and the names you want, signed with your private key. The private key stays with you. A CA that offers to create the key for you will also know it.
+It looks from several places so that Eve cannot deceive it by manipulating one single network route.
+
+### The application
+
+The application is called a **CSR**, certificate signing request. It contains the name and the **public** key, signed with the private key. The private key stays with Bob. If a provider offers to "create the key for you", then the provider has it, too.
+
+By hand, it looks like this:
 
 ```bash
 umask 077
 openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 \
-  -keyout server.key -out server.csr -subj "/CN=www.example.com" \
-  -addext "subjectAltName=DNS:www.example.com,DNS:example.com"
+  -keyout server.key -out server.csr -subj "/CN=shop.example.com" \
+  -addext "subjectAltName=DNS:shop.example.com"
 openssl req -in server.csr -noout -text -verify
 ```
 
-### ACME: the automatic way
+The first command makes a private key and an application. The second shows what is in the application, so that you can check the names before sending it.
 
-The ACME protocol (RFC 8555) automates all of this. Let's Encrypt introduced it, and most CAs now support it.
+### Letting a program do it
 
-| Challenge | You prove control by | Good for |
-|---|---|---|
-| HTTP-01 | A file under `/.well-known/acme-challenge/` on port 80 | One web server |
-| DNS-01 | A TXT record `_acme-challenge` | Wildcards, internal servers |
-| TLS-ALPN-01 | A special answer on port 443 | Servers without port 80 |
+Since 2015, nobody has to do that by hand any more. The free authority Let's Encrypt introduced a protocol called **ACME**. A program on Bob's server makes the key, sends the application, solves the task, installs the certificate and repeats everything in time before it expires.
 
 ```bash
-sudo certbot --nginx -d example.com -d www.example.com \
-     --key-type ecdsa --elliptic-curve secp384r1
-sudo certbot renew --dry-run        # test the renewal now, not on the day it matters
+sudo certbot --nginx -d shop.example.com --key-type ecdsa --elliptic-curve secp384r1
+sudo certbot renew --dry-run
 ```
 
-A **CAA** record in DNS states which CAs may issue for a domain: `example.com. CAA 0 issue "letsencrypt.org"`.
+The second line only rehearses the renewal. Do that on the first day, not when it is urgent.
 
-### Lifetimes are shrinking
+There are three kinds of tasks:
 
-:::claim Maximum lifetime of public TLS certificates
-The CA/Browser Forum decided in April 2025: **200 days** from 15 March 2026, **100 days** from 15 March 2027 and **47 days** from 15 March 2029. A domain check may then be reused for only 10 days. Let's Encrypt, which issues for 90 days, moves its default to 64 days on 10 February 2027 and to 45 days on 16 February 2028.
+| Task | Bob shows | Suitable for |
+|---|---|---|
+| HTTP-01 | A file on the website | A normal web server |
+| DNS-01 | An entry in the DNS | Wildcards, servers without internet access |
+| TLS-ALPN-01 | A special answer on port 443 | Special cases |
+
+With a **CAA** entry in the DNS, Bob can also state which authorities are allowed to issue certificates for his domain at all. All others must refuse.
+
+### Ever shorter lifetimes
+
+:::claim Maximum lifetime of public website certificates
+Decided by authorities and browser makers in April 2025: **200 days** since 15 March 2026, **100 days** from 15 March 2027, **47 days** from 15 March 2029. Let's Encrypt itself goes further: from 90 days today to 64 days on 10 February 2027 and 45 days on 16 February 2028.
+
+Why? A stolen key is then useful for a shorter time, and wrong information disappears sooner. The price: anyone who still does it by hand will be busy.
 
 ```lab
 lifetime
 ```
 
-With lifetime $T$ days and renewal after two thirds of it, a certificate is renewed $\frac{365}{2T/3}$ times a year. For 47 days that is almost 12 times. Doing it by hand stops being an option. Private CAs are not bound by these limits.
+Set the number of certificates to what you have at work or at home, and compare 398 days with 47. With renewal after two thirds of the time, 47 days means $365/(47\cdot\tfrac23)\approx11.6$ renewals a year for each certificate. That can only be done by a program.
+
+For your own private CA, these limits do not apply.
 
 :::check
-A 90-day certificate is renewed after two thirds of its lifetime. On which day?
+A certificate is valid for 90 days and is renewed after two thirds of that time. On which day?
 $\frac23\cdot90$.
-On day 60, which leaves 30 days to notice a failure.
+On day 60. That leaves 30 days to notice if something goes wrong.
 60
 
 :::exercise
-An internal server `wiki.corp.example.com` cannot be reached from the internet. How can it still get a publicly trusted certificate, and what becomes public?
-Which challenge does not need a connection to the server?
-Use DNS-01: only the public DNS zone needs a TXT record. The name `wiki.corp.example.com` will then appear in public [transparency logs](#revocation). If that is a problem, use a wildcard for `*.corp.example.com` or a private CA.
+Bob has an internal server `wiki.corp.example.com` that cannot be reached from the internet. Can it still get a public certificate? And what will strangers learn from it?
+Which of the three tasks does not need the server to be reachable?
+Yes, with DNS-01: only the public DNS needs an entry. But all public certificates appear in [public logs](#revocation), so anyone can find the name `wiki.corp.example.com`. If that bothers Bob, he takes a wildcard or a private CA.
 
 ## Revocation and transparency | revocation | Thu hồi và minh bạch | Current
 
-A certificate says "valid until March". What if the key is stolen in January? And how would you notice that some CA issued a certificate for your domain to a stranger?
+Bob's certificate is valid until the end of May. In March, his server is broken into, and the private key is stolen. The certificate does not know about it. It goes on saying "valid". What now?
 
-### Three ways to say "no longer valid"
+If you lose your bank card, you call the bank and have it blocked. For certificates, this is called **revocation**. Bob tells the CA, and the CA declares the certificate invalid. The hard part comes afterwards: how does Alice's browser learn about it?
 
-| Method | How it works | Trouble |
-|---|---|---|
-| **CRL** | The CA publishes a signed list of revoked serial numbers | Lists grow large |
-| **OCSP** | The client asks the CA about one certificate | Slow, tells the CA what you visit, usually ignored when it fails |
-| **OCSP stapling** | The server fetches the answer and sends it along | Rarely configured well |
+### Three attempts
 
-If a client continues when it gets no answer (**soft fail**), an attacker simply blocks the question. If it stops (**hard fail**), a broken CA server takes down websites. For this reason browsers moved to lists prepared in advance: Chrome distributes **CRLSets** and Firefox **CRLite**, a compact form of all revocations.
+**A list.** The CA publishes a signed list with the serial numbers of all revoked certificates, a **CRL**. That works, but the lists became huge. Nobody wants to download megabytes before opening a page.
 
-:::claim Current state
-OCSP is disappearing from the public web. Let's Encrypt stopped putting OCSP addresses in certificates in May 2025 and publishes only CRLs. The larger trend is short lifetimes: a certificate that is valid for a week hardly needs revocation.
+**Asking each time.** The browser asks the CA: "Is number 4711 still good?" This is called **OCSP**. But then the CA learns which websites Alice visits. And what if the CA does not answer? If the browser gives up, half the web fails with every breakdown at the CA. If it carries on, Eve only needs to block the question. In fact, browsers carried on, so the check was worth little.
 
-If a key leaks at a random time during a lifetime of $T$ days and nobody revokes it, the attacker can use it for $T/2$ days on average. Going from 398 to 47 days cuts this from 199 days to about 24.
+**Lists prepared by the browser maker.** Today, Chrome and Firefox collect the lists of all CAs, compress them heavily and send them to the browsers in advance. Then nobody has to be asked.
 
-### Certificate Transparency
+:::claim Where things stand
+OCSP is disappearing from the public web. Let's Encrypt has not supported it since 2025 and only publishes lists. The main trend is short lifetimes: a certificate that is valid for a few days hardly ever needs to be revoked.
 
-In 2011 attackers broke into the Dutch CA DigiNotar and issued a certificate for google.com, which was used against users in Iran. Since then the web has added a public record.
+How much does a short lifetime help? If a key is stolen at some point and nobody notices, Eve can use it for *half* the lifetime on average. With 398 days, that was 199 days. With 47 days, it is about 24.
+
+### A certificate that nobody ordered
+
+Now the other way round. In 2011, attackers broke into the Dutch CA DigiNotar and had it issue a certificate for `google.com`. It was genuinely signed. With it, internet users in Iran were spied on. Google knew nothing about it. How could it have?
+
+The answer is a public register, **Certificate Transparency**. Every public certificate has to be entered in logs that anyone in the world can search. Browsers accept only certificates with a receipt from these logs, called an **SCT**.
 
 ```mermaid
-flowchart LR
-  CA["CA"] -->|"submits certificate"| L["Public log, append-only Merkle tree"]
-  L -->|"signed timestamp, SCT"| CA
-  CA --> S["Certificate containing SCTs"]
-  S --> B["Browser requires SCTs"]
-  L --> M["Monitors and domain owners"]
+flowchart TD
+  C["CA wants to issue a certificate"] --> L["Enters it in public logs"]
+  L --> S["Logs return a receipt"]
+  S --> B["Browser accepts only with receipts"]
+  L --> M["Bob searches the logs for his name"]
 ```
 
-Every public certificate must be entered in logs that anybody can search. The logs are [Merkle trees](#hashsignatures), so they cannot quietly remove an entry. Look up your own domain at [crt.sh](https://crt.sh) and see what has been issued for it.
+The logs are built as [hash trees](#hashsignatures), so nobody can secretly remove an entry.
 
-### Revoke yourself
+This gives Bob a new possibility. He can be notified whenever anyone obtains a certificate for his domain. Try it yourself: search for a domain you know at [crt.sh](https://crt.sh). You will probably be surprised how many there are.
+
+### Revoke it yourself
 
 ```bash
-sudo certbot revoke --cert-name example.com --reason keycompromise
+sudo certbot revoke --cert-name shop.example.com --reason keycompromise
 ```
 
+After that, make a **new** key. A new certificate for the stolen key would be pointless.
+
 :::check
-A certificate lives for 200 days. A key leaks at a random moment and nobody notices. For how many days can the attacker use it on average?
-Half of the lifetime.
-100 days.
+A certificate is valid for 200 days. The key is stolen at a random time, and nobody notices. For how many days can Eve use it on average?
+Half the lifetime.
+$200/2=100$ days.
 100
 
 :::exercise
-Your monitoring reports a new certificate for `login.yourcompany.com` that nobody ordered. What do you do?
-There are harmless and harmful explanations.
-Find the issuer and ask colleagues, cloud services and the CDN provider, since they often request certificates themselves. If nobody knows it, assume that someone controls your DNS or web server: check those first, have the CA revoke the certificate and set CAA records.
+Bob gets a message: "New certificate for login.example.com." He did not order it. What does he do?
+There are harmless explanations, too. Whom would he ask first, and what does he check if nobody knows?
+First he looks at who issued it and asks colleagues and providers. Cloud services often order certificates by themselves. If nobody knows about it, someone probably controls his DNS or a server, because otherwise they could not have [solved the task](#issuing). He secures these first, then has the certificate revoked and sets a CAA entry.
 
 ## Certificates in action: TLS | tls | Chứng chỉ trong thực tế: TLS | Standard
 
-HTTPS carries HTTP over TLS. This [TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html) example is a new connection with server authentication, a suitable first key share and no client certificate. A retry adds a round trip. A resumed connection can omit the certificate exchange.
+Now everything comes together. Alice types `https://shop.example.com` and presses Enter. In less than a tenth of a second, her browser and Bob's server, who have never met, establish a secure connection. The protocol for this is called **TLS**. You already know every one of its tools.
 
-### Before the first message
+### The conversation in plain words
 
-Read the diagram as three questions. **What secret do we share?** Each peer sends a public key share and keeps its temporary private material. Each uses its own private material and the other share to derive the same secret in a Diffie–Hellman exchange. **Whose key is it?** The browser checks the name, issuer path and live signature. **How do we protect data?** HKDF derives separate keys for each direction. Each protected record carries a tag that the receiver verifies before using the contents.
+**Alice's browser:** "Hello. I want to go to `shop.example.com`. I know these ciphers. Here is my half of a [key exchange](#keyexchange)."
 
-### The handshake
+**Bob's server:** "Hello. We'll take AES-256-GCM. Here is my half."
+
+At this moment, both can calculate the shared secret. From here on, everything is encrypted. But the browser does not know yet *whom* it shares the secret with.
+
+**Bob's server:** "This is my [certificate](#certificate), and here is the intermediate."
+
+**Bob's server:** "And here is my [signature](#signatures) on everything we have said to each other so far."
+
+The browser checks: does the chain lead to a root I trust? Is the name right, is the date right? Does the signature fit the public key in the certificate? If so, the secret really is shared with Bob.
+
+**Both:** "Finished. Here is a [check value](#macs) of our entire conversation."
+
+**Alice's browser:** "Then please give me the page `/`."
 
 ```mermaid
 sequenceDiagram
   participant C as Browser
   participant S as Server
-  C->>S: ClientHello: random, ciphers, key share, server name (SNI)
-  S->>C: ServerHello: random, chosen cipher, key share
-  Note over C,S: both derive keys, everything below is encrypted
-  S->>C: EncryptedExtensions
-  S->>C: Certificate: leaf and intermediates
-  S->>C: CertificateVerify: signature over the handshake
-  S->>C: Finished: MAC over the handshake
+  C->>S: ClientHello: name, ciphers, key half
+  S->>C: ServerHello: chosen cipher, key half
+  Note over C,S: from here on everything is encrypted
+  S->>C: Certificate and intermediate
+  S->>C: Signature over the conversation
+  S->>C: Finished
   C->>S: Finished
-  C->>S: HTTP request
+  C->>S: First request
 ```
 
-| Tool | Its task here |
+### Why the signature covers the whole conversation
+
+Eve could have recorded an earlier signature of Bob's and play it back. That does not help: the conversation contains fresh random values, so an old signature does not fit.
+
+Eve could also remove the good ciphers from the first message, so that both agree on a bad one. Then Alice and Bob would have seen different conversations. The signature would not fit, and the connection would break off.
+
+And in the middle, as in the [key exchange without a signature](#keyexchange)? Eve would have to sign her own key half as Bob. She cannot.
+
+### Who does what
+
+| Tool | Its job |
 |---|---|
-| [Key exchange](#keyexchange), today often X25519MLKEM768 | A fresh shared secret with forward secrecy |
-| [HKDF](#passwords) | Turns it into separate keys |
-| [Certificate](#certificate) | Says whose public key this is |
-| [Signature](#signatures) in CertificateVerify | Proves that the server holds the private key, now |
-| [AEAD](#aead) | Protects the data |
+| Key exchange | Creates the secret. New every time, so old recordings stay safe |
+| Certificate | Says whose public key this is |
+| Signature | Proves that the server has the private key, right now |
+| [Key derivation](#passwords) | Makes one key per direction out of the secret |
+| [AEAD](#aead) | Encrypts the data and notices changes |
 
-The signature covers a hash of all messages so far, including both random values. A recording of an earlier handshake is therefore useless. Someone who tampers with the first messages, for example to force weak ciphers, changes the hash and is noticed.
+Many people think that the certificate encrypts the data. You now know better: it is only there to identify.
 
-The browser compares the requested name against the SAN under the [service identity rules](https://www.rfc-editor.org/rfc/rfc9525.html). The CA signature authenticates the binding. CertificateVerify proves current possession of the server key. Finished confirms the transcript using a derived secret.
+### Many websites on one computer
 
-### SNI
+Hundreds of websites often share a single server. That is why the browser gives the name in its very first message. This is called **SNI**, server name indication. The server uses it to choose the right certificate. If it is missing or wrong, the server shows the wrong one, a [popular source of errors](#errors).
 
-Many websites share one IP address. The browser therefore names the site in the first message, the **server name indication**, and the server picks the matching certificate. Without it you may get the wrong one, which is a [frequent error](#errors). Encrypted Client Hello hides this name from observers.
+### The versions
 
-### Versions
-
-| Version | Status |
+| Version | Assessment |
 |---|---|
-| SSL 2, SSL 3 | Broken, disabled everywhere |
-| TLS 1.0, 1.1 | Retired by browsers in 2020 |
-| TLS 1.2 (2008) | Acceptable with ECDHE and AEAD |
-| TLS 1.3 (2018) | Use this. The insecure options no longer exist |
+| SSL 2 and 3, TLS 1.0 and 1.1 | Outdated, switched off |
+| TLS 1.2 | Fine when configured well |
+| TLS 1.3 | Use this. The bad options no longer exist |
 
-A TLS 1.2 suite such as `ECDHE-RSA-AES256-GCM-SHA384` names everything: key exchange, certificate type, cipher, hash. A TLS 1.3 suite such as `TLS_AES_256_GCM_SHA384` names only cipher and hash.
+The old name SSL is still in use, "SSL certificate" for example. TLS is what is meant.
 
-### Costs
-
-A TLS 1.3 handshake adds one round trip to the TCP connection, TLS 1.2 adds two. With a round-trip time of $t$ the first byte of the answer arrives after about $3t$ instead of $4t$. Resumed connections can send data at once (0-RTT), but such data can be replayed, so it is only suitable for harmless requests.
+You can watch the conversation yourself:
 
 ```bash
-openssl s_client -connect example.com:443 -servername example.com -tls1_3 </dev/null
+openssl s_client -connect example.com:443 -servername example.com </dev/null
 curl -v https://example.com -o /dev/null
 ```
 
+The exact rules are in [RFC 8446](https://www.rfc-editor.org/rfc/rfc8446.html).
+
+### How long does it take?
+
+What costs time is the way. If a message to the server and back takes $t$, TLS 1.3 needs one such trip before the request can go out, TLS 1.2 two. Between Sydney and London, with $t$ at about a quarter of a second, you notice that.
+
 :::check
-How many round trips does a full TLS 1.3 handshake need before the browser can send its request?
-The client can send its request together with its Finished message.
+How many round trips does TLS 1.3 need before the browser can send its first request?
+The browser sends its request along with its "Finished".
 One. TLS 1.2 needs two.
 1|one
 
 :::exercise
-An attacker records your TLS 1.3 traffic today and steals the server's private key next month. What can they read?
-What did the certificate key do in the handshake?
-Nothing of the recording. The key only signed. The session keys came from temporary Diffie–Hellman values that were deleted. The attacker can impersonate the server from now on, until the certificate is revoked or expires. A future quantum computer is a different matter if the exchange was purely classical.
+Eve records Alice's connection today. Next month she steals Bob's private key. What can she do with it?
+What was the private key used for in the conversation?
+She cannot read the recording. The private key only signed. The secret came from the key exchange, and those temporary numbers have been deleted. But from now on, she can pretend to be Bob until the certificate expires or is revoked. (With a large quantum computer she could also break the key exchange later. That is why there are [new methods](#mlkem).)
 
 ## One request, two TLS connections | proxy | Một yêu cầu, hai kết nối TLS | Established
 
-Your browser shows a valid certificate for `shop.example.test`. The page still says the upstream connection failed. Both observations can be true. A **reverse proxy** accepts the browser connection, reads the request, then makes its own connection to an origin server.
+Bob's shop has grown. Between Alice and the actual shop program there is now a second computer that accepts all visitors and passes on their requests. Such a computer is called a **reverse proxy**. Many companies rent one from providers such as Cloudflare.
+
+One day, Alice sees a proper padlock and a perfect certificate, but the page says "502 Bad Gateway". The certificate is fine, and there is still a certificate error. How can that be?
+
+### There are two connections
+
+TLS protects the way between two computers. Here there are two ways:
 
 ```mermaid
-flowchart LR
-  B["Browser"] -->|"A · shop.example.test"| P["Reverse proxy"]
-  P -->|"B · app.internal.test"| O["Origin"]
+flowchart TD
+  B["Alice's browser"] -->|"A: shop.example.test"| P["Proxy"]
+  P -->|"B: app.internal.test"| O["The shop program"]
 ```
 
-### Name the client on each connection
+The proxy decrypts Alice's request, looks at it, and sends it on through a *new* TLS connection. On the second way, the proxy plays the role of the browser. It checks the certificate of the shop program, just as Alice's browser checked its own.
 
-| Question | A | B |
+| | Connection A | Connection B |
 |---|---|---|
-| Who checks the certificate? | Browser | Proxy |
-| Expected DNS name | shop.example.test | app.internal.test |
-| Who holds the server key? | Proxy | Origin |
-| Trust anchors in this example | Browser’s public roots | Private root configured at the proxy |
+| Who checks? | Alice's browser | The proxy |
+| Which name is expected? | `shop.example.test` | `app.internal.test` |
+| Which roots are trusted? | Those in the browser | Those Bob entered in the proxy |
 
-For this example the proxy uses the configured origin name for both SNI and verification. The HTTP Host header can be different. A browser request that traverses both connections passes through $2$ independent TLS sessions. The proxy can read the HTTP message. Its operators and logs are part of your trust boundary.
+If B fails, Alice cannot see why. Her browser only knows A, and A is fine. (The names end in `.test` here because the lab uses them. This ending is reserved for tests.)
 
-### Predict the result before changing a field
-
-Assume fresh connections, no cache, valid dates and complete chains. The lab shows the first failed check per connection. Make B succeed. Then remove its trusted root. Finally make A fail. Which change prevents the proxy from receiving an HTTP request?
+### Break it in different ways
 
 ```lab
 proxy
 ```
 
-### Read the evidence
+Three tasks:
 
-A browser certificate viewer only shows A. Use the proxy’s origin connection log for B. Record the expected name, presented [SAN](#xfields), [issuer path](#chains) and the specific verification error. A generic HTTP 502 alone does not identify the cause. Fix the failing connection and verify both again.
+1. Make both connections work.
+2. Remove the private root. Now B fails, because the proxy does not know the authority.
+3. Choose the wrong certificate for the proxy. Now A fails, and B is not even attempted. Alice sees a browser warning instead of a 502.
+
+That already gives you a rule: **a warning from the browser means connection A. A 502 behind a proper padlock can mean connection B.**
+
+### Where to look
+
+For A, look in the browser. For B, look in the log of the proxy. It says something like "certificate verify failed" with the reason. The 502 itself does not tell the reason. It could also be that the shop program has simply crashed.
+
+And one more thing to be aware of: the proxy sees everything in readable form. Whoever runs it can read along. If it is a rented one, that is a matter of trust, as in the lesson on [who can read what](#boundaries).
 
 :::check
-How many server certificate chains can you directly inspect in the browser for this one request?
-Where does the browser connection end?
-One. The proxy is the client on B.
-1|one
+Alice's request passes through one proxy. How many separate TLS connections are involved?
+Count the ways.
+$1+1=2$.
+2|two
 
 :::exercise
-The origin certificate covers only shop.example.test. The proxy expects app.internal.test. Would adding the private root fix the name error?
-Separate issuer trust from service identity.
-No. Verify the intended origin name first. Issue a certificate covering that name or correct the proxy configuration if it names the wrong service. Keep name and chain checks enabled.
+The shop program shows a certificate for `shop.example.test`. The proxy expects `app.internal.test`. A colleague suggests: "Let's add the private root to the proxy." Does that help?
+Is it a problem with the authority or with the name?
+No. The root answers the question "who signed?" Here the *name* is wrong. Either the shop program needs a certificate with the name `app.internal.test`, or the proxy is set up to expect the wrong name. Simply switching off the check would be the worst solution: then the proxy would also accept Eve.
 
 ## Mutual TLS, email, code and more | mutual | mTLS, thư điện tử, mã nguồn và hơn thế | Standard
 
-Certificates do more than secure websites. This lecture walks through the other uses, so that you recognise them at work.
+So far, certificates have identified websites. The same idea works wherever someone has to prove who they are. You meet these uses at work, usually when something has expired.
 
-### Mutual TLS
+### When the visitor also shows a passport
 
-In ordinary TLS only the server shows a certificate. In **mTLS** the client does too, and the server checks it against its own list of CAs.
+On a normal website, only the server identifies itself. Alice then logs in with a password. But when Bob's shop talks to the bank's computer, there is no human to type a password. So Bob's program shows a certificate as well. Both sides check each other. This is **mutual TLS**, or mTLS.
+
+This is how the bank might set it up in nginx:
 
 ```nginx
 server {
     listen 443 ssl;
     ssl_certificate         /etc/ssl/fullchain.pem;   # who we are
     ssl_certificate_key     /etc/ssl/server.key;
-    ssl_client_certificate  /etc/ssl/clients-ca.pem;  # whom we accept
+    ssl_client_certificate  /etc/ssl/clients-ca.pem;  # whose visitors we accept
     ssl_verify_client       on;
 }
 ```
+
+And this is how Bob's program calls it:
 
 ```bash
 curl --cert client.crt --key client.key https://api.example.com/
 ```
 
-Service meshes such as Istio give each service a certificate that lives for hours. Use a **private CA** for clients. Public CAs are leaving this field: Let's Encrypt removed `clientAuth` from its certificates in 2026.
+For client certificates, you use your **own private CA**. Only your own partners are supposed to get in, not everybody who has some certificate. Public authorities are withdrawing from this field anyway.
 
-### The other uses
+### Programs that outlive their certificate
 
-| Use | What the certificate does | Typical trouble |
+Alice downloads Bob's app. Windows shows "Verified publisher: Bob's Shop". Behind it is a **code signing** certificate.
+
+Here is a puzzle. Bob signs the app in 2026, and his certificate expires in 2027. Should the app stop installing in 2028? No, because the signature was made while the certificate was valid. But how does Windows know *when* it was made? Bob could write down any date.
+
+That is why Bob has a **time stamp** added by an independent service, which signs "I saw this signature on 5 May 2026". Then the rule is:
+
+$$\text{Not Before}\le\text{time stamp}\le\text{Not After}$$
+
+If the time stamp is missing, the signature dies with the certificate. It is a popular mistake that only shows a year later.
+
+### E-mail: two keys, two rules
+
+With **S/MIME**, Alice can sign and encrypt e-mail. If she loses her *signing* key, she makes a new one, and that is all. If she loses her *decryption* key, she can never read her old mail again.
+
+So companies keep a copy of decryption keys. Of signing keys, they must **not** keep a copy, because whoever has it could sign in Alice's name.
+
+### Where else certificates are hidden
+
+| Where | What for | What goes wrong |
 |---|---|---|
-| **Wi-Fi with 802.1X** (EAP-TLS) | Device and network identify each other | Users accept any server certificate |
-| **VPN** (IPsec, OpenVPN) | Identifies gateway and user | Expired client certificates |
-| **Email, S/MIME** | Signs and encrypts mail for a person | Old keys are needed to read old mail |
-| **Mail transport** (STARTTLS) | Encrypts between mail servers | Often not verified, unless MTA-STS or DANE is used |
-| **Code signing** | Shows who published a program | Keys must be in hardware since 2023 |
-| **Documents** | Legally effective signatures | The signature needs a time stamp |
-| **Devices, IoT** | Identity built in at the factory | No way to renew it after ten years |
-| **Single sign-on, SAML** | Signs login messages | Expires unnoticed and stops all logins |
+| Company Wi-Fi | Laptop and network identify each other | Users click away the warning |
+| VPN | Gateway and user | The user's certificate has expired |
+| Between mail servers | Encrypted transport | The certificate is often not checked at all |
+| Single sign-on (SAML) | Signs "Alice is logged in" | Expires unnoticed, and nobody can log in |
+| Machines, cameras, cars | Identity from the factory | Nobody thought of renewal |
 
-### Why signed programs outlive their certificate
-
-A program signed in 2025 should still install in 2030. A **time stamp** by a third party proves that the signature existed while the certificate was valid. So the rule is
-
-$$t_{\text{notBefore}}\le t_{\text{signed}}\le t_{\text{notAfter}},$$
-
-with the signing time in place of the current time. Without a time stamp, the signature ends with the certificate. If the key turns out to have been stolen, the CA revokes the certificate from a certain date, and everything signed later becomes invalid.
-
-### Encryption certificates need an archive
-
-If a signature key is lost, you create a new one. If an S/MIME **encryption** key is lost, all old mail is unreadable. Companies therefore keep a copy of encryption keys but never of signature keys, since a copy would let others sign in your name.
+If "suddenly nobody can log in any more", think of the fourth line.
 
 :::check
-In mutual TLS, how many parties prove their identity with a certificate?
-The word is in the name.
-Two, the server and the client.
+With mutual TLS, how many sides show a certificate?
+The word "mutual" says it.
+Two.
 2|two
 
 :::exercise
-A company checks client certificates with `ssl_client_certificate` pointing to the bundle of all public CAs. Why is this wrong?
-Who can get a certificate from a public CA?
-Anyone in the world who has a client certificate from one of these CAs would be let in. The list must contain only the company's own client CA, and the application should also check which name the certificate carries.
+The bank enters the list of all public authorities as `ssl_client_certificate`. "Then at least it is certain that all certificates are genuine." What is wrong with that?
+Who can get a certificate from a public authority?
+Anyone. Eve could obtain a genuine certificate for her own name, and the bank would let her in. Genuine does not mean invited. Only the bank's own CA for its partners belongs in there. And afterwards, the program should still look at *which* partner is calling.
 
 ## Installing certificates | installing | Cài đặt chứng chỉ | Standard
 
-You have a certificate, a key and an intermediate. This lecture shows where they go, and how to check your work before your users do.
+Bob has three files: `server.crt` (his certificate), `inter.crt` (the intermediate) and `server.key` (his private key). Now they have to go onto the server. In this lesson we go through it step by step, with the checks that save you a call at three in the morning.
 
-### Before you install
+### Step 1: Do the files belong together?
 
-Three files must fit together. The certificate and the key must contain the same public key:
+The certificate contains a public key. The private key has a matching public key. Both must be the same. Compare their fingerprints:
 
 ```bash
 openssl x509 -in server.crt -noout -pubkey | openssl sha256
-openssl pkey -in server.key -pubout        | openssl sha256   # must print the same hash
-openssl verify -CAfile root.crt -untrusted inter.crt server.crt
+openssl pkey -in server.key -pubout | openssl sha256
 ```
 
-Then build the chain file, **your certificate first**:
+Do both lines show the same? Good. If not, the server will refuse to start later, with a message like `key values mismatch`.
+
+### Step 2: Build the chain
+
+The server has to [send the intermediate, too](#chains). For that, put both certificates into one file, **Bob's own first**:
 
 ```bash
 cat server.crt inter.crt > fullchain.pem
+openssl verify -CAfile root.crt -untrusted inter.crt server.crt
 ```
 
-### Servers
+The second line checks whether the chain leads to the root. It should answer `server.crt: OK`.
+
+### Step 3: Tell the server
+
+For nginx:
 
 ```nginx
 server {
     listen 443 ssl;
-    server_name www.example.com;
+    server_name shop.example.com;
     ssl_certificate     /etc/ssl/fullchain.pem;
     ssl_certificate_key /etc/ssl/server.key;
-    ssl_protocols       TLSv1.2 TLSv1.3;
 }
 ```
 
-| Server | Setting | Reload |
+It is `fullchain.pem`, not `server.crt`. That is the place where the most common mistake of all happens.
+
+### Step 4: Reload
+
+The server read the files when it started. If you replace them, it does not notice. You have to tell it:
+
+```bash
+nginx -t && systemctl reload nginx
+```
+
+`nginx -t` first checks the settings for errors. "I replaced the file, but the old certificate is still showing!" is almost always a forgotten step 4.
+
+| Server | Where it goes | Then |
 |---|---|---|
-| nginx | `ssl_certificate` with the full chain | `nginx -t && systemctl reload nginx` |
-| Apache | `SSLCertificateFile` with the full chain | `apachectl configtest && systemctl reload apache2` |
-| IIS | Import the PFX into the machine store, then choose it in the site's binding | Takes effect at once |
-| Tomcat | A PKCS#12 key store in `server.xml` | Restart |
-| Kubernetes | `kubectl create secret tls web --cert=fullchain.pem --key=server.key` | Depends on the ingress controller |
+| Apache | `SSLCertificateFile` | `systemctl reload apache2` |
+| IIS | Import the PFX, choose it in the binding | Works at once |
+| Tomcat | PKCS#12 file in `server.xml` | Restart |
+| Kubernetes | A secret of type `tls` | Depends on the system |
 
-A process keeps the old certificate in memory until it reloads. "I replaced the file and the old one is still served" is almost always this.
+### Step 5: Check from outside
 
-### Trusting a private root
+Look at it from another computer, as a visitor sees it:
 
-| System | How to add a root |
+```bash
+openssl s_client -connect shop.example.com:443 -servername shop.example.com </dev/null
+```
+
+At the end, it must say `Verify return code: 0 (ok)`. The next stage explains everything else it shows.
+
+### The other side: trusting a private CA
+
+If your company has its own CA, every device needs its root:
+
+| System | How |
 |---|---|
-| Debian, Ubuntu | Copy to `/usr/local/share/ca-certificates/name.crt`, run `update-ca-certificates` |
-| Fedora, RHEL | Copy to `/etc/pki/ca-trust/source/anchors/`, run `update-ca-trust` |
-| Windows | `certutil -addstore Root root.crt`, or group policy |
-| macOS | Keychain Access, then set it to "Always Trust" |
+| Debian, Ubuntu | Copy to `/usr/local/share/ca-certificates/`, then `update-ca-certificates` |
+| Fedora, Red Hat | Copy to `/etc/pki/ca-trust/source/anchors/`, then `update-ca-trust` |
+| Windows | `certutil -addstore Root root.crt` |
+| macOS | Keychain Access, "Always Trust" |
 | Java | `keytool -importcert -cacerts -alias lab -file root.crt` |
 | Python `requests` | `REQUESTS_CA_BUNDLE=/path/bundle.pem` |
 | Node.js | `NODE_EXTRA_CA_CERTS=/path/root.crt` |
 
-:::warning
-Adding a root gives its owner the power to impersonate **every** website to that machine. Never install one that a website or an email asks you to install. Protect the key of your own root accordingly.
+:::warning A root is a master key
+Whoever owns a root on your device can pretend to be **any** website to you, including your bank. Never install one because a website or an e-mail asks you to.
 
-### Watch the date
-
-If renewal happens at $\frac23$ of the lifetime $T$, an alarm at $\frac14T$ remaining fires only when automation has already failed, and leaves time to react.
+### Keep an eye on the date
 
 ```bash
 openssl x509 -in server.crt -noout -enddate
 openssl x509 -in server.crt -noout -checkend 604800 && echo "good for 7 more days"
 ```
 
+The 604,800 is the number of seconds in a week: $7\cdot24\cdot3600$.
+
 :::check
-In which order do the certificates go into the chain file? Which one comes first: root, intermediate or leaf?
+Bob puts two certificates into `fullchain.pem`. Which one comes first: root, intermediate or leaf?
 The server introduces itself first.
-The leaf, then the intermediates. The root is normally left out.
+The leaf, `server.crt`. After it comes the intermediate.
 leaf
 
 :::exercise
-nginx reports `key values mismatch`. What happened, and how do you find the right key?
-Compare the public keys.
-The certificate belongs to another private key, often because a new key was generated after the CSR. Compare the hash of the public key for each key file on the machine. If none fits, create a new key and CSR and have the certificate reissued.
+nginx reports `key values mismatch`. Bob finds three different `.key` files on the server. How does he find the right one? And what if none fits?
+Step 1.
+He calculates the fingerprint of the public key for each of the three files and compares it with that of the certificate. If none fits, the right key is lost or on another computer. Then it is quickest to make a new key, a new application and a new certificate.
 
 ## Renewal, key rotation and recovery | renewal | Gia hạn, thay khóa và khôi phục | Established
 
-Your CA reports a successful renewal. Monitoring still reports three days to expiry. **Issuance** created a certificate. **Deployment** puts that certificate on every endpoint. Only an observation from the right client tells you which version it receives.
+Friday evening. The CA's e-mail says: "Your certificate has been renewed successfully." On Monday, the shop is down: "Certificate expired." Both were true. How can that happen?
 
-### What changed?
+### Renewed is not installed
 
-| Operation | What to compare |
-|---|---|
-| Renew a certificate | Issuer, serial number, fingerprint and validity dates change or need rechecking |
-| Rotate a key | The public key changes. Its fingerprint changes even if the names stay the same |
-| Change an issuer | The intermediate chain may change. Test a client with a clean trust store |
-| Retire a compromised key | Replace the key, request revocation of affected certificates and investigate access |
+Think of a new passport. The office has printed it, and it is lying in a drawer. At the airport, you show the old one.
 
-A certificate fingerprint covers the entire certificate. A public-key fingerprint covers only the encoded public key. If the first changes and the second stays the same, you have evidence of reissuance with the existing key.
+With certificates, there are three separate steps, and each can fail on its own:
 
-### A release with a stopping rule
+```mermaid
+flowchart TD
+  A["1. Issued: the CA has signed a new certificate"] --> B["2. Installed: it is on every server and loaded"]
+  B --> C["3. Seen: a visitor really receives it"]
+```
 
-1. Record the owner, hostnames, client trust stores, current fingerprint and renewal deadline. Include both sides of any [proxy](#proxy).
-2. Stage the new leaf, matching private key and intermediates together. Check the [key match](#installing), SAN, dates and purpose before activation.
-3. Update one instance. From a representative client verify the served chain, hostname and expected fingerprint. Send a normal application request.
-4. Stop if any check fails. For routine renewal you may restore the previous set only if it is still valid, trusted and uncompromised. For key exposure use a fresh key and [revoke](#revocation) the affected certificate.
-5. Complete the remaining instances. Alert on failed jobs and on the expiry observed by clients.
+The CA only knows about step 1. Only a look from outside tells you about step 3. So a good alarm does not ask "did the renewal program run?" but "which date does a visitor see?"
 
-### Set a deadline
+### Which one am I looking at?
 
-A 90-day certificate renews on day 60. Detection can take two days and recovery seven. The remaining margin is $90-60-2-7=21$ days. Include weekends and approval delays when you estimate recovery.
+After a change, you want to know whether you see the old or the new certificate. Compare the [fingerprints](#xfields). There are two, and they say different things:
+
+- The fingerprint of the **certificate** changes with every renewal.
+- The fingerprint of the **public key** changes only if the key is new.
+
+If the first has changed and the second has not, you have a new certificate for the old key. For a normal renewal, that is allowed. After a break-in it would be a disaster, because Eve has the old key.
+
+### A calm way to change
+
+1. **Prepare.** Check the new files as in [the last lesson](#installing), before touching anything.
+2. **One server first.** Change one and look at it from outside: name, date, chain, fingerprint.
+3. **Is something wrong? Stop.** Put the old certificate back, if it is still valid and the key was not stolen.
+4. **Then the others.** All of them, including the forgotten one in the corner.
+5. **Look again** from outside at each one.
+
+If the key was stolen, the order is different: a *new* key at once, a new certificate, install everywhere, then have the old one [revoked](#revocation).
+
+### How much time do you have?
+
+A 90-day certificate is renewed on day 60. Suppose the renewal fails. It takes 2 days until someone notices, and 7 days until it is repaired, because the person responsible is on holiday. Then there is still this much time left:
+
+$$90-60-2-7=21\text{ days}$$
+
+That is comfortable. Now calculate it with a lifetime of 47 days and renewal on day 31: $47-31-2-7=7$ days. That is tight. Shorter lifetimes demand quicker alarms.
 
 :::check
-With the same delays, how many days of margin remain if the first attempt is on day 75?
-Subtract the wait and both delays from 90.
-$90-75-2-7=6$ days.
+Same delays, 90-day certificate, but Bob does not renew until day 75. How many days are left?
+$90-75-2-7$.
+6 days.
 6
 
 :::exercise
-Three machines serve the new fingerprint. A fourth still serves the old one. Should the change be closed?
-What would a customer routed to the fourth machine see?
-Keep it open. Check that machine’s binding and reload result, confirm the certificate from a fresh connection and repeat the check for every advertised endpoint. Record the evidence before closing.
+Bob has four servers behind one address. Three show the new certificate, one the old. Bob tests three times from home, always sees the new one, and closes the ticket. What does he overlook, and what does he do better?
+Each visitor lands on a random one of the four.
+He was lucky. With three attempts, he misses the old server with a probability of $(3/4)^3\approx42\%$. Instead of testing by chance, he should ask each of the four servers directly, by its own IP address. The lesson on [method](#method) shows how.
