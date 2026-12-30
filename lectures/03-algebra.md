@@ -1,77 +1,150 @@
-# 3. Powers, groups and fields | From repeated multiplication to the arithmetic of bytes
+# 3. Powers, groups and fields | The mathematics of a lock that everyone can close and only one person can open
 
 ## Fast powers | powers | Lũy thừa nhanh | Established
 
-RSA and Diffie–Hellman both compute $b^e\bmod m$ with an exponent of hundreds of digits. Multiplying by $b$ again and again would outlast the universe. Squaring makes it quick.
+All ciphers of the last stage have the same difficulty. Alice and Bob need a shared secret *before* they can talk. Alice, sitting in the café, has never met Bob. She needs something like an open padlock: Bob hands out padlocks to everyone, anyone can snap one shut, and only Bob has the key that opens it.
 
-### Square and multiply
+This stage builds such a padlock from numbers. The tool is raising a number to a power on a clock. Let us first see that it works, then learn to do it fast. The next lesson explains why it works.
 
-Write the exponent in binary. Since $13=8+4+1$, we have $b^{13}=b^8\cdot b^4\cdot b$. Each of $b^2,b^4,b^8$ is the square of the one before. Reduce modulo $m$ after each step so the numbers stay small.
+### A padlock you can try by hand
+
+Bob announces two numbers to the whole world: 3 and 33. The rule for sending him a secret number is: multiply it by itself three times, and keep the remainder modulo 33.
+
+Alice wants to send 4. She computes $4^3=4\cdot4\cdot4=64$. On a clock with 33 positions, 64 is $64-33=31$. She sends 31.
+
+Bob knows a third number, 7, which he tells nobody. He computes $31^7$ modulo 33 and gets 4 again.
+
+```python
+print(4 ** 3 % 33)  # 31
+print(31 ** 7 % 33)  # 4
+print([m ** 3 % 33 for m in range(2, 10)])  # [8, 27, 31, 26, 18, 13, 17, 3]
+print([c ** 7 % 33 for c in [8, 27, 31, 26, 18, 13, 17, 3]])  # [2, 3, 4, 5, 6, 7, 8, 9]
+```
+
+In the code, `**` means "to the power of". The last two lines lock the numbers 2 to 9 and open them again. The number 3 closes the lock, the number 7 opens it, and they are different. Everybody may know the 3.
+
+With such small numbers Eve can find the 7 by trying. The real thing has the same form with numbers of more than 600 digits. It is called [RSA](#rsa), and it is the goal of this stage.
+
+### A problem of size
+
+With real sizes, Bob's exponent, the 7, becomes a number with about 600 digits. Multiplying one step at a time is out of the question: a computer that had been counting since the beginning of the universe would not even have reached a number with 30 digits. Is there a shortcut?
+
+### Squaring instead of multiplying
+
+To compute $7^{13}$, you could do 12 multiplications. Try this instead, on a clock with 101 positions. Start with 7 and square again and again:
+
+- $7^2=49$
+- $7^4=49^2=2401$, which is 78 on this clock
+- $7^8=78^2=6084$, which is 24
+
+Each step doubles the exponent. Now write 13 as a sum of these exponents: $13=8+4+1$. So
+
+$$7^{13}=7^8\cdot7^4\cdot7^1$$
+
+and we only need $24\cdot78\cdot7$, reduced modulo 101, which is 75. That was three squarings and two multiplications instead of twelve.
+
+How do you find the sum $8+4+1$? You write 13 in [binary](#bits): 1101. Every 1 says "this power is needed", and every 0 says "skip it".
 
 ```lab
 powmod
 ```
 
-An exponent with $k$ bits needs $k-1$ squarings and at most $k-1$ further multiplications. For a 2048-bit exponent that is at most about 4100 multiplications instead of $2^{2048}$.
+Set the base to 7, the exponent to 13 and the modulus to 101. Each row squares the number from the row before. When the bit of the exponent is 1, the result so far is multiplied. Then move the exponent to 255 and compare the number of steps in the text below the table with 254.
+
+Doubling reaches huge exponents quickly. An exponent with 2048 bits, about 617 digits, needs only 2047 squarings and at most as many multiplications. A phone does this in a few thousandths of a second.
 
 ```python
 def power(b, e, m):
     result = 1
     while e:
-        if e & 1:
+        if e & 1:             # is the last binary digit 1?
             result = result * b % m
-        b = b * b % m
-        e >>= 1
+        b = b * b % m         # square
+        e >>= 1               # drop the last binary digit
     return result
 
+print(power(7, 13, 101))  # 75
 print(power(7, 77, 101) == pow(7, 77, 101))  # True
-print(power(3, 200, 13))  # 9
 ```
 
-### The one-way street
+Python's own `pow(b, e, m)` does exactly this.
 
-Computing $y=g^x\bmod p$ is fast. Going from $y$ back to $x$ is the **discrete logarithm problem**, and no fast classical method is known for well-chosen large primes. The [discrete logarithm](#dlog) lecture looks at the best attacks.
+### A small leak
 
-### A leak in the loop
-
-The loop multiplies only when the current exponent bit is 1. If the exponent is a private key, the time or the power consumption of each round reveals the key bits. This is not theoretical: such attacks have read keys from smart cards. Real libraries do the same work for every bit. See [side channels](#sidechannels).
+Look at the loop again. When the bit is 1, it does an extra multiplication. When the bit is 0, it does not. If the exponent is Bob's secret and Eve can measure how long each round takes, or how much electricity it uses, she can read his secret bit by bit. This has really been done to bank cards. Good programs therefore do the same work for both bits. The lesson on [side channels](#sidechannels) returns to this.
 
 :::check
 What is $2^{10}\bmod 1000$?
-$2^{10}=1024$.
-$1024\bmod1000=24$.
+Square step by step: 2, 4, 16, 256 are the powers 1, 2, 4 and 8. And 10 = 8 + 2.
+$2^{10}=256\cdot4=1024$, and the remainder is 24.
 24
 
 :::exercise
-RSA public exponents are usually 65537. Why is that value convenient?
-Write it in binary.
-$65537=2^{16}+1$ is prime and has only two 1-bits. Raising to it takes 16 squarings and one multiplication, so encryption and signature checks are fast. Being prime makes it likely to be coprime to $\varphi(n)$.
+Most real padlocks of this kind use the public exponent 65537 instead of 3. In binary it is 1 followed by fifteen zeros and another 1. Why is that a convenient number?
+Count the squarings and the extra multiplications.
+$65537=2^{16}+1$. It needs 16 squarings and only one extra multiplication, so closing the lock is very fast. It is also large enough to avoid some attacks that are possible with 3.
 
 ## Fermat, Euler and orders | fermat | Định lý Fermat, Euler và cấp | Proved here
 
-Take powers of a number on a clock and they eventually repeat. The length of the cycle is the most important number in public-key cryptography: RSA works because of it, and Shor's quantum algorithm breaks RSA by finding it.
+In the last lesson, Bob locked with 3 and opened with 7, modulo 33. Raising to the third power and then to the seventh brought every number back. Why? This lesson answers that. The reason is that powers on a clock move in circles.
 
-:::theorem Fermat's little theorem
-If $p$ is prime and $p\nmid a$, then $a^{p-1}\equiv1\pmod p$.
+### Powers go round
 
-:::proof
-Multiply every residue in $1,2,\dots,p-1$ by $a$. Two results never agree, since $ax\equiv ay$ gives $x\equiv y$ after multiplying by $a^{-1}$. None is 0. So the products are the same residues in another order, and $a^{p-1}(1\cdot2\cdots(p-1))\equiv1\cdot2\cdots(p-1)\pmod p$. Cancel the invertible factor $1\cdot2\cdots(p-1)$.
+Take the powers of 2 on a clock with 7 positions. Each number is twice the one before, reduced modulo 7:
 
-:::theorem Euler's theorem
-If $\gcd(a,n)=1$, then $a^{\varphi(n)}\equiv1\pmod n$.
+| Exponent | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Power of 2 | 2 | 4 | 1 | 2 | 4 | 1 | 2 |
 
-The proof is the same, using only the $\varphi(n)$ units. A useful consequence: exponents may be reduced modulo $\varphi(n)$. If $e\equiv f\pmod{\varphi(n)}$, then $a^e\equiv a^f\pmod n$ for every unit $a$.
+After three steps we reach 1, and from there everything repeats. Now the powers of 3:
 
-### Order and generators
+| Exponent | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Power of 3 | 3 | 2 | 6 | 4 | 5 | 1 | 3 |
 
-:::definition Order
-The **order** of a unit $a$ modulo $n$ is the smallest $r\ge1$ with $a^r\equiv1\pmod n$. If the order modulo a prime $p$ equals $p-1$, then $a$ is a **generator**: its powers reach every nonzero residue.
+This circle has length 6 and visits every number from 1 to 6.
+
+:::definition Order and generator
+The **order** of $a$ modulo $n$ is the length of the circle: the smallest exponent $r\ge1$ with $a^r\equiv1\pmod n$. On the clock with 7 positions, 2 has order 3 and 3 has order 6. A number whose powers visit every number except 0 is a **generator**.
 
 ```lab
 cycle
 ```
 
-Try several values of $g$ for the same prime. The order always divides $p-1$. Suppose $a^m\equiv1$ and write $m=qr+s$ with $0\le s<r$. Then $a^s\equiv1$, and since $r$ was the smallest, $s=0$. So $r\mid m$, and in particular $r\mid p-1$.
+Choose the prime 7 (position 2 of the first slider) and compare with the tables. Then try larger primes and different values of $g$. Two things are worth noticing. The circle always comes back to 1. And its length always divides the prime minus 1: for 7, the lengths are 1, 2, 3 or 6.
+
+### The rule behind it
+
+:::theorem Fermat's little theorem
+If $p$ is prime and $a$ is not a multiple of $p$, then $a^{p-1}\equiv1\pmod p$.
+
+So on a clock with 7 positions, the sixth power of any number except 0 is 1. The tables agree. Here is the reason, first with numbers. Multiply each of 1, 2, 3, 4, 5, 6 by 3, modulo 7. You get 3, 6, 2, 5, 1, 4. These are the same six numbers in another order.
+
+:::proof
+Multiplying $1,2,\dots,p-1$ by $a$ only shuffles them. Two results can never be equal, because multiplying by $a$ [can be undone](#inverses). So the product of all results equals the product of the original numbers. The first product contains $a$ exactly $p-1$ times: $a^{p-1}\cdot(1\cdot2\cdots(p-1))\equiv1\cdot2\cdots(p-1)$. The product $1\cdot2\cdots(p-1)$ appears on both sides. Undo it, and $a^{p-1}\equiv1$ remains.
+
+What if the modulus is not prime? Then we use only the numbers that can be undone, and there are $\varphi(n)$ of them. The same shuffling argument gives:
+
+:::theorem Euler's theorem
+If $\gcd(a,n)=1$, then $a^{\varphi(n)}\equiv1\pmod n$.
+
+### Why Bob's lock opens
+
+Now we can explain 3 and 7. The modulus is $33=3\cdot11$, so $\varphi(33)=2\cdot10=20$. Euler says that every 20 steps, the powers are back at 1. Exponents therefore live on a clock of their own, with 20 positions.
+
+Locking and then opening means raising to the power $3\cdot7=21$. On the clock with 20 positions, 21 is the same as 1. So
+
+$$m^{21}=m^{20}\cdot m\equiv1\cdot m=m\pmod{33}$$
+
+and the message comes back. The 7 is simply the [inverse](#inverses) of 3 modulo 20.
+
+This also shows what keeps the lock safe. To find the 7, you need the number 20. To find 20, you need the primes 3 and 11. Bob knows them because he chose them. Eve sees only 33. With a real modulus of 617 digits, she cannot split it.
+
+(Euler's theorem needs a message that shares no factor with 33. In fact the lock works for all numbers from 0 to 32. The lesson on [RSA](#rsa) shows why.)
+
+### A useful habit
+
+You can now simplify huge powers in your head. What is $3^{100}$ modulo 7? Exponents repeat every 6 steps, and $100=16\cdot6+4$. So the answer is $3^4=81$, which is 4 modulo 7.
 
 ```python
 def order(a, n):
@@ -80,85 +153,132 @@ def order(a, n):
         x, r = x * a % n, r + 1
     return r
 
-print([order(g, 13) for g in range(1, 13)])  # [1, 12, 3, 6, 4, 12, 12, 4, 3, 6, 12, 2]
-print(pow(2, 100, 101))  # 1
+print([order(g, 7) for g in range(1, 7)])  # [1, 3, 6, 3, 6, 2]
+print(pow(3, 100, 7))  # 4
 ```
 
-Finding an order this way takes up to $n$ steps, which is hopeless for large $n$. A quantum computer has a shortcut, explained in [period finding](#period).
+This program finds the length of the circle by walking around it. For a 617-digit modulus the walk would never end. If somebody could find the length quickly, all such locks would be open. That is exactly what a quantum computer could do, and we will see it in [Shor's algorithm](#shor).
 
 :::check
-What is $3^{100}\bmod 7$?
-By Fermat, exponents can be reduced modulo 6.
-$100=16\cdot6+4$, so the value is $3^4=81\equiv4\pmod7$.
-4
+What is $2^{100}\bmod 11$?
+11 is prime, so exponents repeat every 10 steps.
+$100=10\cdot10+0$, so $2^{100}=(2^{10})^{10}\equiv1^{10}=1$.
+1
 
 :::exercise
-Use Fermat's theorem to show that 15 is not prime without naming a factor.
-Compute $2^{14}\bmod 15$.
-$2^4=16\equiv1$, so $2^{14}=2^{12}\cdot2^2\equiv4\not\equiv1\pmod{15}$. A prime would give 1. So 15 is composite, and we never mentioned 3 or 5.
+Fermat's theorem says something about primes. Use it to show that 15 is not a prime, without naming a factor.
+If 15 were prime, what would $2^{14}\bmod15$ be?
+It would be 1. But $2^4=16\equiv1$, so $2^{14}=2^{12}\cdot2^2\equiv4$. That is not 1, so 15 is not prime. We have proved it without mentioning 3 or 5. The lesson on [testing for primes](#primality) turns this into a method.
 
 ## The Chinese remainder theorem | crt | Định lý thặng dư Trung Hoa | Proved here
 
-If you know a number modulo 3 and modulo 5, you know it modulo 15. This splits one large computation into two small ones, and RSA implementations use it to run about four times faster.
+Bob's secret exponent has 617 digits, and he must use it for every customer. Is there a way to make the work smaller? There is an old puzzle that helps. A Chinese book from around the 4th century asks a question like this: a number of things leaves remainder 2 when counted in threes, and remainder 3 when counted in fives. How many things are there?
 
-:::theorem Chinese remainder theorem
-Let $\gcd(m,n)=1$. For any $r$ and $s$ there is exactly one $x$ modulo $mn$ with $x\equiv r\pmod m$ and $x\equiv s\pmod n$.
+### Solving the puzzle
 
-:::proof
-By [Bézout](#euclid), $mu+nv=1$. Put $x=rnv+smu$. Modulo $m$ we have $nv\equiv1$ and $mu\equiv0$, so $x\equiv r$. Likewise $x\equiv s\pmod n$. If $x$ and $x'$ both work, then $m$ and $n$ divide $x-x'$, and being coprime, so does $mn$.
+List the numbers with remainder 3 modulo 5: 3, 8, 13. Which of them has remainder 2 modulo 3? Try each: 3 gives 0, **8 gives 2**, 13 gives 1. So the answer is 8.
+
+Are there others? The pattern repeats every $3\cdot5=15$ numbers, so 23 and 38 also work. But between 0 and 14 there is only one.
 
 ```lab
 crt
 ```
 
-### Use one: faster RSA
+The table holds the numbers 0 to 14. The row is the remainder modulo 3, and the column is the remainder modulo 5. Every number sits in its own cell, and no cell is empty. So a pair of small remainders and a number from 0 to 14 are two ways of writing the same thing. If you know one, you know the other.
 
-RSA decryption computes $c^d\bmod pq$. The owner of the key knows $p$ and $q$, so they compute modulo $p$ and modulo $q$ separately and glue the results. Halving the length of the numbers makes each multiplication about four times cheaper and halves the exponent. Two such computations take about a quarter of the time.
+:::theorem Chinese remainder theorem
+If $m$ and $n$ share no factor, then every pair of remainders, one modulo $m$ and one modulo $n$, belongs to exactly one number from 0 to $mn-1$.
 
-### Use two: an attack
+:::proof
+Suppose two numbers had the same two remainders. Then their difference would be divisible by $m$ and by $n$. Because $m$ and $n$ share no factor, it would be divisible by $mn$. But two numbers from 0 to $mn-1$ are less than $mn$ apart, so they must be equal. Hence $mn$ numbers go into $mn$ cells with never two in the same cell, and no cell can stay empty.
 
-If the machine makes a calculation error in only one half, the final signature is right modulo $p$ and wrong modulo $q$. Then the difference between the result and the correct value is a multiple of $p$ but not of $q$, and a gcd reveals $p$. One faulty signature can leak the private key. Careful implementations check each signature before sending it.
+### Finding the number without a list
+
+For large numbers we cannot make a list. We use two helper numbers instead. For 3 and 5 they are 10 and 6:
+
+- 10 has remainder 1 modulo 3 and 0 modulo 5.
+- 6 has remainder 0 modulo 3 and 1 modulo 5.
+
+To get remainder 2 modulo 3 and 3 modulo 5, take $2\cdot10+3\cdot6=38$. Reduce modulo 15, and the answer is 8 again. Inverses give the helpers for any $m$ and $n$, as the program shows.
 
 ```python
 def crt(r, m, s, n):
-    return (r * n * pow(n, -1, m) + s * m * pow(m, -1, n)) % (m * n)
+    helper_m = n * pow(n, -1, m)  # 1 modulo m, 0 modulo n
+    helper_n = m * pow(m, -1, n)  # 0 modulo m, 1 modulo n
+    return (r * helper_m + s * helper_n) % (m * n)
 
 print(crt(2, 3, 3, 5))  # 8
 ```
 
+### What Bob gains
+
+Bob must compute $c^d$ modulo $n=pq$. He knows $p$ and $q$. So he computes once modulo $p$ and once modulo $q$, and puts the two answers together. The numbers are now half as long. Multiplying numbers of half the length takes about a quarter of the time, and the exponents become half as long too. In total he needs about a quarter of the time. Almost every RSA program does this.
+
+### What Eve gains if Bob makes a mistake
+
+Suppose Bob's computer makes an error in just one half, for example because of a damaged memory chip. The answer he publishes is right modulo $p$ and wrong modulo $q$. Eve knows what the right answer should satisfy. The difference between right and wrong is then divisible by $p$ but not by $q$. She computes the [greatest common divisor](#euclid) of this difference with $n$, and out comes $p$. One faulty answer opens the lock for ever. That is why careful programs check each result before they send it.
+
 :::check
-Which number from 0 to 76 is $2$ modulo 7 and $3$ modulo 11?
-List 3, 14, 25, 36, 47, 58, 69 and reduce each modulo 7.
-$58=8\cdot7+2$ and $58=5\cdot11+3$, so the answer is 58.
+Which number from 0 to 76 has remainder 2 modulo 7 and remainder 3 modulo 11?
+List the numbers with remainder 3 modulo 11: 3, 14, 25, 36, 47, 58, 69. Reduce each of them modulo 7.
+$58=8\cdot7+2$, so the answer is 58.
 58
 
 :::exercise
-Show that $x^2\equiv1\pmod{15}$ has four solutions.
-Solve modulo 3 and modulo 5 first.
-Modulo each prime the solutions are $\pm1$. The four sign combinations give $1$, $14$, $4$ and $11$ modulo 15. The unexpected roots 4 and 11 reveal the factors: $\gcd(4-1,15)=3$. This idea returns in [Shor's algorithm](#shor).
+On a clock with a prime number of positions, only 1 and $-1$ have the square 1. Show that on the clock with 15 positions, there are four such numbers.
+Look modulo 3 and modulo 5 separately. In each case the possibilities are 1 and $-1$.
+There are four combinations of $\pm1$ modulo 3 and $\pm1$ modulo 5. They belong to the numbers 1, 14, 4 and 11, and indeed $4^2=16\equiv1$ and $11^2=121\equiv1$. The strange ones, 4 and 11, are dangerous: $\gcd(4-1,15)=3$ reveals a factor. [Shor's algorithm](#shor) hunts for exactly such numbers.
 
 ## Testing for primes | primality | Kiểm tra tính nguyên tố | Established
 
-To create an RSA key, a computer must find primes with 300 or more digits. It cannot try to factor candidates. It uses a test that asks each candidate to behave like a prime.
+To make his padlock, Bob needs two secret primes with about 300 digits each. How does he find them? He picks a random number and asks: is it prime? He cannot try all divisors, since there are far too many. We need a way to recognise a prime without looking for factors.
 
-### Fermat's test and its gap
+The idea: primes behave in special ways. If a number does not behave like a prime, it is not one.
 
-If $a^{n-1}\not\equiv1\pmod n$ for some $a$ not divisible by $n$, then $n$ is composite. The converse fails. The number $561=3\cdot11\cdot17$ satisfies $a^{560}\equiv1$ for every $a$ coprime to it. Such numbers are called **Carmichael numbers**.
+### First attempt: Fermat's test
 
-### Miller and Rabin's repair
+[Fermat's theorem](#fermat) says: if $n$ is prime, then $a^{n-1}\equiv1\pmod n$ for every $a$ from 1 to $n-1$. So take a number, compute this power, and see whether 1 comes out.
 
-Modulo a prime, the only square roots of 1 are $1$ and $-1$: if $p\mid(x-1)(x+1)$, then $p$ divides one factor. Write $n-1=2^sd$ with $d$ odd and look at the chain $a^d,a^{2d},a^{4d},\dots$ If $n$ is prime, the chain ends at 1, and the value just before the first 1 must be $-1$, unless the chain starts with 1.
+- For $n=15$ and $a=2$: $2^{14}\equiv4$. Not 1, so 15 is certainly not prime.
+- For $n=13$ and $a=2$: $2^{12}=4096=315\cdot13+1$, so the result is 1. 13 behaves like a prime.
+
+If the result is not 1, we are sure. If it is 1, we are not. Some composite numbers cheat. The worst is 561, which is $3\cdot11\cdot17$. It gives 1 for *every* base that shares no factor with it. We need a sharper question.
+
+### Second attempt: look at the square roots of 1
+
+Here is another special behaviour. On a clock with a prime number of positions, only 1 and $-1$ have the square 1. (On the clock, $-1$ means $n-1$.) If $x^2\equiv1$ modulo a prime $p$, then $p$ divides $x^2-1=(x-1)(x+1)$, so by [Euclid's lemma](#factorization) it divides one of the two factors, and $x$ is 1 or $-1$. On a composite clock there can be others. For example, $4^2=16\equiv1$ modulo 15.
+
+So when we compute $a^{n-1}$, let us get there by squaring and watch what happens just before a 1 appears. For $n=13$, we have $n-1=12=4\cdot3$. Start with $2^3$ and square twice:
+
+| Power | Value modulo 13 | |
+|---|---|---|
+| $2^3$ | 8 | |
+| $2^6$ | $64\equiv12$ | this is $-1$ |
+| $2^{12}$ | $144\equiv1$ | arrived at 1 |
+
+The value before the 1 is $-1$, as it must be for a prime. Now the cheater, $n=561$, where $560=16\cdot35$:
+
+| Power | Value modulo 561 |
+|---|---|
+| $2^{35}$ | 263 |
+| $2^{70}$ | 166 |
+| $2^{140}$ | 67 |
+| $2^{280}$ | 1 |
+
+The value before the 1 is 67, which is neither 1 nor $-1$. A prime could never do this. So 561 is exposed as composite. This is the **Miller–Rabin test**.
 
 ```lab
 millerrabin
 ```
 
-Set $n=561$ and the test catches it with base 2. Then try $n=2047=23\cdot89$ with base 2, which passes, and base 3, which does not.
+The lab starts with 561 and base 2, as in our table. Change the base and see that 561 is caught again. Then set $n$ to 2047, which is $23\cdot89$. With base 2 it slips through. With base 3 it is caught. Finally, try a real prime such as 101 with any base.
 
-:::theorem Rabin's bound
-If $n$ is odd and composite, at most one quarter of the bases in $1,\dots,n-1$ let it pass.
+### How sure can we be?
 
-We use this without proof. With 40 random bases, a composite number slips through with probability at most $4^{-40}=2^{-80}$. For randomly chosen candidates the real chance is far smaller.
+:::theorem Rabin, 1980
+If $n$ is odd and composite, at most a quarter of all bases let it pass.
+
+We use this fact without proving it. It means: pick a random base, and a composite number slips through with a chance of at most $\frac14$. Pick two, and the chance is at most $\frac1{16}$. After 40 random bases it is at most $\frac1{4^{40}}$, about one in a trillion trillion. A computer error is far more likely than that.
 
 ```python
 import random
@@ -169,49 +289,61 @@ def is_probable_prime(n, rounds=40):
     if n % 2 == 0:
         return False
     d, s = n - 1, 0
-    while d % 2 == 0:
+    while d % 2 == 0:             # write n - 1 as d times a power of 2
         d, s = d // 2, s + 1
     for _ in range(rounds):
         x = pow(random.randrange(2, n - 1), d, n)
         if x in (1, n - 1):
-            continue
+            continue              # this base has no objection
         for _ in range(s - 1):
             x = x * x % n
             if x == n - 1:
-                break
+                break             # reached -1, as a prime should
         else:
-            return False
+            return False          # certainly composite
     return True
 
 print(is_probable_prime(561), is_probable_prime(2 ** 127 - 1))  # False True
 ```
 
-Use random bases. If a program tests only fixed, known bases, an attacker can construct a composite number that passes, and this has been done against real libraries.
+### So how does Bob make his padlock?
+
+He picks a random odd number with 300 digits and tests it. If it fails, he picks another. Among odd numbers of that size, about one in 350 is prime. So after a few hundred attempts he has one, and this takes a fraction of a second. He does it twice, multiplies the two primes, and publishes the product.
 
 :::check
-$n-1=2^s d$ with $d$ odd. What is $s$ for $n=2021$?
-Divide 2020 by 2 as often as possible.
-$2020=4\cdot505$, so $s=2$.
+The test starts by writing $n-1$ as an odd number times a power of 2. For $n=2021$, how often can you halve 2020 before it becomes odd?
+2020, 1010, ...
+$2020=4\cdot505$, so twice.
 2
 
 :::exercise
-Why must a key generator use primes that are random, and not just large?
-Think of an attacker who has a list of known primes.
-An attacker can divide the public modulus by every prime that someone might pick, such as record primes or primes near round numbers. Security needs so many possible choices that the list cannot be searched.
+A programmer finds random primes inconvenient and uses the first prime after $10^{300}$ and the first prime after $2\cdot10^{300}$. Both are prime and huge. Why is this lock worthless?
+What would Eve try first?
+Eve can guess such a choice and divide the public number by every "round" candidate. A prime is only secret if it was picked at random from an enormous number of possibilities. Size alone does not help.
 
 ## How hard is factoring? | factoring | Phân tích thừa số khó đến mức nào | Established
 
-RSA is as strong as the best factoring algorithm is weak. This lecture walks from the obvious method to the best known one.
+Everything about Bob's lock rests on one assumption: nobody can split $n$ into its two primes. How far can Eve get if she really tries? This lesson takes her side and goes from the simplest attack to the best one known. In the end you will know why real keys have 2048 bits or more.
 
-### Three methods
+### Attack 1: try every divisor
 
-| Method | Work for an $n$ with factor $p$ | Good for |
-|---|---|---|
-| Trial division | about $p$ steps, at most $\sqrt n$ | Small factors |
-| Pollard's rho | about $\sqrt p$ steps | Factors up to about 20 digits |
-| General number field sieve | depends only on the size of $n$ | The largest records |
+Divide by 2, 3, 5, 7, and so on. For 3127, this took about 16 primes. In the worst case, Eve must go up to the square root. For a number with 617 digits, that is a number with 309 digits. Hopeless, unless one factor is small.
 
-**Fermat's method** deserves a mention because it punishes bad keys. If $p$ and $q$ are close, then $n=a^2-b^2$ with $a$ just above $\sqrt n$, and a few tries find it.
+### Attack 2: hope that the primes are close together
+
+Suppose Bob was lazy and chose two neighbouring primes. Take $n=5959$. Its square root is about 77.2. If the two primes lie close together, both lie near 77, one below and one above.
+
+Fermat noticed that you can write $n$ as a difference of two squares, $a^2-b^2$, and that this equals $(a-b)(a+b)$. Here $a$ is the middle between the primes and $b$ the distance from it. So try values of $a$ just above the root, and check whether $a^2-n$ is a square:
+
+- $78^2-5959=125$, not a square.
+- $79^2-5959=282$, not a square.
+- $80^2-5959=441=21^2$. Found it.
+
+So $n=(80-21)(80+21)=59\cdot101$. Three attempts were enough. That is why Bob must choose his two primes independently and at random.
+
+### Attack 3: wait for a coincidence
+
+There is a clever method, **Pollard's rho**, that finds a factor $p$ after about $\sqrt p$ steps instead of $p$. It produces a sequence of numbers modulo $n$. Secretly, this is also a sequence modulo $p$, where there are fewer places, so soon two of them coincide. A greatest common divisor then reveals $p$. The program shows it. It is good for factors up to about 25 digits.
 
 ```python
 from math import gcd, isqrt
@@ -234,128 +366,167 @@ def close_primes(n):
     return a - b, a + b
 
 print(rho(8051))  # 97
-print(close_primes(10007 * 10037))  # (10007, 10037)
+print(close_primes(5959))  # (59, 101)
 ```
 
-### The number field sieve
+### Attack 4: the best known method
 
-For large $n$ its running time is roughly
-
-$$\exp\!\left(1.923\,(\ln n)^{1/3}(\ln\ln n)^{2/3}\right).$$
-
-This grows faster than any polynomial in the number of digits and slower than an exponential. So RSA keys must grow much faster than symmetric keys to gain the same strength.
+For large numbers without any weakness, the champion is the **general number field sieve**. It collects many small hints about $n$ and combines them into two different numbers with the same square. That reveals a factor, just as 4 and 1 did for 15 in the [lesson on remainders](#crt). The details need a book of their own. What matters to us is how the effort grows with the length of $n$.
 
 ```lab
 nfs
 ```
 
-### The records
+The vertical axis compares the effort with trying keys: a value of 110 means "as much work as trying $2^{110}$ keys". Move the slider. Going from 1024 to 2048 bits adds a lot. But the curve becomes flatter, so each further bit helps less. An RSA key must be far longer than the key of an ordinary cipher to be equally strong.
 
-RSA-768 fell in 2009, RSA-240 (795 bits) in 2019 and RSA-250 (829 bits) in 2020. In September 2026 an 896-bit challenge number was factored in about ten days on up to 2,048 graphics processors. The method was still the number field sieve. Keys of 1024 bits are now within reach of large organisations. No public result threatens 2048 bits on classical computers.
+If you like formulas, the effort is roughly this, where $\ln$ is the natural logarithm. You can safely skip it.
 
-:::warning Hardness is a belief
-Nobody has proved that factoring is hard. We rely on decades of failed attempts. A large quantum computer would make it easy, as [Shor's algorithm](#shor) explains.
+$$\exp\!\left(1.923\,(\ln n)^{1/3}(\ln\ln n)^{2/3}\right)$$
+
+### What has actually been done
+
+| Year | Size of the number that was split | Digits |
+|---|---|---|
+| 2009 | 768 bits | 232 |
+| 2020 | 829 bits | 250 |
+| September 2026 | 896 bits | 270 |
+
+The last one took about ten days on up to 2,048 graphics processors. Numbers of 1024 bits are now within reach of large organisations, so such keys must no longer be used. For 2048 bits, no public method comes anywhere near.
+
+:::warning This is experience, not proof
+Nobody has ever proved that splitting numbers is hard. We only know that many clever people have tried for decades. And one exception is already known: a large quantum computer could do it easily. [Shor's algorithm](#shor) explains how.
 
 :::check
-Fermat's method on $n=5959$ starts with $a=78$, since $\sqrt{5959}\approx77.2$. It succeeds at $a=80$ with $80^2-5959=441=21^2$. What is the smaller factor?
-The factors are $a-b$ and $a+b$.
-$80-21=59$ and $80+21=101$, and $59\cdot101=5959$.
-59
+Eve uses attack 2 on $n=8051$. The root is about 89.7, so she starts with $a=90$. What is $a^2-n$, and is it a square? Enter the smaller of the two factors.
+$90^2=8100$. The factors are $a-b$ and $a+b$.
+$8100-8051=49=7^2$, so $b=7$ and the factors are 83 and 97.
+83
 
 :::exercise
-Doubling an RSA key from 2048 to 4096 bits raises its estimated strength from about 110 to 150 bits. What does the private operation cost in exchange?
-Schoolbook multiplication of numbers twice as long costs four times as much. The exponent is also longer.
-Each multiplication costs about 4 times as much and there are twice as many of them, so the private operation is about 8 times slower. This is why few servers use 4096-bit keys for every connection.
+Going from 2048 to 4096 bits raises the strength from about 110 to about 150. Why does not everyone use 4096 bits?
+Think about Bob's own work. Multiplying numbers of double length takes about four times as long, and his secret exponent is twice as long too.
+Bob needs twice as many multiplications, each about four times as expensive, so opening the lock takes about eight times as long. A busy shop feels that on every connection. If more strength is needed, there are better options, such as [elliptic curves](#curves).
 
 ## Groups | groups | Nhóm | Established
 
-Diffie–Hellman works with numbers modulo a prime. It also works with points on a curve. The two look different but obey the same rules, and a **group** is the name for those rules. Learn them once and you can replace one setting by another.
+By now we have seen the same pattern several times. Adding hours on a clock, shifting letters, adding bits with XOR, multiplying modulo a prime: each time we combine two things of the same kind, get another one, and can undo it. Mathematicians gave this pattern a name. It is worth learning, because later we will replace the numbers by *points on a curve*, and everything will still work. The only reason it works is that the pattern is the same.
+
+### Four questions
+
+Take the numbers 1 to 6 with multiplication modulo 7, and ask four questions:
+
+1. **Do we stay inside?** Multiply any two of them, and the result is again one of 1 to 6. Yes.
+2. **Does the grouping matter?** $(2\cdot3)\cdot4$ and $2\cdot(3\cdot4)$ give the same. It does not matter.
+3. **Is there an element that does nothing?** Yes, 1.
+4. **Can every step be undone?** Yes, each number has an inverse. For example, 3 is undone by 5, because $3\cdot5=15\equiv1$.
 
 :::definition Group
-A **group** is a set $G$ with an operation $*$ such that: the result of $a*b$ is in $G$; $(a*b)*c=a*(b*c)$; there is an identity $e$ with $a*e=e*a=a$; and every $a$ has an inverse $a'$ with $a*a'=e$. If also $a*b=b*a$, the group is **abelian**.
+A **group** is a set of things together with an operation that combines two of them, such that all four answers are good: the result is always in the set, grouping does not matter, one element does nothing (the **identity**), and every element has an **inverse** that undoes it.
 
-| Group | Operation | Identity | Used in |
-|---|---|---|---|
-| $\mathbb{Z}/n$ | addition | 0 | Caesar cipher, one-time pad |
-| $(\mathbb{Z}/p)^*$, the nonzero residues | multiplication | 1 | Diffie–Hellman, DSA |
-| $(\mathbb{Z}/pq)^*$, the units | multiplication | 1 | RSA |
-| Points of an elliptic curve | point addition | point at infinity | X25519, ECDSA |
+You already know several groups.
 
-### Cyclic groups
+| Things | Operation | Element that does nothing |
+|---|---|---|
+| Hours on a clock | Add | 0 |
+| Rows of bits | XOR | All zeros |
+| 1 to $p-1$, with $p$ prime | Multiply modulo $p$ | 1 |
+| Numbers coprime to $n$ | Multiply modulo $n$ | 1 |
 
-If the repeated products $g,g^2,g^3,\dots$ reach the whole group, it is **cyclic** with **generator** $g$. The number of elements is the **order** of the group.
+And here is something that is *not* a group: the numbers 0 to 5 with multiplication modulo 6. The numbers 0, 2, 3 and 4 cannot be undone, because they share a factor with 6.
+
+### One element can produce all the others
+
+In the [lesson on circles](#fermat), the powers of 3 modulo 7 visited 3, 2, 6, 4, 5, 1, which is the whole group. So the group is one big circle, and 3 is a **generator** of it. The powers of 2 visited only 2, 4, 1. That is a smaller group inside the large one, a **subgroup**.
+
+The number of elements in a group is called its **order**. The large group has order 6, and the subgroup has order 3. It is no accident that 3 divides 6:
 
 :::theorem Lagrange
-In a finite group, the order of every element divides the order of the group.
+In a finite group, the size of every subgroup divides the size of the whole group. In particular, the length of the circle that any element runs through divides the size of the group.
 
-For $(\mathbb{Z}/p)^*$ this says that the order of $a$ divides $p-1$, which [Fermat's theorem](#fermat) already gave us.
+### Why small circles are dangerous
 
-### Why prime order matters
-
-Suppose a group has order $2q$ and you publish $h=g^x$. Anyone can compute $h^q$. It is 1 when $x$ is even and not 1 when $x$ is odd. One bit of your secret has leaked. In general every small factor of the group order leaks $x$ modulo that factor. Cryptographers therefore work in a subgroup of large **prime** order, where there are no small factors to exploit.
+This has a practical consequence. Later, Alice will choose a secret number $x$ and publish $g^x$. Suppose the clock has 23 positions and $g=5$, whose circle has length 22. Since $22=2\cdot11$, there is a small circle of length 2 inside. Eve raises the public value to the power 11, which pushes it into that small circle. There are only two possible results. If she gets 1, then $x$ was even. Otherwise it was odd.
 
 ```python
-p, g = 23, 5  # order 22 = 2 * 11
+p, g = 23, 5
 for x in (6, 15):
-    h = pow(g, x, p)
-    print(x, "even" if pow(h, 11, p) == 1 else "odd")
+    public = pow(g, x, p)
+    print(x, "even" if pow(public, 11, p) == 1 else "odd")
 # 6 even
 # 15 odd
 ```
 
+Eve has learned one bit of the secret, and every further small factor would tell her more. The cure is to work in a group whose size is a large *prime*. A prime has no small factors, so there are no small circles. When you read that a system uses "a subgroup of prime order", this is the reason.
+
 :::check
-What is the order of 2 in the multiplicative group modulo 7?
-Compute 2, 4, 8.
-$2^3=8\equiv1\pmod7$, and neither 2 nor 4 is 1, so the order is 3. It divides 6.
+How long is the circle of 2 on the clock with 7 positions under multiplication?
+Go 2, 4, 8, and reduce.
+$2^3=8\equiv1$, so the length is 3. It divides 6, as Lagrange says.
 3
 
 :::exercise
-Is the set of residues $\{0,1,2,3,4,5\}$ a group under multiplication modulo 6?
-Look for inverses.
-No. Zero has no inverse, and neither do 2, 3 and 4, since they share a factor with 6. The units $\{1,5\}$ form a group.
+Is the set $\{0,1,2,3,4,5\}$ a group if we use *addition* modulo 6 instead of multiplication?
+Go through the four questions.
+Yes. Sums stay inside after wrapping around, grouping does not matter, 0 does nothing, and every number can be undone. For example, 2 is undone by 4, because $2+4=6\equiv0$. Whether something is a group depends on the operation as well as on the set.
 
 ## Finite fields and bytes | fields | Trường hữu hạn và byte | Established
 
-A **field** is a number system in which you can add, subtract, multiply, and divide by anything except zero. The fractions form a field. For cryptography we need fields with finitely many elements, and one of them has exactly 256 elements: one for each byte.
+The ciphers in your phone work on bytes, the numbers 0 to 255. To scramble bytes well, they want to add them, multiply them, and undo both. Adding is easy. Multiplying causes a problem, and this lesson solves it. It is the last piece of mathematics that we need for [AES](#aes). If you are in a hurry, read the first section and come back when AES mentions "multiplying bytes".
 
-### Prime fields
+### The problem with 256
 
-For a prime $p$ the residues modulo $p$ form a field $\mathbb{F}_p$, because every nonzero residue has an [inverse](#inverses). Elliptic curves such as P-384 use a field $\mathbb{F}_p$ with a 384-bit prime.
+The obvious idea is to multiply modulo 256. But 2 shares a factor with 256, so [it cannot be undone](#inverses). In fact 128 times any even number is 0. Half of all bytes would be useless as multipliers.
 
-### Why not use bytes modulo 256?
+If 256 were a prime, all would be well, since on a prime clock everything except 0 has an inverse. Such a perfect number system has a name:
 
-Modulo 256 the number 2 has no inverse, so these residues are not a field. There is another way to multiply bytes that works.
+:::definition Field
+A **field** is a number system in which you can add, subtract, multiply, and divide by everything except 0. The fractions form a field. The numbers modulo a prime $p$ form a field with $p$ elements, written $\mathbb{F}_p$.
 
-### Try three bits first
+256 is not prime. But there *is* a field with 256 elements. It uses a different way to multiply.
 
-Take the [bits](#bits) 101. The positions stand for $x^2,x,1$, so this is $x^2+1$. Likewise 011 means $x+1$. Adding the two gives $x^2+x$ because $1+1=0$. In bits that is 110.
+### Multiply the way you did at school, without carrying
 
-For multiplication, try $(x+1)^2=x^2+2x+1=x^2+1$. Now multiply by $x$. The result $x^3+x$ no longer fits in three bits. Choose the irreducible polynomial $x^3+x+1$ as modulus. Subtract it once and the remainder is $1$, or 001. We used polynomial division so that every answer fits. The next example uses eight positions instead of three.
+Let us try with three bits first, so the numbers are 0 to 7. Multiply 011 by 011 as in school, but add the columns with [XOR](#bits), so that nothing is ever carried:
 
-:::definition The field $\mathbb{F}_{2^8}$
-Read a byte as a polynomial with coefficients 0 and 1. The byte $\texttt{57}_{16}=01010111_2$ is $x^6+x^4+x^2+x+1$. Add coefficients modulo 2, which is XOR. Multiply as polynomials and take the remainder modulo $x^8+x^4+x^3+x+1$.
+```text
+      0 1 1
+    × 0 1 1
+    -------
+      0 1 1
+    0 1 1
+    -------
+    0 1 0 1
+```
 
-The modulus polynomial cannot be factored, so it plays the role of a prime. Every nonzero byte therefore has an inverse, by the same Bézout argument as before.
+In the middle column, $1+1$ gives 0. The result is 101. Good, it has three bits.
+
+Now multiply 101 by 010. The result is 1010, which has four bits, one too many. On a clock, we would now subtract the modulus. Here we do the same with a fixed pattern of four bits, 1011: $1010\oplus1011=0001$. The answer fits again, and it is 001.
+
+So $101\cdot010=001$. In other words, 101 and 010 undo each other. With this pattern, every number except 0 has an inverse, and we have a field with 8 elements.
+
+The pattern 1011 plays the role of a prime: it cannot be written as a product of two smaller patterns. Most books write bit patterns as polynomials, so that 1011 becomes $x^3+x+1$, where the 1's mark which powers of $x$ are present. It is the same thing in another notation.
+
+### The field for bytes
+
+For bytes, we need a pattern with nine bits. AES uses 100011011, or $x^8+x^4+x^3+x+1$. The field is written $\mathbb{F}_{2^8}$ or GF(2⁸).
 
 ```lab
 gf
 ```
 
-The starting values are the example in the AES standard: $\texttt{57}\cdot\texttt{83}=\texttt{c1}$.
+The three columns show the same byte in hex, in bits and as a polynomial. The lab starts with the example from the AES standard: `57` times `83` is `c1`. Set $b$ to 1, and nothing changes. Set $b$ to 2, and the bits move one place to the left. If a bit would fall out on the left, the pattern is subtracted.
 
-### In code
-
-Multiplying by $x$ shifts the byte left. If a bit falls out, XOR with `0x11b`. Any product is a sum of such shifts.
+That is also how a program does it: shift, and XOR with the pattern (`11b` in hex) when necessary.
 
 ```python
 def gf_mul(a, b):
     product = 0
     while b:
         if b & 1:
-            product ^= a
-        a <<= 1
-        if a & 0x100:
-            a ^= 0x11b
+            product ^= a      # add this shifted copy
+        a <<= 1               # shift left
+        if a & 0x100:         # a ninth bit appeared
+            a ^= 0x11b        # subtract the pattern
         b >>= 1
     return product
 
@@ -363,15 +534,19 @@ print(hex(gf_mul(0x57, 0x83)))  # 0xc1
 print(next(y for y in range(256) if gf_mul(0x53, y) == 1) == 0xca)  # True
 ```
 
-[AES](#aes) uses inversion in this field for its S-box and multiplication for mixing columns. GCM, the most common authentication method on the web, uses a larger relative with $2^{128}$ elements. Modern processors have an instruction for it.
+The last line searches for the inverse of `53` and finds `ca`. Every byte except 0 has exactly one.
+
+### Where you will meet this
+
+AES uses these inverses to replace bytes and this multiplication to mix them. The same trick with 128 bits instead of 8 protects nearly every web page against changes, in a method called GCM. Processors even have a special instruction for it.
 
 :::check
-In $\mathbb{F}_{2^8}$, addition is XOR. What is $\texttt{57}+\texttt{57}$ as a number?
-Compare the two matching bits in each position.
-Every coefficient is $1+1=0$ or $0+0=0$ modulo 2, so the sum is 0. Each byte is its own negative.
+In this field, adding is XOR. What do you get when you add `57` to itself? Answer with a number.
+Every bit is added to an equal bit.
+$1\oplus1=0$ and $0\oplus0=0$, so the sum is $0$. Every byte is its own negative.
 0
 
 :::exercise
-Compute $\texttt{80}\cdot\texttt{02}$ in the AES field.
-Shift left, then reduce once.
-$\texttt{80}$ is $x^7$. Times $x$ gives $x^8$, which is congruent to $x^4+x^3+x+1$. That is $00011011_2=\texttt{1b}$.
+Multiply `80` by `02` in the AES field.
+`80` is 10000000 in bits. Multiplying by 2 shifts it to the left, and a ninth bit appears.
+The shift gives 100000000. XOR with 100011011 leaves $00011011$, which is `1b` in hex.
