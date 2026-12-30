@@ -537,7 +537,7 @@ Lệnh thứ nhất tạo một khóa riêng trên P-384 và ghi vào tệp. L�
 
 Theo ước tính thông thường cho máy tính ngày nay, ba thứ này khó phá xấp xỉ nhau:
 
-$$\text{RSA 3072 bit}\approx\text{đường cong 256 bit}\approx\text{AES 128 bit}$$
+$$\begin{gathered}\text{RSA 3072 bit}\\\approx\text{đường cong 256 bit}\\\approx\text{AES 128 bit}\end{gathered}$$
 
 Trước [máy tính lượng tử](#shor), điều này không giúp được gì. Các đường cong cũng sẽ đổ, thậm chí sớm hơn một chút, vì con số nhỏ hơn.
 

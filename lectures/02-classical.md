@@ -50,13 +50,12 @@ The rule dates from 1883, and experience supports it. A recipe is built into eve
 ```mermaid
 flowchart TD
   A["Primes and clock arithmetic"] --> B["Keys that can be public"]
-  C["Old ciphers: what goes wrong"] --> D["Modern encryption with a shared key"]
+  C["Old ciphers: what goes wrong"] --> D["Modern encryption"]
   B --> F["Certificates: is it really Bob?"]
-  B --> E["The padlock: all parts together"]
+  F --> E["The padlock: all parts together"]
   D --> E
-  F --> E
   E --> G["Finding out why a connection fails"]
-  B --> H["Quantum computers break some of it"]
+  G --> H["Quantum computers break some of it"]
   H --> J["The replacements, and what to do"]
 ```
 
@@ -141,7 +140,7 @@ The Caesar cipher failed because it has too few keys. So let us have more. We do
 
 How many shuffled alphabets are there? A can become any of 26 letters. B can become any of the 25 that are left, C any of 24, and so on. Together:
 
-$$26\cdot25\cdot24\cdots2\cdot1=403291461126605635584000000$$
+$$\begin{gathered}26\cdot25\cdot24\cdots2\cdot1\\=403291461126605635584000000\end{gathered}$$
 
 This is about $2^{88}$, which means 2 multiplied by itself 88 times. A computer that tried a billion keys each second would need more than ten billion years. Eve cannot use brute force.
 

@@ -25,7 +25,7 @@ Chứng chỉ là hộ chiếu của một khóa công khai.
 
 Viết bằng ký hiệu, với $\|$ nghĩa là "tiếp theo là":
 
-$$\text{chứng chỉ}=\text{tuyên bố}\ \|\ \text{chữ ký của CA trên tuyên bố}$$
+$$\begin{gathered}\text{chứng chỉ}=\\\text{tuyên bố}\ \|\ \text{chữ ký trên tuyên bố}\end{gathered}$$
 
 Nếu Eve sửa dù chỉ một chữ cái, chữ ký không còn khớp. Và Eve không tạo được chữ ký mới, vì không có khóa riêng của tổ chức đó.
 

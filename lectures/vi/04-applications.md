@@ -13,11 +13,11 @@ sequenceDiagram
   participant A as Alice
   participant E as Eve
   participant B as Bob
-  B->>E: Đây là ổ khóa của tôi
-  E->>A: Đây là ổ khóa của Bob (thật ra là của Eve)
-  A->>E: Số thẻ, khóa bằng ổ khóa của Eve
-  Note over E: Mở ra và đọc
-  E->>B: Số thẻ, khóa bằng ổ khóa của Bob
+  B->>E: ổ khóa của tôi
+  E->>A: "ổ khóa của Bob" (của Eve!)
+  A->>E: số thẻ, trong khóa của Eve
+  Note over E: mở ra và đọc
+  E->>B: số thẻ, trong khóa của Bob
 ```
 
 Eve giữ ổ khóa của Bob lại và gửi cho Alice ổ khóa của chính mình. Alice khóa số thẻ, và Eve mở ra. Sau đó Eve khóa lại bằng ổ khóa thật của Bob rồi chuyển tiếp. Đơn hàng đến nơi, sách được gửi đi, và không ai nhận ra điều gì.
@@ -78,13 +78,10 @@ Câu hỏi đầu tiên này phân loại được gần như mọi thứ.
 
 ```mermaid
 flowchart TD
-  R["Ai giữ khóa?"] --> S["Cả hai bên, cùng một khóa: đối xứng"]
-  R --> P["Một công khai, một riêng: khóa công khai"]
-  R --> N["Không ai, vì không có khóa: hàm băm"]
-  S --> S1["Che giấu dữ liệu: AES, ChaCha20"]
-  S --> S2["Nhận ra thay đổi: HMAC"]
-  P --> P1["Thống nhất một khóa chung: X25519, ML-KEM"]
-  P --> P2["Ký: RSA, ECDSA, Ed25519, ML-DSA"]
+  Q1{"Có khóa không?"} -->|"không"| H["Hàm băm<br/>SHA-256"]
+  Q1 -->|"có"| Q2{"Hai bên cùng một khóa?"}
+  Q2 -->|"có"| S["Đối xứng<br/>che giấu: AES, ChaCha20<br/>nhận ra thay đổi: HMAC"]
+  Q2 -->|"không"| P["Khóa công khai<br/>thống nhất: X25519, ML-KEM<br/>ký: RSA, ECDSA, ML-DSA"]
 ```
 
 ### Vì sao một kết nối dùng tất cả

@@ -43,7 +43,7 @@ Các công ty khác có danh sách và quy định riêng, ví dụ [Microsoft](
 
 ### Tự kiểm tra
 
-Trong trình duyệt, hãy bấm đến chỗ xem chứng chỉ như bạn đã làm ở [bài đầu tiên về chứng chỉ](#certificate). Mở chứng chỉ của *bên cấp*, không phải của chính trang web, rồi lưu thành tệp `issuer.pem`. Sau đó:
+Trên máy tính, hãy bấm biểu tượng bên trái địa chỉ trong Chrome, rồi chọn mục về kết nối an toàn, rồi mục về chứng chỉ hợp lệ. [Chứng chỉ](#certificate) sẽ mở ra. Trong phần chi tiết, bạn thấy cả chuỗi. Hãy chọn chứng chỉ của *bên cấp*, không phải của chính trang web, rồi xuất ra thành tệp `issuer.pem`. Sau đó:
 
 ```bash
 openssl x509 -in issuer.pem -noout -subject -issuer -text

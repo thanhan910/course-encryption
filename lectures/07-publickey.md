@@ -537,7 +537,7 @@ The first command makes a private key on P-384 and writes it to a file. The seco
 
 By the usual estimate for today's computers, these three are about equally hard to break:
 
-$$\text{RSA with 3072 bits}\approx\text{curve with 256 bits}\approx\text{AES with 128 bits}$$
+$$\begin{gathered}\text{RSA with 3072 bits}\\\approx\text{curve with 256 bits}\\\approx\text{AES with 128 bits}\end{gathered}$$
 
 Against a [quantum computer](#shor) this does not help. Curves would fall as well, even a little earlier, because the numbers are smaller.
 

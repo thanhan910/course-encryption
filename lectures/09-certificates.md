@@ -25,7 +25,7 @@ A **certificate** is a signed statement: "This public key belongs to this name."
 
 In symbols, where $\|$ means "followed by":
 
-$$\text{certificate}=\text{statement}\ \|\ \text{signature of the CA on the statement}$$
+$$\begin{gathered}\text{certificate}=\\\text{statement}\ \|\ \text{signature on the statement}\end{gathered}$$
 
 If Eve changes a single letter, the signature no longer fits. And she cannot make a new signature, because she lacks the private key of the authority.
 

@@ -50,13 +50,12 @@ Quy tắc này có từ năm 1883 và kinh nghiệm cho thấy nó đúng. Công
 ```mermaid
 flowchart TD
   A["Số nguyên tố và số học đồng hồ"] --> B["Những khóa có thể công khai"]
-  C["Mật mã xưa: hỏng ở đâu"] --> D["Mã hóa hiện đại bằng khóa chung"]
+  C["Mật mã xưa: hỏng ở đâu"] --> D["Mã hóa hiện đại"]
   B --> F["Chứng chỉ: có đúng là Bob không?"]
-  B --> E["Ổ khóa trình duyệt: ghép mọi phần lại"]
+  F --> E["Ổ khóa trình duyệt: ghép mọi phần lại"]
   D --> E
-  F --> E
   E --> G["Tìm xem vì sao kết nối lỗi"]
-  B --> H["Máy tính lượng tử phá một phần"]
+  G --> H["Máy tính lượng tử phá một phần"]
   H --> J["Thứ thay thế, và việc cần làm"]
 ```
 
@@ -141,7 +140,7 @@ Mật mã Caesar thất bại vì có quá ít khóa. Vậy hãy dùng nhiều k
 
 Có bao nhiêu bảng chữ cái đã xáo? A có thể thành bất kỳ chữ nào trong 26 chữ. B có thể thành một trong 25 chữ còn lại, C một trong 24, và cứ thế. Tổng cộng:
 
-$$26\cdot25\cdot24\cdots2\cdot1=403291461126605635584000000$$
+$$\begin{gathered}26\cdot25\cdot24\cdots2\cdot1\\=403291461126605635584000000\end{gathered}$$
 
 Số này khoảng $2^{88}$, tức là 2 nhân với chính nó 88 lần. Một máy tính thử một tỉ khóa mỗi giây sẽ cần hơn mười tỉ năm. Eve không thể vét cạn.
 

@@ -43,7 +43,7 @@ Other companies have their own lists and rules, for example [Microsoft](https://
 
 ### Check it yourself
 
-In the browser, click your way to the certificate, as you did in [the first lesson on certificates](#certificate). Open the *issuer's* certificate, not your own, and save it as a file `issuer.pem`. Then:
+On a computer, click the icon to the left of the address in Chrome, then "Connection is secure", then "Certificate is valid". The [certificate](#certificate) opens. Under "Details" you see the whole chain. Select the *issuer's* certificate, not your own, and export it as a file `issuer.pem`. Then:
 
 ```bash
 openssl x509 -in issuer.pem -noout -subject -issuer -text

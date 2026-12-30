@@ -13,11 +13,11 @@ sequenceDiagram
   participant A as Alice
   participant E as Eve
   participant B as Bob
-  B->>E: Here is my padlock
-  E->>A: Here is Bob's padlock (really Eve's)
-  A->>E: Card number, locked with Eve's padlock
-  Note over E: Opens it and reads it
-  E->>B: Card number, locked with Bob's padlock
+  B->>E: my padlock
+  E->>A: "Bob's padlock" (Eve's!)
+  A->>E: card, in Eve's lock
+  Note over E: opens it, reads it
+  E->>B: card, in Bob's lock
 ```
 
 Eve keeps Bob's padlock and sends Alice her own. Alice locks her card number, and Eve opens it. Then Eve locks it again with Bob's real padlock and passes it on. The order arrives, the book is shipped, and nobody notices anything.
@@ -78,13 +78,10 @@ The first question sorts almost everything.
 
 ```mermaid
 flowchart TD
-  R["Who has the key?"] --> S["Both sides, the same one: symmetric"]
-  R --> P["One public, one private: public-key"]
-  R --> N["Nobody, there is no key: hash"]
-  S --> S1["Hide data: AES, ChaCha20"]
-  S --> S2["Notice changes: HMAC"]
-  P --> P1["Agree on a shared key: X25519, ML-KEM"]
-  P --> P2["Sign: RSA, ECDSA, Ed25519, ML-DSA"]
+  Q1{"Is there a key?"} -->|"no"| H["Hash<br/>SHA-256"]
+  Q1 -->|"yes"| Q2{"Same key on both sides?"}
+  Q2 -->|"yes"| S["Symmetric<br/>hide: AES, ChaCha20<br/>notice changes: HMAC"]
+  Q2 -->|"no"| P["Public-key<br/>agree: X25519, ML-KEM<br/>sign: RSA, ECDSA, ML-DSA"]
 ```
 
 ### Why one connection uses all of them
